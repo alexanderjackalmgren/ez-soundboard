@@ -122,6 +122,15 @@ export type MessageKey =
   | 'grabberDownloadFailed'
   | 'grabberYtdownLink'
   | 'grabberSources'
+  | 'grabberSourcesHint'
+  | 'grabberUseSite'
+  | 'grabberOpenSite'
+  | 'grabberNoteFull'
+  | 'grabberNotePreview'
+  | 'grabberNoteSigned'
+  | 'grabberNoteBrowse'
+  | 'grabberBrowseSources'
+  | 'grabberBrowseSourcesHint'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -221,8 +230,18 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     soundGrabber: 'Sound Grabber',
     grabberTitle: 'Sound Grabber',
     grabberHint:
-      'Paste a page URL or pick a known source. EZ scans for playable audio (Pixabay, Myinstants, Sonilo, Mixkit, Freesound, BBC, Zedge, 101soundboards, and similar). Preview, queue, then save to your media folder.',
-    grabberSources: 'Suggested sources',
+      'Pick a supported site below or paste any page URL. Scan lists the audio EZ can find, then preview, queue, and save into your media folder.',
+    grabberSources: 'Supported sites',
+    grabberSourcesHint: 'Sites Sound Grabber can scan for downloadable audio. Use fills the URL box; Open launches the page in your browser.',
+    grabberUseSite: 'Use',
+    grabberOpenSite: 'Open',
+    grabberNoteFull: 'Direct MP3 downloads',
+    grabberNotePreview: 'Preview-quality MP3s from listing pages',
+    grabberNoteSigned: 'Signed links — download soon after scanning',
+    grabberNoteBrowse: 'Browse in browser — grab files manually',
+    grabberBrowseSources: 'Also check out',
+    grabberBrowseSourcesHint:
+      'Useful ringtone and pack sites that don’t expose clean scan links. Open them in your browser and import files into EZ afterward.',
     grabberUrl: 'Page URL',
     grabberScan: 'Scan page',
     grabberScanningBtn: 'Scanning…',
@@ -341,8 +360,19 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     soundGrabber: 'Ljudhämtare',
     grabberTitle: 'Ljudhämtare',
     grabberHint:
-      'Klistra in en sid-URL eller välj en källa. EZ söker efter spelbara ljud (Pixabay, Myinstants, Sonilo, Mixkit, Freesound, BBC, Zedge, 101soundboards m.fl.). Förhandslyssna, köa och spara till mediamappen.',
-    grabberSources: 'Föreslagna källor',
+      'Välj en stödd webbplats nedan eller klistra in en sid-URL. Skanna listar ljud EZ hittar; förhandslyssna, köa och spara till mediamappen.',
+    grabberSources: 'Stödda webbplatser',
+    grabberSourcesHint:
+      'Webbplatser Sound Grabber kan skanna efter nedladdningsbart ljud. Använd fyller URL-fältet; Öppna startar sidan i webbläsaren.',
+    grabberUseSite: 'Använd',
+    grabberOpenSite: 'Öppna',
+    grabberNoteFull: 'Direkta MP3-nedladdningar',
+    grabberNotePreview: 'Förhands-MP3:er från listningssidor',
+    grabberNoteSigned: 'Signerade länkar — ladda ner snart efter skanning',
+    grabberNoteBrowse: 'Öppna i webbläsaren — hämta filer manuellt',
+    grabberBrowseSources: 'Kolla också',
+    grabberBrowseSourcesHint:
+      'Användbara ringtone- och packsidor utan rena skanningslänkar. Öppna dem i webbläsaren och importera filerna till EZ efteråt.',
     grabberUrl: 'Sid-URL',
     grabberScan: 'Skanna sida',
     grabberScanningBtn: 'Skannar…',

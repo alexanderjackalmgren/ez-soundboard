@@ -1080,10 +1080,19 @@ function grabberExtractInPage() {
     add(match[0])
   }
 
-  // Relative paths used by Myinstants and similar hosts
+  // Relative / root-relative audio paths:
+  // Myinstants /media/sounds, NotificationSounds /storage/sounds,
+  // SoundBible /clip.mp3 or mp3/clip.mp3, PacDV preview/*.mp3 & *_sounds/*.wav
   const relativeRe =
-    /(?:^|["'(=\s])(\/(?:media\/)?(?:sounds?|audio)\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:\?[^"'\\\s<>]*)?)/gi
+    /(?:^|["'(=\s])((?:\/|\.\/)?(?:(?:media\/)?(?:sounds?|audio)|storage\/sounds|mp3|wav|ogg|preview|[a-z0-9_-]*sounds?)\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:\?[^"'\\\s<>]*)?)/gi
   for (const match of html.matchAll(relativeRe)) {
+    add(match[1])
+  }
+
+  // SoundBible-style root files: href="/clip-name.mp3"
+  const rootFileRe =
+    /(?:^|["'(=\s])(\/[A-Za-z0-9][^"'\\\s<>/]*?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:\?[^"'\\\s<>]*)?)/gi
+  for (const match of html.matchAll(rootFileRe)) {
     add(match[1])
   }
 
