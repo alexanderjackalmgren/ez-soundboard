@@ -10,10 +10,12 @@ interface OptionsPanelProps {
   rows: number
   cols: number
   sceneWidgetVisible: boolean
+  sceneWidgetExtended: boolean
   mediaInfo: MediaPathInfo | null
   profiles: ProfileInfo[]
   onLocale: (locale: Locale) => void
   onSceneWidgetVisible: (visible: boolean) => void
+  onSceneWidgetExtended: (extended: boolean) => void
   onOpenMediaFolder: () => void
   onPickMediaFolder: () => void
   onResetMediaFolder: () => void
@@ -28,10 +30,12 @@ export function OptionsPanel({
   rows,
   cols,
   sceneWidgetVisible,
+  sceneWidgetExtended,
   mediaInfo,
   profiles,
   onLocale,
   onSceneWidgetVisible,
+  onSceneWidgetExtended,
   onOpenMediaFolder,
   onPickMediaFolder,
   onResetMediaFolder,
@@ -85,6 +89,17 @@ export function OptionsPanel({
           <span>{t('sceneWidget')}</span>
         </label>
         <p className="modal__meta">{t('sceneWidgetHint')}</p>
+
+        <label className="modal__check">
+          <input
+            type="checkbox"
+            checked={sceneWidgetExtended}
+            disabled={!sceneWidgetVisible}
+            onChange={(e) => onSceneWidgetExtended(e.target.checked)}
+          />
+          <span>{t('sceneWidgetExtended')}</span>
+        </label>
+        <p className="modal__meta">{t('sceneWidgetExtendedHint')}</p>
 
         <div className="modal__section">
           <h3>{t('mediaFolder')}</h3>

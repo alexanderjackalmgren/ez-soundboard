@@ -24,13 +24,17 @@ let widgetWindow = null
 /** @type {{ padCombos: string[], sceneCycleCombo: string | null } | null} */
 let hotkeyState = null
 
-/** @type {{ visible: boolean, sceneName: string, sceneIndex: number, sceneCount: number, sceneNames: string[] }} */
+/** @type {{ visible: boolean, extended: boolean, sceneName: string, sceneIndex: number, sceneCount: number, sceneNames: string[], cols: number, rows: number, pads: Array<{ id: string, name: string, empty: boolean }> }} */
 let widgetInfo = {
   visible: true,
+  extended: false,
   sceneName: 'Scene 1',
   sceneIndex: 0,
   sceneCount: 1,
   sceneNames: ['Scene 1'],
+  cols: 3,
+  rows: 3,
+  pads: [],
 }
 
 /** @type {string | null} */
@@ -297,15 +301,40 @@ function createWindow() {
   })
 }
 
+function widgetSize(info) {
+  if (!info?.extended) return { width: 240, height: 72 }
+  const cols = Math.max(1, Number(info.cols) || 3)
+  const rows = Math.max(1, Number(info.rows) || 1)
+  const cell = 38
+  const gap = 4
+  const padX = 16
+  const padY = 10
+  const header = 36
+  return {
+    width: Math.max(240, cols * cell + (cols - 1) * gap + padX * 2),
+    height: header + rows * cell + (rows - 1) * gap + padY * 2,
+  }
+}
+
+function applyWidgetBounds() {
+  if (!widgetWindow || widgetWindow.isDestroyed()) return
+  const { width, height } = widgetSize(widgetInfo)
+  const [x, y] = widgetWindow.getPosition()
+  widgetWindow.setBounds({ x, y, width, height }, false)
+  widgetWindow.setFocusable(Boolean(widgetInfo.extended))
+}
+
 function createWidgetWindow() {
   if (widgetWindow && !widgetWindow.isDestroyed()) {
+    applyWidgetBounds()
     if (!widgetWindow.isVisible()) widgetWindow.showInactive()
     return widgetWindow
   }
 
+  const size = widgetSize(widgetInfo)
   widgetWindow = new BrowserWindow({
-    width: 240,
-    height: 72,
+    width: size.width,
+    height: size.height,
     resizable: false,
     maximizable: false,
     minimizable: false,
@@ -313,7 +342,7 @@ function createWidgetWindow() {
     frame: false,
     alwaysOnTop: true,
     skipTaskbar: true,
-    focusable: false,
+    focusable: Boolean(widgetInfo.extended),
     show: false,
     backgroundColor: '#1a1a1a',
     title: 'EZ Scene',
@@ -329,6 +358,7 @@ function createWidgetWindow() {
   widgetWindow.setAlwaysOnTop(true, 'screen-saver')
   widgetWindow.once('ready-to-show', () => {
     if (widgetWindow && !widgetWindow.isDestroyed()) {
+      applyWidgetBounds()
       widgetWindow.showInactive()
       widgetWindow.webContents.send('widget:info', widgetInfo)
     }
@@ -668,12 +698,24 @@ ipcMain.handle('widget:setVisible', async (_event, visible) => {
 ipcMain.handle('widget:update', async (_event, info) => {
   widgetInfo = {
     visible: Boolean(info?.visible),
+    extended: Boolean(info?.extended),
     sceneName: typeof info?.sceneName === 'string' ? info.sceneName : widgetInfo.sceneName,
     sceneIndex: typeof info?.sceneIndex === 'number' ? info.sceneIndex : widgetInfo.sceneIndex,
     sceneCount: typeof info?.sceneCount === 'number' ? info.sceneCount : widgetInfo.sceneCount,
     sceneNames: Array.isArray(info?.sceneNames)
       ? info.sceneNames.filter((n) => typeof n === 'string')
       : widgetInfo.sceneNames,
+    cols: typeof info?.cols === 'number' ? info.cols : widgetInfo.cols,
+    rows: typeof info?.rows === 'number' ? info.rows : widgetInfo.rows,
+    pads: Array.isArray(info?.pads)
+      ? info.pads
+          .filter((p) => p && typeof p.id === 'string')
+          .map((p) => ({
+            id: p.id,
+            name: typeof p.name === 'string' ? p.name : 'Pad',
+            empty: Boolean(p.empty),
+          }))
+      : widgetInfo.pads,
   }
   if (!widgetInfo.visible) {
     if (widgetWindow && !widgetWindow.isDestroyed()) {
@@ -684,8 +726,16 @@ ipcMain.handle('widget:update', async (_event, info) => {
   }
   createWidgetWindow()
   if (widgetWindow && !widgetWindow.isDestroyed()) {
+    applyWidgetBounds()
     widgetWindow.webContents.send('widget:info', widgetInfo)
   }
 })
 
 ipcMain.handle('widget:getInfo', async () => widgetInfo)
+
+ipcMain.handle('widget:triggerPad', async (_event, padId) => {
+  if (typeof padId !== 'string' || !padId) return
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('widget:pad', padId)
+  }
+})

@@ -127,10 +127,18 @@ export function useSoundboard() {
     const scene = next.scenes[idx] ?? next.scenes[0]
     void window.ezApi.updateSceneWidget({
       visible: next.sceneWidgetVisible,
+      extended: next.sceneWidgetExtended,
       sceneName: scene?.name ?? 'Scene',
       sceneIndex: Math.max(0, idx),
       sceneCount: next.scenes.length,
       sceneNames: next.scenes.map((s) => s.name),
+      cols: scene?.cols ?? 3,
+      rows: scene?.rows ?? 1,
+      pads: (scene?.pads ?? []).map((pad) => ({
+        id: pad.id,
+        name: pad.clip?.name || 'Empty',
+        empty: !pad.clip,
+      })),
     })
   }, [])
 
@@ -492,6 +500,18 @@ export function useSoundboard() {
     [updateBoard],
   )
 
+  const setSceneWidgetExtended = useCallback(
+    (extended: boolean) => {
+      updateBoard((prev) => ({
+        ...prev,
+        sceneWidgetExtended: extended,
+        sceneWidgetVisible: extended ? true : prev.sceneWidgetVisible,
+      }))
+      if (extended) void window.ezApi?.setSceneWidgetVisible(true)
+    },
+    [updateBoard],
+  )
+
   const addAmbience = useCallback(async () => {
     try {
       const files = await importClipsInteractive()
@@ -727,6 +747,7 @@ export function useSoundboard() {
     setAmbienceVolume,
     setLocale,
     setSceneWidgetVisible,
+    setSceneWidgetExtended,
     addAmbience,
     removeAmbience,
     setAmbienceTrackVolume,

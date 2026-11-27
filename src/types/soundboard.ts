@@ -48,6 +48,8 @@ export interface SoundboardState {
   sceneCycleCombo: string | null
   ambience: AmbienceTrack[]
   sceneWidgetVisible: boolean
+  /** Larger always-on-top widget with tiny pad trigger buttons */
+  sceneWidgetExtended: boolean
   activeProfileId?: string | null
   activeProfileName?: string | null
 }
@@ -84,12 +86,22 @@ export interface MediaPathInfo {
   defaultPath: string
 }
 
+export interface SceneWidgetPad {
+  id: string
+  name: string
+  empty: boolean
+}
+
 export interface SceneWidgetInfo {
   visible: boolean
+  extended: boolean
   sceneName: string
   sceneIndex: number
   sceneCount: number
   sceneNames: string[]
+  cols: number
+  rows: number
+  pads: SceneWidgetPad[]
 }
 
 export interface GlobalHotkeyPayload {
@@ -124,6 +136,8 @@ export interface EzApi {
   setSceneWidgetVisible: (visible: boolean) => Promise<boolean>
   updateSceneWidget: (info: SceneWidgetInfo) => Promise<void>
   onSceneWidgetInfo: (cb: (info: SceneWidgetInfo) => void) => () => void
+  triggerWidgetPad: (padId: string) => Promise<void>
+  onWidgetPad: (cb: (padId: string) => void) => () => void
   onGlobalHotkey: (cb: (payload: GlobalHotkeyPayload) => void) => () => void
 }
 

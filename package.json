@@ -2,7 +2,7 @@
   "name": "ez-soundboard",
   "productName": "EZ Soundboard",
   "private": true,
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Desktop soundboard — local/URL clips, per-clip volume, mouse & hotkey triggers.",
   "author": "alexanderjackalmgren",
   "type": "module",

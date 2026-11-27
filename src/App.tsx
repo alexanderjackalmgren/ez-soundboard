@@ -57,6 +57,11 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   useComboCapture(Boolean(bindingPadId), onPadBind, cancelBind)
   useComboCapture(bindingSceneCycle, onSceneCycleBind, cancelBind)
 
+  useEffect(() => {
+    if (!window.ezApi?.onWidgetPad) return
+    return window.ezApi.onWidgetPad((padId) => sb.triggerPad(padId))
+  }, [sb.triggerPad])
+
   if (!sb.ready) {
     return (
       <div className="boot">
@@ -157,10 +162,12 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         rows={scene.rows}
         cols={scene.cols}
         sceneWidgetVisible={sb.board.sceneWidgetVisible}
+        sceneWidgetExtended={sb.board.sceneWidgetExtended}
         mediaInfo={sb.mediaInfo}
         profiles={sb.profiles}
         onLocale={sb.setLocale}
         onSceneWidgetVisible={sb.setSceneWidgetVisible}
+        onSceneWidgetExtended={sb.setSceneWidgetExtended}
         onOpenMediaFolder={() => void sb.openMediaFolder()}
         onPickMediaFolder={() => void sb.pickMediaFolder()}
         onResetMediaFolder={() => void sb.resetMediaFolder()}

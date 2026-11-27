@@ -12,7 +12,7 @@ import {
   type SoundboardState,
 } from '../types/soundboard'
 
-export const BOARD_VERSION = 6
+export const BOARD_VERSION = 7
 
 export function emptyPad(hotkey: string | null = null): PadSlot {
   return { id: createId(), hotkey, clip: null }
@@ -44,6 +44,7 @@ export function emptyBoard(): SoundboardState {
     sceneCycleCombo: null,
     ambience: [],
     sceneWidgetVisible: true,
+    sceneWidgetExtended: false,
   }
 }
 
@@ -194,6 +195,7 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
     sceneCycleCombo: null,
     ambience: [],
     sceneWidgetVisible: true,
+    sceneWidgetExtended: false,
   }
 }
 
@@ -262,6 +264,7 @@ export function normalizeBoard(raw: unknown): SoundboardState {
       sceneCycleCombo,
       ambience,
       sceneWidgetVisible,
+      sceneWidgetExtended: Boolean(data.sceneWidgetExtended),
       activeProfileId:
         typeof data.activeProfileId === 'string' ? data.activeProfileId : null,
       activeProfileName:

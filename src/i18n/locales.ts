@@ -46,6 +46,8 @@ export type MessageKey =
   | 'cycleHint'
   | 'sceneWidget'
   | 'sceneWidgetHint'
+  | 'sceneWidgetExtended'
+  | 'sceneWidgetExtendedHint'
   | 'ambience'
   | 'ambienceDesc'
   | 'ambienceMaster'
@@ -122,6 +124,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     cycleHint: 'Cycles scenes first → last',
     sceneWidget: 'Always-on-top scene indicator',
     sceneWidgetHint: 'Shows the active scene in a small floating window.',
+    sceneWidgetExtended: 'Extended widget with pad buttons',
+    sceneWidgetExtendedHint: 'Adds tiny buttons for the active scene so you can trigger clips from the floating widget.',
     ambience: 'Ambience',
     ambienceDesc: 'Long looping ambience clips for roleplay atmosphere (forest, tavern, rain…).',
     ambienceMaster: 'Ambience',
@@ -197,6 +201,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     cycleHint: 'Cyklar scener första → sista',
     sceneWidget: 'Scenindikator alltid överst',
     sceneWidgetHint: 'Visar aktiv scen i ett litet flytande fönster.',
+    sceneWidgetExtended: 'Utökad widget med knappar',
+    sceneWidgetExtendedHint: 'Lägger till små knappar för aktiv scen så du kan trigga klipp från den flytande widgeten.',
     ambience: 'Atmosfär',
     ambienceDesc: 'Långa loopar för stämning (skog, taverna, regn…).',
     ambienceMaster: 'Atmosfär',

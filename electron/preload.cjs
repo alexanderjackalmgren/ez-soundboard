@@ -27,6 +27,12 @@ contextBridge.exposeInMainWorld('ezApi', {
     void ipcRenderer.invoke('widget:getInfo').then((info) => cb(info))
     return () => ipcRenderer.removeListener('widget:info', listener)
   },
+  triggerWidgetPad: (padId) => ipcRenderer.invoke('widget:triggerPad', padId),
+  onWidgetPad: (cb) => {
+    const listener = (_event, padId) => cb(padId)
+    ipcRenderer.on('widget:pad', listener)
+    return () => ipcRenderer.removeListener('widget:pad', listener)
+  },
   onGlobalHotkey: (cb) => {
     const listener = (_event, payload) => cb(payload)
     ipcRenderer.on('hotkeys:fire', listener)
