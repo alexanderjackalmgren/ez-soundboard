@@ -32,15 +32,21 @@ export function Toolbar({
 }: ToolbarProps) {
   const { t } = useI18n()
   const [selectedId, setSelectedId] = useState(activeProfileId || '')
-  const [saveName, setSaveName] = useState(activeProfileName || '')
 
   useEffect(() => {
     setSelectedId(activeProfileId || '')
   }, [activeProfileId])
 
-  useEffect(() => {
-    setSaveName(activeProfileName || '')
-  }, [activeProfileName])
+  const handleSave = () => {
+    const entered = window.prompt(
+      t('profileName'),
+      (activeProfileName && activeProfileName.trim()) || t('profileNamePlaceholder'),
+    )
+    if (entered === null) return
+    const name = entered.trim()
+    if (!name) return
+    onSaveProfile(name)
+  }
 
   return (
     <header className="toolbar">
@@ -71,18 +77,7 @@ export function Toolbar({
           >
             {t('loadProfile')}
           </button>
-          <input
-            className="toolbar__profile-name"
-            type="text"
-            value={saveName}
-            placeholder={t('profileNamePlaceholder')}
-            aria-label={t('profileName')}
-            onChange={(e) => setSaveName(e.target.value)}
-          />
-          <button
-            type="button"
-            onClick={() => onSaveProfile(saveName.trim() || t('profileNamePlaceholder'))}
-          >
+          <button type="button" onClick={handleSave}>
             {t('saveProfile')}
           </button>
         </div>

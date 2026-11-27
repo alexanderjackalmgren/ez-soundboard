@@ -134,14 +134,9 @@ body {
   gap: 0.35rem;
 }
 
-.toolbar__profile-select,
-.toolbar__profile-name {
+.toolbar__profile-select {
   max-width: 9.5rem;
   font-size: 0.8rem;
-}
-
-.toolbar__profile-name {
-  width: 7.5rem;
 }
 
 .toolbar__stop {
