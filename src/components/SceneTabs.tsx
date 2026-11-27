@@ -6,28 +6,29 @@ import type { Scene } from '../types/soundboard'
 interface SceneTabsProps {
   scenes: Scene[]
   activeSceneId: string
-  bindingSceneId: string | null
+  sceneCycleCombo: string | null
+  bindingSceneCycle: boolean
   onSelect: (id: string) => void
   onAdd: () => void
   onRename: (id: string, name: string) => void
   onRemove: (id: string) => void
-  onStartBind: (id: string) => void
-  onClearBind: (id: string) => void
+  onStartCycleBind: () => void
+  onClearCycleBind: () => void
 }
 
 export function SceneTabs({
   scenes,
   activeSceneId,
-  bindingSceneId,
+  sceneCycleCombo,
+  bindingSceneCycle,
   onSelect,
   onAdd,
   onRename,
   onRemove,
-  onStartBind,
-  onClearBind,
+  onStartCycleBind,
+  onClearCycleBind,
 }: SceneTabsProps) {
   const { t } = useI18n()
-  const active = scenes.find((s) => s.id === activeSceneId)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -68,28 +69,27 @@ export function SceneTabs({
 
   return (
     <div className="scenes">
-      {active ? (
-        <div className="scenes__bind-row">
+      <div className="scenes__bind-row">
+        <button
+          type="button"
+          className={`scenes__bind ${bindingSceneCycle ? 'scenes__bind--active' : ''}`}
+          onClick={onStartCycleBind}
+          title={t('bindScene')}
+        >
+          ⌨ {bindingSceneCycle ? t('pressCombo') : t('bindScene')}
+        </button>
+        {sceneCycleCombo ? (
           <button
             type="button"
-            className={`scenes__bind ${bindingSceneId === active.id ? 'scenes__bind--active' : ''}`}
-            onClick={() => onStartBind(active.id)}
-            title={t('bindScene')}
+            className="scenes__unbind"
+            onClick={onClearCycleBind}
+            title={`${t('clearBind')} (${formatCombo(sceneCycleCombo)})`}
           >
-            ⌨ {bindingSceneId === active.id ? t('pressCombo') : t('bindScene')}
+            {formatCombo(sceneCycleCombo)} ×
           </button>
-          {active.switchCombo ? (
-            <button
-              type="button"
-              className="scenes__unbind"
-              onClick={() => onClearBind(active.id)}
-              title={`${t('clearBind')} (${formatCombo(active.switchCombo)})`}
-            >
-              {formatCombo(active.switchCombo)} ×
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+        <span className="scenes__bind-hint">{t('cycleHint')}</span>
+      </div>
 
       <div className="scenes__tabs" role="tablist" aria-label={t('scenes')}>
         {scenes.map((scene) => {
@@ -122,9 +122,6 @@ export function SceneTabs({
                   onDoubleClick={() => startRename(scene)}
                 >
                   <span className="scenes__tab-name">{scene.name}</span>
-                  {scene.switchCombo ? (
-                    <span className="scenes__combo">{formatCombo(scene.switchCombo)}</span>
-                  ) : null}
                 </button>
               )}
 

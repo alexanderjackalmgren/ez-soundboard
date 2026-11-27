@@ -42,6 +42,7 @@ export type MessageKey =
   | 'renameScene'
   | 'bindScene'
   | 'pressCombo'
+  | 'cycleHint'
   | 'sceneWidget'
   | 'sceneWidgetHint'
   | 'ambience'
@@ -89,8 +90,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     removeScene: 'Remove scene',
     sceneName: 'Scene name',
     renameScene: 'Rename scene',
-    bindScene: 'Bind switch',
+    bindScene: 'Bind cycle',
     pressCombo: 'Press combo…',
+    cycleHint: 'Cycles scenes first → last',
     sceneWidget: 'Always-on-top scene indicator',
     sceneWidgetHint: 'Shows the active scene in a small floating window.',
     ambience: 'Ambience',
@@ -137,8 +139,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     removeScene: 'Ta bort scen',
     sceneName: 'Scennamn',
     renameScene: 'Byt namn på scen',
-    bindScene: 'Binda byte',
+    bindScene: 'Binda cykel',
     pressCombo: 'Tryck kombination…',
+    cycleHint: 'Cyklar scener första → sista',
     sceneWidget: 'Scenindikator alltid överst',
     sceneWidgetHint: 'Visar aktiv scen i ett litet flytande fönster.',
     ambience: 'Atmosfär',

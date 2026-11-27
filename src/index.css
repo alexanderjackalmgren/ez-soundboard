@@ -538,6 +538,11 @@ body {
   align-items: center;
 }
 
+.scenes__bind-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
 .scenes__tabs {
   display: flex;
   flex-wrap: wrap;

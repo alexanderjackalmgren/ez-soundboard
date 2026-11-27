@@ -25,8 +25,6 @@ export interface Scene {
   rows: number
   cols: number
   pads: PadSlot[]
-  /** Combo like "Ctrl+Digit1" — switches to this scene */
-  switchCombo: string | null
 }
 
 export interface AmbienceTrack {
@@ -46,6 +44,8 @@ export interface SoundboardState {
   locale: Locale
   activeSceneId: string
   scenes: Scene[]
+  /** One combo that cycles scenes first → last → first */
+  sceneCycleCombo: string | null
   ambience: AmbienceTrack[]
   sceneWidgetVisible: boolean
 }

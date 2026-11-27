@@ -52,7 +52,7 @@ export function useSoundboard() {
   const [editMode, setEditMode] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [bindingPadId, setBindingPadId] = useState<string | null>(null)
-  const [bindingSceneId, setBindingSceneId] = useState<string | null>(null)
+  const [bindingSceneCycle, setBindingSceneCycle] = useState(false)
   const [meterLevel, setMeterLevel] = useState(0)
   const [playingAmbience, setPlayingAmbience] = useState<Record<string, boolean>>({})
   const saveTimer = useRef<number | null>(null)
@@ -166,25 +166,28 @@ export function useSoundboard() {
 
   const triggerByHotkey = useCallback(
     (code: string): boolean => {
-      if (editMode || bindingPadId || bindingSceneId) return false
+      if (editMode || bindingPadId || bindingSceneCycle) return false
       const scene = getActiveScene(boardRef.current)
       const pad = scene.pads.find((p) => p.hotkey === code)
       if (!pad) return false
       triggerPad(pad.id)
       return true
     },
-    [editMode, bindingPadId, bindingSceneId, triggerPad],
+    [editMode, bindingPadId, bindingSceneCycle, triggerPad],
   )
 
   const handleSceneCombo = useCallback(
     (combo: string): boolean => {
-      if (editMode || bindingPadId || bindingSceneId) return false
-      const match = boardRef.current.scenes.find((s) => s.switchCombo === combo)
-      if (!match) return false
-      setActiveScene(match.id)
+      if (editMode || bindingPadId || bindingSceneCycle) return false
+      const board = boardRef.current
+      if (!board.sceneCycleCombo || board.sceneCycleCombo !== combo) return false
+      if (board.scenes.length < 2) return true
+      const idx = board.scenes.findIndex((s) => s.id === board.activeSceneId)
+      const next = board.scenes[(idx + 1) % board.scenes.length]
+      setActiveScene(next.id)
       return true
     },
-    [editMode, bindingPadId, bindingSceneId, setActiveScene],
+    [editMode, bindingPadId, bindingSceneCycle, setActiveScene],
   )
 
   const assignToPad = useCallback(
@@ -273,31 +276,24 @@ export function useSoundboard() {
   )
 
   const startBind = useCallback((padId: string) => {
-    setBindingSceneId(null)
+    setBindingSceneCycle(false)
     setBindingPadId(padId)
   }, [])
 
-  const startSceneBind = useCallback((sceneId: string) => {
+  const startSceneCycleBind = useCallback(() => {
     setBindingPadId(null)
-    setBindingSceneId(sceneId)
+    setBindingSceneCycle(true)
   }, [])
 
   const cancelBind = useCallback(() => {
     setBindingPadId(null)
-    setBindingSceneId(null)
+    setBindingSceneCycle(false)
   }, [])
 
-  const setSceneSwitchCombo = useCallback(
-    (sceneId: string, switchCombo: string | null) => {
-      updateBoard((prev) => ({
-        ...prev,
-        scenes: prev.scenes.map((s) => {
-          if (s.id === sceneId) return { ...s, switchCombo }
-          if (switchCombo && s.switchCombo === switchCombo) return { ...s, switchCombo: null }
-          return s
-        }),
-      }))
-      setBindingSceneId(null)
+  const setSceneCycleCombo = useCallback(
+    (sceneCycleCombo: string | null) => {
+      updateBoard((prev) => ({ ...prev, sceneCycleCombo }))
+      setBindingSceneCycle(false)
     },
     [updateBoard],
   )
@@ -532,7 +528,7 @@ export function useSoundboard() {
     editMode,
     optionsOpen,
     bindingPadId,
-    bindingSceneId,
+    bindingSceneCycle,
     meterLevel,
     playingAmbience,
     setError,
@@ -546,9 +542,9 @@ export function useSoundboard() {
     setPadVolume,
     setPadHotkey,
     startBind,
-    startSceneBind,
+    startSceneCycleBind,
     cancelBind,
-    setSceneSwitchCombo,
+    setSceneCycleCombo,
     addGridRow,
     addGridCol,
     removeGridRow,

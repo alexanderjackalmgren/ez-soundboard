@@ -12,7 +12,7 @@ import {
   type SoundboardState,
 } from '../types/soundboard'
 
-export const BOARD_VERSION = 4
+export const BOARD_VERSION = 5
 
 export function emptyPad(hotkey: string | null = null): PadSlot {
   return { id: createId(), hotkey, clip: null }
@@ -29,7 +29,6 @@ export function createScene(name: string, withDefaultHotkeys = true): Scene {
     rows: 3,
     cols: 3,
     pads: withDefaultHotkeys ? createDefaultPads() : Array.from({ length: 9 }, () => emptyPad()),
-    switchCombo: null,
   }
 }
 
@@ -42,6 +41,7 @@ export function emptyBoard(): SoundboardState {
     locale: 'en',
     activeSceneId: scene.id,
     scenes: [scene],
+    sceneCycleCombo: null,
     ambience: [],
     sceneWidgetVisible: false,
   }
@@ -182,7 +182,6 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
     rows: Array.isArray(data.pads) && typeof data.rows !== 'number' ? 3 : rows,
     cols: Array.isArray(data.pads) && typeof data.cols !== 'number' ? 3 : cols,
     pads,
-    switchCombo: null,
   }
 
   return {
@@ -192,6 +191,7 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
     locale,
     activeSceneId: scene.id,
     scenes: [scene],
+    sceneCycleCombo: null,
     ambience: [],
     sceneWidgetVisible: false,
   }
@@ -212,7 +212,8 @@ export function normalizeBoard(raw: unknown): SoundboardState {
   const sceneWidgetVisible = Boolean(data.sceneWidgetVisible)
 
   if (Array.isArray(data.scenes) && data.scenes.length > 0) {
-    const scenes: Scene[] = (data.scenes as Scene[]).slice(0, MAX_SCENES).map((s, index) => {
+    const rawScenes = data.scenes as Array<Scene & { switchCombo?: string | null }>
+    const scenes: Scene[] = rawScenes.slice(0, MAX_SCENES).map((s, index) => {
       const rows = Math.min(MAX_ROWS, Math.max(1, s.rows || 3))
       const cols = Math.min(MAX_COLS, Math.max(1, s.cols || 3))
       return {
@@ -221,13 +222,19 @@ export function normalizeBoard(raw: unknown): SoundboardState {
         rows,
         cols,
         pads: migratePads(s.pads, rows, cols),
-        switchCombo: typeof s.switchCombo === 'string' ? s.switchCombo : null,
       }
     })
     const activeSceneId =
       typeof data.activeSceneId === 'string' && scenes.some((s) => s.id === data.activeSceneId)
         ? data.activeSceneId
         : scenes[0].id
+
+    // Prefer board-level cycle combo; fall back to first legacy per-scene switchCombo
+    const legacyCombo = rawScenes.map((s) => s.switchCombo).find((c) => typeof c === 'string' && c)
+    const sceneCycleCombo =
+      typeof data.sceneCycleCombo === 'string'
+        ? data.sceneCycleCombo
+        : legacyCombo ?? null
 
     const ambience: AmbienceTrack[] = Array.isArray(data.ambience)
       ? (data.ambience as AmbienceTrack[]).map((track) => ({
@@ -248,6 +255,7 @@ export function normalizeBoard(raw: unknown): SoundboardState {
       locale,
       activeSceneId,
       scenes,
+      sceneCycleCombo,
       ambience,
       sceneWidgetVisible,
     }

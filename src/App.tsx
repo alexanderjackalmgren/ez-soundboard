@@ -20,10 +20,10 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   usePadHotkeys(
     sb.triggerByHotkey,
     sb.handleSceneCombo,
-    sb.ready && !sb.optionsOpen && !sb.bindingPadId && !sb.bindingSceneId,
+    sb.ready && !sb.optionsOpen && !sb.bindingPadId && !sb.bindingSceneCycle,
   )
 
-  const { bindingPadId, bindingSceneId, setPadHotkey, setSceneSwitchCombo, cancelBind } = sb
+  const { bindingPadId, bindingSceneCycle, setPadHotkey, setSceneCycleCombo, cancelBind } = sb
 
   const onPadBind = useCallback(
     (code: string) => {
@@ -32,15 +32,15 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
     [bindingPadId, setPadHotkey],
   )
 
-  const onSceneBind = useCallback(
+  const onSceneCycleBind = useCallback(
     (combo: string) => {
-      if (bindingSceneId) setSceneSwitchCombo(bindingSceneId, combo)
+      if (bindingSceneCycle) setSceneCycleCombo(combo)
     },
-    [bindingSceneId, setSceneSwitchCombo],
+    [bindingSceneCycle, setSceneCycleCombo],
   )
 
   useBindCapture(Boolean(bindingPadId), onPadBind, cancelBind)
-  useComboCapture(Boolean(bindingSceneId), onSceneBind, cancelBind)
+  useComboCapture(bindingSceneCycle, onSceneCycleBind, cancelBind)
 
   if (!sb.ready) {
     return (
@@ -80,13 +80,14 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
       <SceneTabs
         scenes={sb.board.scenes}
         activeSceneId={sb.board.activeSceneId}
-        bindingSceneId={sb.bindingSceneId}
+        sceneCycleCombo={sb.board.sceneCycleCombo}
+        bindingSceneCycle={sb.bindingSceneCycle}
         onSelect={sb.setActiveScene}
         onAdd={sb.addScene}
         onRename={sb.renameScene}
         onRemove={sb.removeScene}
-        onStartBind={sb.startSceneBind}
-        onClearBind={(id) => sb.setSceneSwitchCombo(id, null)}
+        onStartCycleBind={sb.startSceneCycleBind}
+        onClearCycleBind={() => sb.setSceneCycleCombo(null)}
       />
 
       <PadGrid

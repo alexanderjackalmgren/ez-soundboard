@@ -7,6 +7,12 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.4.0] — 2026-11-27
+
+### Changed
+- One scene cycle keybind advances first → last → first (no longer per-scene switch binds)
+- Board schema v5 (`sceneCycleCombo`); legacy per-scene combos migrate to the shared cycle bind
+
 ## [0.3.5] — 2026-11-27
 
 ### Changed
