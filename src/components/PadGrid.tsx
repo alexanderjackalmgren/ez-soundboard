@@ -17,6 +17,7 @@ interface PadGridProps {
   onStartBind: (padId: string) => void
   onClearBind: (padId: string) => void
   onColor: (padId: string, color: string | null) => void
+  onRandomizeColors: () => void
   onToggleEdit: () => void
   onAddRow: () => void
   onAddCol: () => void
@@ -39,6 +40,7 @@ export function PadGrid({
   onStartBind,
   onClearBind,
   onColor,
+  onRandomizeColors,
   onToggleEdit,
   onAddRow,
   onAddCol,
@@ -66,6 +68,14 @@ export function PadGrid({
               ✎
             </span>
             <span>{editMode ? t('editOn') : t('editOff')}</span>
+          </button>
+          <button
+            type="button"
+            className="board__randomize"
+            onClick={onRandomizeColors}
+            title={t('randomizePadColorsHint')}
+          >
+            {t('randomizePadColors')}
           </button>
           {editMode ? <p className="board__hint">{t('editHint')}</p> : null}
           {bindingPadId ? <p className="board__hint board__hint--bind">{t('pressKey')}</p> : null}

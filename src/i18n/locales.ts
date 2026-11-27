@@ -104,6 +104,8 @@ export type MessageKey =
   | 'pickColor'
   | 'pickPadColor'
   | 'pickSceneColor'
+  | 'randomizePadColors'
+  | 'randomizePadColorsHint'
   | 'clearColor'
   | 'quitSaveTitle'
   | 'quitSaveMessageUpdate'
@@ -274,6 +276,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     pickColor: 'Color',
     pickPadColor: 'Pad color',
     pickSceneColor: 'Scene color',
+    randomizePadColors: 'Randomize colors',
+    randomizePadColorsHint: 'Give every pad in this scene a unique random color',
     clearColor: 'None',
     quitSaveTitle: 'Save profile?',
     quitSaveMessageUpdate: 'Update profile “{name}” before quitting?',
@@ -444,6 +448,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     pickColor: 'Färg',
     pickPadColor: 'Knappfärg',
     pickSceneColor: 'Scenfärg',
+    randomizePadColors: 'Slumpa färger',
+    randomizePadColorsHint: 'Ge varje knapp i den här scenen en unik slumpmässig färg',
     clearColor: 'Ingen',
     quitSaveTitle: 'Spara profil?',
     quitSaveMessageUpdate: 'Uppdatera profilen “{name}” innan du avslutar?',

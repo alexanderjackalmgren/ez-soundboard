@@ -501,6 +501,11 @@ body {
   justify-items: center;
 }
 
+.board__randomize {
+  font-size: 0.78rem;
+  padding: 0.25rem 0.55rem;
+}
+
 .board__tools {
   grid-column: 1;
   grid-row: 1;

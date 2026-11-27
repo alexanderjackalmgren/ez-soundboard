@@ -29,6 +29,7 @@ import {
 } from '../lib/board'
 import { normalizeHotkey } from '../lib/hotkeys'
 import { createId } from '../lib/id'
+import { uniqueRandomPastels } from '../lib/pastels'
 import type { ImportClipResult } from '../components/ImportClipDialog'
 import {
   MAX_SCENES,
@@ -665,6 +666,21 @@ export function useSoundboard() {
     [updateBoard],
   )
 
+  const randomizeActiveScenePadColors = useCallback(() => {
+    updateBoard((prev) =>
+      mapActiveScene(prev, (scene) => {
+        const colors = uniqueRandomPastels(scene.pads.length)
+        return {
+          ...scene,
+          pads: scene.pads.map((pad, index) => ({
+            ...pad,
+            color: colors[index] ?? pad.color ?? null,
+          })),
+        }
+      }),
+    )
+  }, [updateBoard])
+
   const startBind = useCallback((padId: string) => {
     setBindingSceneCycle(false)
     setBindingPadId(padId)
@@ -1206,6 +1222,7 @@ export function useSoundboard() {
     setPadVolume,
     setPadHotkey,
     setPadColor,
+    randomizeActiveScenePadColors,
     startBind,
     startSceneCycleBind,
     cancelBind,

@@ -156,6 +156,7 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onStartBind={sb.startBind}
         onClearBind={(id) => sb.setPadHotkey(id, null)}
         onColor={sb.setPadColor}
+        onRandomizeColors={sb.randomizeActiveScenePadColors}
         onToggleEdit={() => {
           sb.cancelBind()
           sb.setEditMode((v) => !v)
