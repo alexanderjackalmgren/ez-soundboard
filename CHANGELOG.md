@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.9.1] — 2026-11-27
+
+### Changed
+- Slide-up arrow toggle for extended scene widget
+
 ## [0.9.0] — 2026-11-27
 
 ### Added

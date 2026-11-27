@@ -37,6 +37,9 @@ let widgetInfo = {
   pads: [],
 }
 
+/** Whether the extended pad drawer is open (bottom-anchored expand). */
+let widgetExpanded = false
+
 /** @type {string | null} */
 let customMediaPath = null
 
@@ -301,26 +304,40 @@ function createWindow() {
   })
 }
 
-function widgetSize(info) {
-  if (!info?.extended) return { width: 240, height: 72 }
+const WIDGET_COMPACT_HEIGHT = 56
+const WIDGET_COMPACT_WIDTH = 260
+
+function widgetSize(info, expanded = widgetExpanded) {
+  const padX = 16
+  if (!info?.extended || !expanded) {
+    // Slim bar until the user presses the expand arrow.
+    const cols = Math.max(1, Number(info?.cols) || 3)
+    const cell = 38
+    const gap = 4
+    const width = info?.extended
+      ? Math.max(WIDGET_COMPACT_WIDTH, cols * cell + (cols - 1) * gap + padX * 2)
+      : WIDGET_COMPACT_WIDTH
+    return { width, height: WIDGET_COMPACT_HEIGHT }
+  }
   const cols = Math.max(1, Number(info.cols) || 3)
   const rows = Math.max(1, Number(info.rows) || 1)
   const cell = 38
   const gap = 4
-  const padX = 16
-  const padY = 10
-  const header = 36
+  const padY = 8
   return {
-    width: Math.max(240, cols * cell + (cols - 1) * gap + padX * 2),
-    height: header + rows * cell + (rows - 1) * gap + padY * 2,
+    width: Math.max(WIDGET_COMPACT_WIDTH, cols * cell + (cols - 1) * gap + padX * 2),
+    height: WIDGET_COMPACT_HEIGHT + rows * cell + (rows - 1) * gap + padY,
   }
 }
 
 function applyWidgetBounds() {
   if (!widgetWindow || widgetWindow.isDestroyed()) return
-  const { width, height } = widgetSize(widgetInfo)
-  const [x, y] = widgetWindow.getPosition()
-  widgetWindow.setBounds({ x, y, width, height }, false)
+  if (!widgetInfo.extended) widgetExpanded = false
+  const prev = widgetWindow.getBounds()
+  const { width, height } = widgetSize(widgetInfo, widgetExpanded)
+  // Keep the bottom edge fixed so the drawer grows/shrinks upward.
+  const y = prev.y + prev.height - height
+  widgetWindow.setBounds({ x: prev.x, y, width, height }, false)
   widgetWindow.setFocusable(Boolean(widgetInfo.extended))
 }
 
@@ -376,6 +393,7 @@ function setWidgetVisible(visible) {
   if (visible) {
     createWidgetWindow()
   } else if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetExpanded = false
     widgetWindow.close()
     widgetWindow = null
   }
@@ -696,6 +714,7 @@ ipcMain.handle('widget:setVisible', async (_event, visible) => {
 })
 
 ipcMain.handle('widget:update', async (_event, info) => {
+  const wasExtended = widgetInfo.extended
   widgetInfo = {
     visible: Boolean(info?.visible),
     extended: Boolean(info?.extended),
@@ -717,7 +736,11 @@ ipcMain.handle('widget:update', async (_event, info) => {
           }))
       : widgetInfo.pads,
   }
+  if (!widgetInfo.extended || (!wasExtended && widgetInfo.extended)) {
+    widgetExpanded = false
+  }
   if (!widgetInfo.visible) {
+    widgetExpanded = false
     if (widgetWindow && !widgetWindow.isDestroyed()) {
       widgetWindow.close()
       widgetWindow = null
@@ -738,4 +761,10 @@ ipcMain.handle('widget:triggerPad', async (_event, padId) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('widget:pad', padId)
   }
+})
+
+ipcMain.handle('widget:setExpanded', async (_event, expanded) => {
+  widgetExpanded = Boolean(expanded) && Boolean(widgetInfo.extended)
+  applyWidgetBounds()
+  return widgetExpanded
 })

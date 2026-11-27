@@ -137,6 +137,7 @@ export interface EzApi {
   updateSceneWidget: (info: SceneWidgetInfo) => Promise<void>
   onSceneWidgetInfo: (cb: (info: SceneWidgetInfo) => void) => () => void
   triggerWidgetPad: (padId: string) => Promise<void>
+  setWidgetExpanded: (expanded: boolean) => Promise<void>
   onWidgetPad: (cb: (padId: string) => void) => () => void
   onGlobalHotkey: (cb: (payload: GlobalHotkeyPayload) => void) => () => void
 }

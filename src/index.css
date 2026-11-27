@@ -863,21 +863,27 @@ body {
 .scene-widget {
   height: 100vh;
   box-sizing: border-box;
-  display: grid;
-  align-content: start;
-  gap: 0.45rem;
-  padding: 0.4rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 0.45rem 0.65rem;
   background: linear-gradient(180deg, #222 0%, #181818 100%);
   border: 1px solid #3a3a3a;
   -webkit-app-region: drag;
   user-select: none;
   font-family: var(--font);
   color: var(--text);
+  overflow: hidden;
+}
+
+.scene-widget.is-open {
+  gap: 0.35rem;
 }
 
 .scene-widget__header {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0.45rem;
   min-height: 1.55rem;
@@ -897,9 +903,66 @@ body {
   mask-image: linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
 }
 
+.scene-widget__toggle {
+  -webkit-app-region: no-drag;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  border: 1px solid #4a4a4a;
+  background: #2a2a2a;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.scene-widget__toggle:hover {
+  border-color: #6a6a6a;
+  background: #333;
+}
+
+.scene-widget__chevron {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-left: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(135deg);
+  transition: transform 240ms ease;
+  margin-top: 0.12rem;
+}
+
+.scene-widget.is-open .scene-widget__chevron {
+  transform: rotate(-45deg);
+  margin-top: -0.05rem;
+}
+
+.scene-widget__drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+  -webkit-app-region: no-drag;
+}
+
+.scene-widget.is-open .scene-widget__drawer {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.scene-widget__drawer-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
 .scene-widget__pads {
   display: grid;
   gap: 0.25rem;
+  padding-bottom: 0.1rem;
   -webkit-app-region: no-drag;
 }
 

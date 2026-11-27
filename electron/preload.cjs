@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('ezApi', {
     return () => ipcRenderer.removeListener('widget:info', listener)
   },
   triggerWidgetPad: (padId) => ipcRenderer.invoke('widget:triggerPad', padId),
+  setWidgetExpanded: (expanded) => ipcRenderer.invoke('widget:setExpanded', expanded),
   onWidgetPad: (cb) => {
     const listener = (_event, padId) => cb(padId)
     ipcRenderer.on('widget:pad', listener)
