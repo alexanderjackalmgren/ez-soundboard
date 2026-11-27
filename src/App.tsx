@@ -1,11 +1,12 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { AmbiencePanel } from './components/AmbiencePanel'
+import { ImportClipDialog } from './components/ImportClipDialog'
 import { OptionsPanel } from './components/OptionsPanel'
 import { PadGrid } from './components/PadGrid'
 import { SceneTabs } from './components/SceneTabs'
 import { SceneWidget } from './components/SceneWidget'
 import { Toolbar } from './components/Toolbar'
-import { useComboCapture, usePadHotkeys } from './hooks/usePadHotkeys'
+import { useComboCapture, useGlobalHotkeyBridge, usePadHotkeys } from './hooks/usePadHotkeys'
 import { useSoundboard } from './hooks/useSoundboard'
 import { I18nProvider, useI18n } from './i18n/I18nContext'
 import type { MessageKey } from './i18n/locales'
@@ -17,11 +18,25 @@ function isWidgetRoute(): boolean {
 function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   const { t } = useI18n()
 
-  usePadHotkeys(
-    sb.triggerByHotkey,
-    sb.handleSceneCombo,
-    sb.ready && !sb.optionsOpen && !sb.bindingPadId && !sb.bindingSceneCycle,
-  )
+  const hotkeysEnabled = sb.ready && !sb.optionsOpen && !sb.bindingPadId && !sb.bindingSceneCycle && !sb.importPrompt
+
+  usePadHotkeys(sb.triggerByHotkey, sb.handleSceneCombo, hotkeysEnabled)
+  useGlobalHotkeyBridge(sb.triggerByHotkey, sb.handleSceneCombo, hotkeysEnabled)
+
+  useEffect(() => {
+    if (!window.ezApi?.syncGlobalHotkeys || !sb.ready) return
+    const padCombos = [
+      ...new Set(
+        sb.board.scenes.flatMap((scene) =>
+          scene.pads.map((pad) => pad.hotkey).filter((key): key is string => Boolean(key)),
+        ),
+      ),
+    ]
+    void window.ezApi.syncGlobalHotkeys({
+      padCombos,
+      sceneCycleCombo: sb.board.sceneCycleCombo,
+    })
+  }, [sb.board, sb.ready])
 
   const { bindingPadId, bindingSceneCycle, setPadHotkey, setSceneCycleCombo, cancelBind } = sb
 
@@ -137,9 +152,23 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         rows={scene.rows}
         cols={scene.cols}
         sceneWidgetVisible={sb.board.sceneWidgetVisible}
+        activeProfileName={sb.board.activeProfileName}
+        profiles={sb.profiles}
         onLocale={sb.setLocale}
         onSceneWidgetVisible={sb.setSceneWidgetVisible}
+        onOpenMediaFolder={() => void sb.openMediaFolder()}
+        onSaveProfile={(name, asNew) => void sb.saveProfile(name, asNew)}
+        onLoadProfile={(id) => void sb.loadProfile(id)}
+        onDeleteProfile={(id) => void sb.deleteProfile(id)}
         onClose={() => sb.setOptionsOpen(false)}
+      />
+
+      <ImportClipDialog
+        open={Boolean(sb.importPrompt)}
+        defaultName={sb.importPrompt?.defaultName ?? ''}
+        fileLabel={sb.importPrompt?.path ?? ''}
+        onConfirm={(result) => sb.resolveImportPrompt(result)}
+        onCancel={() => sb.resolveImportPrompt(null)}
       />
     </div>
   )

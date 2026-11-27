@@ -25,10 +25,13 @@ import {
 } from '../lib/board'
 import { normalizeHotkey } from '../lib/hotkeys'
 import { createId } from '../lib/id'
+import type { ImportClipResult } from '../components/ImportClipDialog'
 import {
   MAX_SCENES,
   type ImportedClipPayload,
   type PadSlot,
+  type PickedSource,
+  type ProfileInfo,
   type SoundboardState,
 } from '../types/soundboard'
 
@@ -56,10 +59,56 @@ export function useSoundboard() {
   const [bindingSceneCycle, setBindingSceneCycle] = useState(false)
   const [meterLevel, setMeterLevel] = useState(0)
   const [playingAmbience, setPlayingAmbience] = useState<Record<string, boolean>>({})
+  const [importPrompt, setImportPrompt] = useState<PickedSource | null>(null)
+  const [profiles, setProfiles] = useState<ProfileInfo[]>([])
   const saveTimer = useRef<number | null>(null)
   const meterTimer = useRef<number | null>(null)
+  const importDefer = useRef<((value: ImportClipResult | null) => void) | null>(null)
   const boardRef = useRef(board)
   boardRef.current = board
+
+  const refreshProfiles = useCallback(async () => {
+    if (!window.ezApi?.listProfiles) return
+    try {
+      setProfiles(await window.ezApi.listProfiles())
+    } catch {
+      setProfiles([])
+    }
+  }, [])
+
+  const askImportOptions = useCallback((source: PickedSource) => {
+    return new Promise<ImportClipResult | null>((resolve) => {
+      importDefer.current = resolve
+      setImportPrompt(source)
+    })
+  }, [])
+
+  const resolveImportPrompt = useCallback((value: ImportClipResult | null) => {
+    importDefer.current?.(value)
+    importDefer.current = null
+    setImportPrompt(null)
+  }, [])
+
+  const importClipsInteractive = useCallback(async (): Promise<ImportedClipPayload[]> => {
+    if (!window.ezApi?.pickSources || !window.ezApi.importClip) {
+      setError('needsDesktop')
+      return []
+    }
+    const sources = await window.ezApi.pickSources()
+    if (!sources.length) return []
+    const imported: ImportedClipPayload[] = []
+    for (const source of sources) {
+      const choice = await askImportOptions(source)
+      if (!choice) continue
+      const clip = await window.ezApi.importClip({
+        sourcePath: source.path,
+        name: choice.name,
+        move: choice.move,
+      })
+      imported.push(clip)
+    }
+    return imported
+  }, [askImportOptions])
 
   const syncWidget = useCallback((next: SoundboardState) => {
     if (!window.ezApi?.updateSceneWidget) return
@@ -98,6 +147,7 @@ export function useSoundboard() {
               void window.ezApi.setSceneWidgetVisible(true)
             }
           }
+          void refreshProfiles()
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load board')
@@ -109,7 +159,7 @@ export function useSoundboard() {
     return () => {
       cancelled = true
     }
-  }, [syncWidget])
+  }, [syncWidget, refreshProfiles])
 
   const persist = useCallback(
     (next: SoundboardState) => {
@@ -193,12 +243,8 @@ export function useSoundboard() {
 
   const assignToPad = useCallback(
     async (padId: string) => {
-      if (!window.ezApi) {
-        setError('needsDesktop')
-        return
-      }
       try {
-        const files = await window.ezApi.pickLocalFiles()
+        const files = await importClipsInteractive()
         if (!files.length) return
         const file = files[0]
         updateBoard((prev) =>
@@ -218,7 +264,7 @@ export function useSoundboard() {
         setError(err instanceof Error ? err.message : 'Failed to add files')
       }
     },
-    [updateBoard],
+    [updateBoard, importClipsInteractive],
   )
 
   const clearPad = useCallback(
@@ -428,12 +474,8 @@ export function useSoundboard() {
   )
 
   const addAmbience = useCallback(async () => {
-    if (!window.ezApi) {
-      setError('needsDesktop')
-      return
-    }
     try {
-      const files = await window.ezApi.pickLocalFiles()
+      const files = await importClipsInteractive()
       if (!files.length) return
       updateBoard((prev) => ({
         ...prev,
@@ -458,7 +500,84 @@ export function useSoundboard() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add ambience')
     }
-  }, [updateBoard])
+  }, [updateBoard, importClipsInteractive])
+
+  const saveProfile = useCallback(
+    async (name: string, asNew = false) => {
+      if (!window.ezApi?.saveProfile) {
+        setError('needsDesktop')
+        return
+      }
+      try {
+        const boardToSave = asNew
+          ? { ...boardRef.current, activeProfileId: null, activeProfileName: null }
+          : boardRef.current
+        const info = await window.ezApi.saveProfile(name, boardToSave)
+        updateBoard((prev) => ({
+          ...prev,
+          activeProfileId: info.id,
+          activeProfileName: info.name,
+        }))
+        await refreshProfiles()
+        setError(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to save profile')
+      }
+    },
+    [updateBoard, refreshProfiles],
+  )
+
+  const loadProfile = useCallback(
+    async (id: string) => {
+      if (!window.ezApi?.loadProfile) {
+        setError('needsDesktop')
+        return
+      }
+      try {
+        stopAllSfx()
+        stopAllAmbience()
+        setPlayingAmbience({})
+        const next = await window.ezApi.loadProfile(id)
+        setBoard(next)
+        persist(next)
+        next.scenes.forEach((scene) => {
+          scene.pads.forEach((p) => {
+            if (p.clip) preloadClip(p.clip.fileUrl)
+          })
+        })
+        next.ambience.forEach((t) => preloadClip(t.fileUrl))
+        setError(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load profile')
+      }
+    },
+    [persist],
+  )
+
+  const deleteProfile = useCallback(
+    async (id: string) => {
+      if (!window.ezApi?.deleteProfile) return
+      try {
+        await window.ezApi.deleteProfile(id)
+        await refreshProfiles()
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to delete profile')
+      }
+    },
+    [refreshProfiles],
+  )
+
+  const openMediaFolder = useCallback(async () => {
+    if (!window.ezApi?.openMediaFolder) {
+      setError('needsDesktop')
+      return
+    }
+    await window.ezApi.openMediaFolder()
+  }, [])
+
+  useEffect(() => {
+    if (optionsOpen) void refreshProfiles()
+  }, [optionsOpen, refreshProfiles])
 
   const removeAmbience = useCallback(
     async (id: string) => {
@@ -536,6 +655,8 @@ export function useSoundboard() {
     bindingSceneCycle,
     meterLevel,
     playingAmbience,
+    importPrompt,
+    profiles,
     setError,
     setEditMode,
     setOptionsOpen,
@@ -569,5 +690,11 @@ export function useSoundboard() {
     stopAmbience,
     stopAllSfx,
     stopAll,
+    resolveImportPrompt,
+    saveProfile,
+    loadProfile,
+    deleteProfile,
+    openMediaFolder,
+    refreshProfiles,
   }
 }

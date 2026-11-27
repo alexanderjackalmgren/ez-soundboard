@@ -1,7 +1,9 @@
-/** Lightweight per-clip Web Audio player with independent volumes + ambience loops. */
+/** Lightweight per-clip player with independent volumes + ambience loops. */
 
 const audioCache = new Map<string, HTMLAudioElement>()
 const loopPlayers = new Map<string, HTMLAudioElement>()
+/** Live one-shot SFX instances so Stop SFX can halt them. */
+const activeSfx = new Set<HTMLAudioElement>()
 
 function getOrCreateAudio(fileUrl: string): HTMLAudioElement {
   let audio = audioCache.get(fileUrl)
@@ -13,29 +15,46 @@ function getOrCreateAudio(fileUrl: string): HTMLAudioElement {
   return audio
 }
 
+function trackSfx(audio: HTMLAudioElement): void {
+  activeSfx.add(audio)
+  const release = () => {
+    activeSfx.delete(audio)
+    audio.removeEventListener('ended', release)
+    audio.removeEventListener('pause', onPause)
+  }
+  const onPause = () => {
+    if (audio.ended || audio.currentTime === 0) release()
+  }
+  audio.addEventListener('ended', release)
+  audio.addEventListener('pause', onPause)
+}
+
 /** Effective output level 0–1 after clip × master. */
 export function playClip(fileUrl: string, volume: number, masterVolume: number): number {
   const effective = Math.min(1, Math.max(0, volume * masterVolume))
-  // Fresh element per trigger — cloneNode can drop playable media state in Electron
   const audio = new Audio(fileUrl)
   audio.volume = effective
+  trackSfx(audio)
   void audio.play().catch((err) => {
     console.error('SFX play failed', fileUrl, err)
+    activeSfx.delete(audio)
   })
-  // Keep a warm preload entry for subsequent hits
   getOrCreateAudio(fileUrl)
   return effective
 }
 
+/** Stop triggered SFX only — does not touch ambience loops. */
 export function stopAllSfx(): void {
+  for (const audio of [...activeSfx]) {
+    audio.pause()
+    audio.currentTime = 0
+  }
+  activeSfx.clear()
+
   for (const audio of audioCache.values()) {
     audio.pause()
     audio.currentTime = 0
   }
-  document.querySelectorAll<HTMLAudioElement>('audio:not([data-ambience])').forEach((el) => {
-    el.pause()
-    el.currentTime = 0
-  })
 }
 
 export async function playAmbienceLoop(

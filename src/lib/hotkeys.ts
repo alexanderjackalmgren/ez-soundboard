@@ -115,6 +115,43 @@ export function eventMatchesCombo(event: KeyboardEvent, combo: string): boolean 
   return Boolean(current && current === combo)
 }
 
+const ELECTRON_NUMPAD: Record<string, string> = {
+  Numpad0: 'num0',
+  Numpad1: 'num1',
+  Numpad2: 'num2',
+  Numpad3: 'num3',
+  Numpad4: 'num4',
+  Numpad5: 'num5',
+  Numpad6: 'num6',
+  Numpad7: 'num7',
+  Numpad8: 'num8',
+  Numpad9: 'num9',
+  NumpadAdd: 'numadd',
+  NumpadSubtract: 'numsub',
+  NumpadMultiply: 'nummult',
+  NumpadDivide: 'numdiv',
+  NumpadDecimal: 'numdec',
+  NumpadEnter: 'Enter',
+}
+
+/** Convert our combo string to an Electron globalShortcut accelerator. */
+export function comboToAccelerator(combo: string): string | null {
+  const parts = combo.split('+').filter(Boolean)
+  if (!parts.length) return null
+  const rawKey = parts[parts.length - 1]
+  const mods = parts.slice(0, -1).map((m) => (m === 'Ctrl' ? 'CommandOrControl' : m))
+  let key = ELECTRON_NUMPAD[rawKey]
+  if (!key) {
+    if (rawKey.startsWith('Key') && rawKey.length === 4) key = rawKey.slice(3)
+    else if (rawKey.startsWith('Digit') && rawKey.length === 6) key = rawKey.slice(5)
+    else if (rawKey.startsWith('Arrow')) key = rawKey.replace('Arrow', '')
+    else if (rawKey === 'Space') key = 'Space'
+    else key = rawKey
+  }
+  if (!key) return null
+  return [...mods, key].join('+')
+}
+
 export const DEFAULT_3X3_HOTKEYS = [
   'Numpad7',
   'Numpad8',

@@ -258,6 +258,10 @@ export function normalizeBoard(raw: unknown): SoundboardState {
       sceneCycleCombo,
       ambience,
       sceneWidgetVisible,
+      activeProfileId:
+        typeof data.activeProfileId === 'string' ? data.activeProfileId : null,
+      activeProfileName:
+        typeof data.activeProfileName === 'string' ? data.activeProfileName : null,
     }
   }
 

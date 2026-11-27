@@ -1,9 +1,19 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net } = require('electron')
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  shell,
+  protocol,
+  net,
+  globalShortcut,
+} = require('electron')
 const path = require('path')
 const fs = require('fs')
 const https = require('https')
 const http = require('http')
 const { pathToFileURL } = require('url')
+const { randomUUID } = require('crypto')
 
 const isDev = !app.isPackaged
 
@@ -11,6 +21,9 @@ const isDev = !app.isPackaged
 let mainWindow = null
 /** @type {BrowserWindow | null} */
 let widgetWindow = null
+/** @type {{ padCombos: string[], sceneCycleCombo: string | null } | null} */
+let hotkeyState = null
+let globalHotkeysEnabled = false
 
 /** @type {{ visible: boolean, sceneName: string, sceneIndex: number, sceneCount: number }} */
 let widgetInfo = {
@@ -20,7 +33,6 @@ let widgetInfo = {
   sceneCount: 1,
 }
 
-// Allow media from our custom protocol while the UI is served from http://localhost (Vite)
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'ezsound',
@@ -40,27 +52,46 @@ function getUserDataPath(...segments) {
   return path.join(app.getPath('userData'), ...segments)
 }
 
+function mediaDir() {
+  if (app.isPackaged) {
+    return path.join(path.dirname(app.getPath('exe')), 'media')
+  }
+  return path.join(process.cwd(), 'media')
+}
+
+function profilesDir() {
+  return path.join(mediaDir(), 'profiles')
+}
+
+function legacyClipsDir() {
+  return getUserDataPath('clips')
+}
+
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true })
   }
 }
 
-function clipsDir() {
-  return getUserDataPath('clips')
+function isAllowedMediaPath(filePath) {
+  const resolved = path.resolve(filePath)
+  for (const root of [mediaDir(), legacyClipsDir()]) {
+    ensureDir(root)
+    const rel = path.relative(path.resolve(root), resolved)
+    if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) return true
+    if (resolved === path.resolve(root)) return true
+  }
+  return false
 }
 
-function assertInsideClips(filePath) {
+function assertAllowedMediaPath(filePath) {
   const resolved = path.resolve(filePath)
-  const root = path.resolve(clipsDir())
-  const rel = path.relative(root, resolved)
-  if (rel.startsWith('..') || path.isAbsolute(rel)) {
-    throw new Error('Refusing path outside clips directory')
+  if (!isAllowedMediaPath(resolved)) {
+    throw new Error('Refusing path outside media directories')
   }
   return resolved
 }
 
-/** Playable URL for renderer (works with Vite http origin). */
 function mediaUrl(filePath) {
   return `ezsound://media/?path=${encodeURIComponent(filePath)}`
 }
@@ -80,13 +111,93 @@ function rewriteClipUrls(board) {
       if (track?.filePath) track.fileUrl = mediaUrl(track.filePath)
     }
   }
-  // Legacy flat pads
   if (Array.isArray(board.pads)) {
     for (const pad of board.pads) {
       if (pad?.clip?.filePath) pad.clip.fileUrl = mediaUrl(pad.clip.filePath)
     }
   }
   return board
+}
+
+const ELECTRON_NUMPAD = {
+  Numpad0: 'num0',
+  Numpad1: 'num1',
+  Numpad2: 'num2',
+  Numpad3: 'num3',
+  Numpad4: 'num4',
+  Numpad5: 'num5',
+  Numpad6: 'num6',
+  Numpad7: 'num7',
+  Numpad8: 'num8',
+  Numpad9: 'num9',
+  NumpadAdd: 'numadd',
+  NumpadSubtract: 'numsub',
+  NumpadMultiply: 'nummult',
+  NumpadDivide: 'numdiv',
+  NumpadDecimal: 'numdec',
+  NumpadEnter: 'Enter',
+}
+
+function comboToAccelerator(combo) {
+  const parts = String(combo).split('+').filter(Boolean)
+  if (!parts.length) return null
+  const rawKey = parts[parts.length - 1]
+  const mods = parts.slice(0, -1).map((m) => (m === 'Ctrl' ? 'CommandOrControl' : m))
+  let key = ELECTRON_NUMPAD[rawKey]
+  if (!key) {
+    if (rawKey.startsWith('Key') && rawKey.length === 4) key = rawKey.slice(3)
+    else if (rawKey.startsWith('Digit') && rawKey.length === 6) key = rawKey.slice(5)
+    else if (rawKey.startsWith('Arrow')) key = rawKey.replace('Arrow', '')
+    else if (rawKey === 'Space') key = 'Space'
+    else key = rawKey
+  }
+  return [...mods, key].join('+')
+}
+
+function clearGlobalHotkeys() {
+  try {
+    globalShortcut.unregisterAll()
+  } catch {
+    // ignore
+  }
+}
+
+function applyGlobalHotkeys() {
+  clearGlobalHotkeys()
+  if (!globalHotkeysEnabled || !hotkeyState || !mainWindow || mainWindow.isDestroyed()) return
+
+  const seen = new Set()
+
+  for (const combo of hotkeyState.padCombos || []) {
+    const accel = comboToAccelerator(combo)
+    if (!accel || seen.has(accel)) continue
+    seen.add(accel)
+    try {
+      globalShortcut.register(accel, () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('hotkeys:fire', { type: 'pad', combo })
+        }
+      })
+    } catch (err) {
+      console.warn('Failed to register pad hotkey', accel, err)
+    }
+  }
+
+  if (hotkeyState.sceneCycleCombo) {
+    const accel = comboToAccelerator(hotkeyState.sceneCycleCombo)
+    if (accel && !seen.has(accel)) {
+      const combo = hotkeyState.sceneCycleCombo
+      try {
+        globalShortcut.register(accel, () => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('hotkeys:fire', { type: 'scene', combo })
+          }
+        })
+      } catch (err) {
+        console.warn('Failed to register scene hotkey', accel, err)
+      }
+    }
+  }
 }
 
 function loadAppUrl(win, hash) {
@@ -121,8 +232,18 @@ function createWindow() {
     mainWindow.webContents.openDevTools({ mode: 'detach' })
   }
 
+  mainWindow.on('blur', () => {
+    globalHotkeysEnabled = true
+    applyGlobalHotkeys()
+  })
+  mainWindow.on('focus', () => {
+    globalHotkeysEnabled = false
+    clearGlobalHotkeys()
+  })
+
   mainWindow.on('closed', () => {
     mainWindow = null
+    clearGlobalHotkeys()
     if (widgetWindow && !widgetWindow.isDestroyed()) {
       widgetWindow.close()
     }
@@ -217,15 +338,48 @@ function downloadFile(url, destPath) {
   })
 }
 
+function importSourceFile(sourcePath, preferredName, move) {
+  ensureDir(mediaDir())
+  const ext = path.extname(sourcePath) || '.mp3'
+  const safeBase = (preferredName || path.parse(sourcePath).name)
+    .replace(/[<>:"/\\|?*]/g, '_')
+    .trim() || 'clip'
+  const dest = path.join(mediaDir(), `${Date.now()}-${safeBase}${ext}`)
+
+  if (move) {
+    try {
+      fs.renameSync(sourcePath, dest)
+    } catch {
+      fs.copyFileSync(sourcePath, dest)
+      try {
+        fs.unlinkSync(sourcePath)
+      } catch {
+        // keep copy if delete fails
+      }
+    }
+  } else {
+    fs.copyFileSync(sourcePath, dest)
+  }
+
+  return {
+    name: preferredName || path.parse(sourcePath).name,
+    filePath: dest,
+    fileUrl: mediaUrl(dest),
+    source: 'local',
+  }
+}
+
 app.whenReady().then(() => {
-  ensureDir(clipsDir())
+  ensureDir(mediaDir())
+  ensureDir(legacyClipsDir())
+  ensureDir(profilesDir())
 
   protocol.handle('ezsound', (request) => {
     try {
       const parsed = new URL(request.url)
       const filePath = parsed.searchParams.get('path')
       if (!filePath) return new Response('Missing path', { status: 400 })
-      const resolved = assertInsideClips(filePath)
+      const resolved = assertAllowedMediaPath(filePath)
       if (!fs.existsSync(resolved)) return new Response('Not found', { status: 404 })
       return net.fetch(pathToFileURL(resolved).href)
     } catch (err) {
@@ -240,13 +394,18 @@ app.whenReady().then(() => {
   })
 })
 
+app.on('will-quit', () => {
+  clearGlobalHotkeys()
+})
+
 app.on('window-all-closed', () => {
+  clearGlobalHotkeys()
   if (process.platform !== 'darwin') app.quit()
 })
 
 ipcMain.handle('app:getVersion', () => app.getVersion())
 
-ipcMain.handle('clips:pickLocalFiles', async () => {
+ipcMain.handle('clips:pickSources', async () => {
   const parent = BrowserWindow.getFocusedWindow() || mainWindow
   const result = await dialog.showOpenDialog(parent ?? undefined, {
     title: 'Add audio files',
@@ -258,20 +417,34 @@ ipcMain.handle('clips:pickLocalFiles', async () => {
   })
 
   if (result.canceled || !result.filePaths.length) return []
+  return result.filePaths.map((filePath) => ({
+    path: filePath,
+    defaultName: path.parse(filePath).name,
+  }))
+})
 
-  ensureDir(clipsDir())
+ipcMain.handle('clips:import', async (_event, request) => {
+  if (!request || typeof request.sourcePath !== 'string') {
+    throw new Error('Invalid import request')
+  }
+  return importSourceFile(request.sourcePath, request.name, Boolean(request.move))
+})
 
-  return result.filePaths.map((filePath) => {
-    const base = path.basename(filePath)
-    const dest = path.join(clipsDir(), `${Date.now()}-${base}`)
-    fs.copyFileSync(filePath, dest)
-    return {
-      name: path.parse(base).name,
-      filePath: dest,
-      fileUrl: mediaUrl(dest),
-      source: 'local',
-    }
+/** Legacy helper — copy into media without prompts */
+ipcMain.handle('clips:pickLocalFiles', async () => {
+  const parent = BrowserWindow.getFocusedWindow() || mainWindow
+  const result = await dialog.showOpenDialog(parent ?? undefined, {
+    title: 'Add audio files',
+    properties: ['openFile', 'multiSelections'],
+    filters: [
+      { name: 'Audio', extensions: ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'webm'] },
+      { name: 'All Files', extensions: ['*'] },
+    ],
   })
+  if (result.canceled || !result.filePaths.length) return []
+  return result.filePaths.map((filePath) =>
+    importSourceFile(filePath, path.parse(filePath).name, false),
+  )
 })
 
 ipcMain.handle('clips:downloadFromUrl', async (_event, url) => {
@@ -279,13 +452,11 @@ ipcMain.handle('clips:downloadFromUrl', async (_event, url) => {
     throw new Error('URL must start with http:// or https://')
   }
 
-  ensureDir(clipsDir())
-
+  ensureDir(mediaDir())
   const urlPath = new URL(url).pathname
   const rawName = path.basename(urlPath) || 'clip.mp3'
   const safeName = rawName.replace(/[<>:"/\\|?*]/g, '_')
-  const dest = path.join(clipsDir(), `${Date.now()}-${safeName}`)
-
+  const dest = path.join(mediaDir(), `${Date.now()}-${safeName}`)
   await downloadFile(url, dest)
 
   return {
@@ -299,7 +470,7 @@ ipcMain.handle('clips:downloadFromUrl', async (_event, url) => {
 
 ipcMain.handle('clips:deleteFile', async (_event, filePath) => {
   if (typeof filePath !== 'string') return false
-  const resolved = assertInsideClips(filePath)
+  const resolved = assertAllowedMediaPath(filePath)
   if (fs.existsSync(resolved)) {
     fs.unlinkSync(resolved)
     return true
@@ -307,12 +478,21 @@ ipcMain.handle('clips:deleteFile', async (_event, filePath) => {
   return false
 })
 
+ipcMain.handle('media:getPath', async () => {
+  ensureDir(mediaDir())
+  return mediaDir()
+})
+
+ipcMain.handle('media:openFolder', async () => {
+  ensureDir(mediaDir())
+  return shell.openPath(mediaDir())
+})
+
 ipcMain.handle('board:load', async () => {
   const boardPath = getUserDataPath('board.json')
   if (!fs.existsSync(boardPath)) return null
   try {
-    const board = JSON.parse(fs.readFileSync(boardPath, 'utf8'))
-    return rewriteClipUrls(board)
+    return rewriteClipUrls(JSON.parse(fs.readFileSync(boardPath, 'utf8')))
   } catch {
     return null
   }
@@ -322,6 +502,79 @@ ipcMain.handle('board:save', async (_event, board) => {
   const boardPath = getUserDataPath('board.json')
   fs.writeFileSync(boardPath, JSON.stringify(board, null, 2), 'utf8')
   return true
+})
+
+ipcMain.handle('profiles:list', async () => {
+  ensureDir(profilesDir())
+  return fs
+    .readdirSync(profilesDir())
+    .filter((f) => f.endsWith('.json'))
+    .map((file) => {
+      try {
+        const raw = JSON.parse(fs.readFileSync(path.join(profilesDir(), file), 'utf8'))
+        return {
+          id: raw.id || path.parse(file).name,
+          name: raw.name || path.parse(file).name,
+          updatedAt: raw.updatedAt || '',
+        }
+      } catch {
+        return null
+      }
+    })
+    .filter(Boolean)
+    .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
+})
+
+ipcMain.handle('profiles:save', async (_event, name, board) => {
+  ensureDir(profilesDir())
+  const requestedId =
+    board && typeof board.activeProfileId === 'string' && board.activeProfileId
+      ? board.activeProfileId
+      : null
+  const id =
+    requestedId && fs.existsSync(path.join(profilesDir(), `${requestedId}.json`))
+      ? requestedId
+      : randomUUID()
+  const updatedAt = new Date().toISOString()
+  const payload = {
+    id,
+    name: String(name || 'Profile').trim() || 'Profile',
+    updatedAt,
+    board: {
+      ...board,
+      activeProfileId: id,
+      activeProfileName: String(name || 'Profile').trim() || 'Profile',
+    },
+  }
+  fs.writeFileSync(path.join(profilesDir(), `${id}.json`), JSON.stringify(payload, null, 2), 'utf8')
+  return { id, name: payload.name, updatedAt }
+})
+
+ipcMain.handle('profiles:load', async (_event, id) => {
+  const file = path.join(profilesDir(), `${id}.json`)
+  if (!fs.existsSync(file)) throw new Error('Profile not found')
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const board = rewriteClipUrls(raw.board)
+  board.activeProfileId = raw.id
+  board.activeProfileName = raw.name
+  return board
+})
+
+ipcMain.handle('profiles:delete', async (_event, id) => {
+  const file = path.join(profilesDir(), `${id}.json`)
+  if (fs.existsSync(file)) {
+    fs.unlinkSync(file)
+    return true
+  }
+  return false
+})
+
+ipcMain.handle('hotkeys:sync', async (_event, payload) => {
+  hotkeyState = {
+    padCombos: Array.isArray(payload?.padCombos) ? payload.padCombos.filter(Boolean) : [],
+    sceneCycleCombo: typeof payload?.sceneCycleCombo === 'string' ? payload.sceneCycleCombo : null,
+  }
+  if (globalHotkeysEnabled) applyGlobalHotkeys()
 })
 
 ipcMain.handle('shell:openExternal', async (_event, url) => {

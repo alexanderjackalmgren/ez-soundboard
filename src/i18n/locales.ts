@@ -54,6 +54,24 @@ export type MessageKey =
   | 'ambienceEmpty'
   | 'play'
   | 'stop'
+  | 'importTitle'
+  | 'clipName'
+  | 'moveToMedia'
+  | 'moveToMediaHint'
+  | 'importConfirm'
+  | 'cancel'
+  | 'mediaFolder'
+  | 'openMediaFolder'
+  | 'profiles'
+  | 'profilesHint'
+  | 'activeProfile'
+  | 'profileName'
+  | 'profileNamePlaceholder'
+  | 'saveProfile'
+  | 'saveProfileAs'
+  | 'loadProfile'
+  | 'deleteProfile'
+  | 'profilesEmpty'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -105,6 +123,24 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     ambienceEmpty: 'No ambience loops yet. Add a long audio file to layer under your SFX.',
     play: 'Play',
     stop: 'Stop',
+    importTitle: 'Import clip',
+    clipName: 'Button / clip name',
+    moveToMedia: 'Move file into the app media folder',
+    moveToMediaHint: 'If unchecked, the file is copied and the original stays where it is.',
+    importConfirm: 'Import',
+    cancel: 'Cancel',
+    mediaFolder: 'Media folder',
+    openMediaFolder: 'Open media folder',
+    profiles: 'Profiles',
+    profilesHint: 'Save board layouts for different DnD scenarios.',
+    activeProfile: 'Active',
+    profileName: 'Profile name',
+    profileNamePlaceholder: 'Tavern night',
+    saveProfile: 'Save',
+    saveProfileAs: 'Save as new',
+    loadProfile: 'Load',
+    deleteProfile: 'Delete',
+    profilesEmpty: 'No saved profiles yet.',
   },
   sv: {
     appName: 'EZ Soundboard',
@@ -155,5 +191,23 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     ambienceEmpty: 'Inga atmosfärloopar ännu. Lägg till en lång ljudfil under dina ljudeffekter.',
     play: 'Spela',
     stop: 'Stoppa',
+    importTitle: 'Importera klipp',
+    clipName: 'Knapp- / klippnamn',
+    moveToMedia: 'Flytta filen till appens mediamapp',
+    moveToMediaHint: 'Om avmarkerad kopieras filen och originalet lämnas kvar.',
+    importConfirm: 'Importera',
+    cancel: 'Avbryt',
+    mediaFolder: 'Mediamapp',
+    openMediaFolder: 'Öppna mediamapp',
+    profiles: 'Profiler',
+    profilesHint: 'Spara layouter för olika DnD-scenarion.',
+    activeProfile: 'Aktiv',
+    profileName: 'Profilnamn',
+    profileNamePlaceholder: 'Taverna',
+    saveProfile: 'Spara',
+    saveProfileAs: 'Spara som ny',
+    loadProfile: 'Ladda',
+    deleteProfile: 'Ta bort',
+    profilesEmpty: 'Inga sparade profiler ännu.',
   },
 }

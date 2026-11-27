@@ -48,6 +48,8 @@ export interface SoundboardState {
   sceneCycleCombo: string | null
   ambience: AmbienceTrack[]
   sceneWidgetVisible: boolean
+  activeProfileId?: string | null
+  activeProfileName?: string | null
 }
 
 export interface ImportedClipPayload {
@@ -58,6 +60,24 @@ export interface ImportedClipPayload {
   sourceUrl?: string
 }
 
+export interface PickedSource {
+  path: string
+  defaultName: string
+}
+
+export interface ImportClipRequest {
+  sourcePath: string
+  name: string
+  /** If true, move source into media folder; otherwise copy */
+  move: boolean
+}
+
+export interface ProfileInfo {
+  id: string
+  name: string
+  updatedAt: string
+}
+
 export interface SceneWidgetInfo {
   visible: boolean
   sceneName: string
@@ -65,17 +85,37 @@ export interface SceneWidgetInfo {
   sceneCount: number
 }
 
+export interface GlobalHotkeyPayload {
+  type: 'pad' | 'scene'
+  combo: string
+}
+
+export interface HotkeySyncPayload {
+  padCombos: string[]
+  sceneCycleCombo: string | null
+}
+
 export interface EzApi {
   getVersion: () => Promise<string>
+  pickSources: () => Promise<PickedSource[]>
+  importClip: (request: ImportClipRequest) => Promise<ImportedClipPayload>
   pickLocalFiles: () => Promise<ImportedClipPayload[]>
   downloadFromUrl: (url: string) => Promise<ImportedClipPayload>
   deleteClipFile: (filePath: string) => Promise<boolean>
   loadBoard: () => Promise<SoundboardState | null>
   saveBoard: (board: SoundboardState) => Promise<boolean>
   openExternal: (url: string) => Promise<void>
+  getMediaPath: () => Promise<string>
+  openMediaFolder: () => Promise<string>
+  listProfiles: () => Promise<ProfileInfo[]>
+  saveProfile: (name: string, board: SoundboardState) => Promise<ProfileInfo>
+  loadProfile: (id: string) => Promise<SoundboardState>
+  deleteProfile: (id: string) => Promise<boolean>
+  syncGlobalHotkeys: (payload: HotkeySyncPayload) => Promise<void>
   setSceneWidgetVisible: (visible: boolean) => Promise<boolean>
   updateSceneWidget: (info: SceneWidgetInfo) => Promise<void>
   onSceneWidgetInfo: (cb: (info: SceneWidgetInfo) => void) => () => void
+  onGlobalHotkey: (cb: (payload: GlobalHotkeyPayload) => void) => () => void
 }
 
 declare global {

@@ -7,6 +7,18 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.7.0] — 2026-11-27
+
+### Added
+- Global hotkeys when the app is unfocused (Electron)
+- Saveable profiles for different DnD scenarios (Options)
+- Import dialog: rename clip/button and optionally move file into the media folder
+- Open media folder from Options
+
+### Fixed
+- Volume sliders no longer keep focus and block pad hotkeys
+- Stop SFX stops triggered one-shots and leaves ambience running
+
 ## [0.6.0] — 2026-11-27
 
 ### Fixed
