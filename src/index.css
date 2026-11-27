@@ -161,6 +161,22 @@ input[type='range'] {
   font-size: 0.82rem;
 }
 
+.media-library__create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.media-library__create input {
+  font-size: 0.8rem;
+}
+
+.media-library__create button {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.45rem;
+}
+
 .media-library__empty {
   margin: 1rem 0.35rem;
   text-align: center;

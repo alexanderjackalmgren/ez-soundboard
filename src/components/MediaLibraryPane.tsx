@@ -213,6 +213,8 @@ export function MediaLibraryPane({
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const [selectedPath, setSelectedPath] = useState<string | null>(null)
   const [rootDrop, setRootDrop] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [newFolderName, setNewFolderName] = useState('')
 
   const query = filter.trim().toLowerCase()
   const visible = useMemo(() => filterTree(tree, query), [tree, query])
@@ -242,20 +244,33 @@ export function MediaLibraryPane({
     })
   }
 
-  async function handleNewFolder() {
-    const name = window.prompt(t('mediaLibraryNewFolderPrompt'), t('mediaLibraryNewFolderDefault'))
-    if (!name || !name.trim()) return
+  function startNewFolder() {
+    setCreating(true)
+    setNewFolderName(t('mediaLibraryNewFolderDefault'))
+  }
+
+  async function commitNewFolder() {
+    const name = newFolderName.trim()
+    if (!name) {
+      setCreating(false)
+      return
+    }
     const parent =
       selectedPath && selectedIsFolder ? selectedPath : selectedPath ? parentOf(selectedPath) : ''
-    await onCreateFolder(parent, name.trim())
+    await onCreateFolder(parent, name)
     if (parent) {
       setExpanded((prev) => new Set(prev).add(parent))
     }
+    setCreating(false)
+    setNewFolderName('')
   }
 
   async function handleDelete() {
     if (!selectedPath) return
-    const ok = window.confirm(t('mediaLibraryDeleteConfirm').replace('{name}', selectedPath))
+    const message = t('mediaLibraryDeleteConfirm').replace('{name}', selectedPath)
+    const ok = window.ezApi?.confirmDialog
+      ? await window.ezApi.confirmDialog({ title: t('mediaLibraryDelete'), message })
+      : true
     if (!ok) return
     await onDeleteEntry(selectedPath)
     setSelectedPath(null)
@@ -302,7 +317,7 @@ export function MediaLibraryPane({
           <p className="modal__meta">{t('mediaLibraryHint')}</p>
         </div>
         <div className="media-library__actions">
-          <button type="button" onClick={() => void handleNewFolder()} title={t('mediaLibraryNewFolder')}>
+          <button type="button" onClick={startNewFolder} title={t('mediaLibraryNewFolder')}>
             {t('mediaLibraryNewFolder')}
           </button>
           <button
@@ -331,6 +346,34 @@ export function MediaLibraryPane({
           onChange={(e) => setFilter(e.target.value)}
         />
       </label>
+
+      {creating ? (
+        <div className="media-library__create">
+          <input
+            type="text"
+            value={newFolderName}
+            autoFocus
+            aria-label={t('mediaLibraryNewFolderPrompt')}
+            onChange={(e) => setNewFolderName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void commitNewFolder()
+              }
+              if (e.key === 'Escape') {
+                e.preventDefault()
+                setCreating(false)
+              }
+            }}
+          />
+          <button type="button" onClick={() => void commitNewFolder()}>
+            {t('mediaLibraryNewFolder')}
+          </button>
+          <button type="button" onClick={() => setCreating(false)}>
+            {t('cancel')}
+          </button>
+        </div>
+      ) : null}
 
       <div
         className={`media-tree ${rootDrop ? 'media-tree--drop' : ''}`}

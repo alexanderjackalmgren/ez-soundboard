@@ -205,6 +205,7 @@ export interface EzApi {
   loadBoard: () => Promise<SoundboardState | null>
   saveBoard: (board: SoundboardState) => Promise<boolean>
   openExternal: (url: string) => Promise<void>
+  confirmDialog: (request: { title?: string; message: string }) => Promise<boolean>
   getMediaPath: () => Promise<MediaPathInfo>
   listMediaFiles: () => Promise<MediaLibraryItem[]>
   listMediaTree: () => Promise<MediaTreeNode[]>

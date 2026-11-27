@@ -1624,6 +1624,20 @@ ipcMain.handle('media:moveEntry', async (_event, request) => {
   }
 })
 
+ipcMain.handle('dialog:confirm', async (_event, request) => {
+  const parent = BrowserWindow.getFocusedWindow() || mainWindow
+  const { response } = await dialog.showMessageBox(parent ?? undefined, {
+    type: 'warning',
+    buttons: ['Delete', 'Cancel'],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+    title: typeof request?.title === 'string' ? request.title : 'Confirm',
+    message: typeof request?.message === 'string' ? request.message : 'Are you sure?',
+  })
+  return response === 0
+})
+
 ipcMain.handle('media:getPath', async () => {
   ensureDir(mediaDir())
   return {

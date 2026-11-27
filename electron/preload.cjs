@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('ezApi', {
   loadBoard: () => ipcRenderer.invoke('board:load'),
   saveBoard: (board) => ipcRenderer.invoke('board:save', board),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
+  confirmDialog: (request) => ipcRenderer.invoke('dialog:confirm', request),
   getMediaPath: () => ipcRenderer.invoke('media:getPath'),
   listMediaFiles: () => ipcRenderer.invoke('media:listFiles'),
   listMediaTree: () => ipcRenderer.invoke('media:listTree'),
