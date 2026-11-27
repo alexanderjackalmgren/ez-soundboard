@@ -480,12 +480,6 @@ body {
   padding: 0.25rem 0.45rem;
 }
 
-.footer {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  padding-top: 0.25rem;
-}
-
 .modal {
   position: fixed;
   inset: 0;

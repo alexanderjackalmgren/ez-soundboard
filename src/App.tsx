@@ -152,10 +152,6 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onStopAll={sb.stopAmbience}
       />
 
-      <footer className="footer">
-        <span>{t('footer')}</span>
-      </footer>
-
       <OptionsPanel
         open={sb.optionsOpen}
         locale={sb.board.locale}

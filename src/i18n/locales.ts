@@ -23,7 +23,6 @@ export type MessageKey =
   | 'padVolume'
   | 'clearPad'
   | 'errorDismiss'
-  | 'footer'
   | 'gridLayout'
   | 'gridSize'
   | 'volumeMeter'
@@ -103,7 +102,6 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     padVolume: 'Vol',
     clearPad: 'Clear',
     errorDismiss: 'Dismiss',
-    footer: 'Mouse or hotkey · per-clip volume',
     gridLayout: 'Grid layout',
     gridSize: 'Current size',
     volumeMeter: 'Clip level',
@@ -183,7 +181,6 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     padVolume: 'Vol',
     clearPad: 'Rensa',
     errorDismiss: 'Stäng',
-    footer: 'Mus eller snabbknapp · volym per klipp',
     gridLayout: 'Rutnätslayout',
     gridSize: 'Nuvarande storlek',
     volumeMeter: 'Klippnivå',
