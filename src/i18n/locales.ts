@@ -21,6 +21,10 @@ export type MessageKey =
   | 'loading'
   | 'options'
   | 'optionsTitle'
+  | 'about'
+  | 'aboutAuthor'
+  | 'aboutGithub'
+  | 'aboutRepo'
   | 'language'
   | 'close'
   | 'edit'
@@ -202,6 +206,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     loading: 'Loading EZ Soundboard…',
     options: 'Options',
     optionsTitle: 'Options',
+    about: 'About',
+    aboutAuthor: 'Author',
+    aboutGithub: 'GitHub profile',
+    aboutRepo: 'View on GitHub',
     language: 'Language',
     close: 'Close',
     edit: 'Edit',
@@ -381,6 +389,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     loading: 'Laddar EZ Soundboard…',
     options: 'Inställningar',
     optionsTitle: 'Inställningar',
+    about: 'Om',
+    aboutAuthor: 'Skapare',
+    aboutGithub: 'GitHub-profil',
+    aboutRepo: 'Visa på GitHub',
     language: 'Språk',
     close: 'Stäng',
     edit: 'Redigera',
@@ -560,6 +572,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     loading: 'EZ Soundboard wird geladen…',
     options: 'Optionen',
     optionsTitle: 'Optionen',
+    about: 'Über',
+    aboutAuthor: 'Autor',
+    aboutGithub: 'GitHub-Profil',
+    aboutRepo: 'Auf GitHub ansehen',
     language: 'Sprache',
     close: 'Schließen',
     edit: 'Bearbeiten',
@@ -739,6 +755,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     loading: 'EZ Soundboard laden…',
     options: 'Opties',
     optionsTitle: 'Opties',
+    about: 'Over',
+    aboutAuthor: 'Auteur',
+    aboutGithub: 'GitHub-profiel',
+    aboutRepo: 'Bekijk op GitHub',
     language: 'Taal',
     close: 'Sluiten',
     edit: 'Bewerken',
@@ -918,6 +938,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     loading: 'Chargement d’EZ Soundboard…',
     options: 'Options',
     optionsTitle: 'Options',
+    about: 'À propos',
+    aboutAuthor: 'Auteur',
+    aboutGithub: 'Profil GitHub',
+    aboutRepo: 'Voir sur GitHub',
     language: 'Langue',
     close: 'Fermer',
     edit: 'Modifier',
@@ -1097,6 +1121,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     loading: 'Cargando EZ Soundboard…',
     options: 'Opciones',
     optionsTitle: 'Opciones',
+    about: 'Acerca de',
+    aboutAuthor: 'Autor',
+    aboutGithub: 'Perfil de GitHub',
+    aboutRepo: 'Ver en GitHub',
     language: 'Idioma',
     close: 'Cerrar',
     edit: 'Editar',
@@ -1276,6 +1304,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     loading: 'Caricamento di EZ Soundboard…',
     options: 'Opzioni',
     optionsTitle: 'Opzioni',
+    about: 'Informazioni',
+    aboutAuthor: 'Autore',
+    aboutGithub: 'Profilo GitHub',
+    aboutRepo: 'Vedi su GitHub',
     language: 'Lingua',
     close: 'Chiudi',
     edit: 'Modifica',

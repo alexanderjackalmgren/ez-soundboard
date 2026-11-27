@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LOCALES, type Locale } from '../i18n/locales'
 import { useI18n } from '../i18n/I18nContext'
+import { APP_AUTHOR, APP_GITHUB_URL, APP_REPO_URL } from '../lib/appMeta'
 import type { MediaPathInfo, ProfileInfo } from '../types/soundboard'
 
 interface AudioOutputOption {
@@ -296,7 +297,31 @@ export function OptionsPanel({
           )}
         </div>
 
-        <p className="modal__meta">v{appVersion}</p>
+        <div className="modal__section">
+          <h3>{t('about')}</h3>
+          <p className="modal__meta">
+            {t('appName')} · v{appVersion}
+          </p>
+          <p className="modal__meta">
+            {t('aboutAuthor')}: {APP_AUTHOR}
+          </p>
+          <div className="modal__actions">
+            <button
+              type="button"
+              className="modal__btn"
+              onClick={() => void window.ezApi?.openExternal(APP_GITHUB_URL)}
+            >
+              {t('aboutGithub')}
+            </button>
+            <button
+              type="button"
+              className="modal__btn"
+              onClick={() => void window.ezApi?.openExternal(APP_REPO_URL)}
+            >
+              {t('aboutRepo')}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   )
