@@ -1,6 +1,68 @@
 # EZ Soundboard
 
-Desktop soundboard for tabletop / party sessions. Boot from an executable, load local or web audio clips, set volume per pad, and fire them with the mouse or hotkeys.
+Desktop soundboard for tabletop and party sessions. Load local or web audio, set volumes, and fire clips with the mouse or hotkeys.
+
+**Latest release:** [v1.0.1](https://github.com/alexanderjackalmgren/ez-soundboard/releases/tag/v1.0.1)
+
+| Download | File |
+|---|---|
+| Portable (no install) | [`EZ Soundboard-1.0.1-portable-win-x64.exe`](https://github.com/alexanderjackalmgren/ez-soundboard/releases/download/v1.0.1/EZ.Soundboard-1.0.1-portable-win-x64.exe) |
+| Installer | [`EZ Soundboard-Setup-1.0.1-win-x64.exe`](https://github.com/alexanderjackalmgren/ez-soundboard/releases/download/v1.0.1/EZ.Soundboard-Setup-1.0.1-win-x64.exe) |
+
+Windows may show SmartScreen on first run (unsigned build) → **More info** → **Run anyway**.
+
+The portable build keeps its `media/` folder (and a `data/` folder for settings) next to the `.exe`.
+
+## Features
+
+### Pads & grid
+- Click pads to play; hold to retrigger
+- Resizable grid (starts 3×3; add/remove rows and columns up to 8×8)
+- Per-pad volume (up to 200%) and master SFX volume with a live level meter
+- **Stop SFX** stops one-shots only (ambience keeps running)
+
+### Edit mode
+- Assign or clear clips on pads; drag from the media library
+- Import local audio (optional rename; can move files into the media folder)
+- Rename pad labels without renaming audio files
+- Per-pad pastel colors, clear color, or randomize unique colors for the scene
+- Bind a key or modifier combo (`Ctrl` / `Alt` / `Shift` + key) per pad
+
+### Scenes
+- Multiple scenes, each with its own pads, clips, hotkeys, and colors
+- Add, rename, remove, and color scene tabs
+- Shared scene-cycle keybind (cycles first → last → first)
+- Only the active scene’s pad hotkeys fire
+
+### Ambience
+- Separate looping atmosphere tracks (independent of SFX)
+- Per-track play / pause / stop, volume, and time display
+- Ambience master volume and stop-all, with soft fades
+
+### Media library
+- Folder tree of clips in your media folder
+- Filter, refresh, open in Explorer
+- Create / delete folders and files; drag to reorganize
+- Choose a custom media folder, open it, or reset to default
+
+### Sound Grabber
+- Search phrase + suggested SFX sites (scan or browse)
+- Paste a page URL and scan for downloadable audio
+- Preview, queue, and download into the media folder
+- YouTube / URL audio via built-in **yt-dlp** (auto-installs on first use, with progress / ETA)
+
+### Hotkeys & scene widget
+- In-app pad and scene-cycle hotkeys
+- Global hotkeys while the main window is unfocused
+- Optional always-on-top scene widget with mini-pads, zoom, and flash feedback
+
+### Profiles & options
+- Save / load named profiles for different setups
+- Quit prompt to update, save as, or discard changes
+- Remembers window size and widget position per profile
+- Languages: English, Svenska, Deutsch, Nederlands, Français, Español, Italiano
+- Audio output device selection (e.g. Voicemeeter)
+- About section with author and GitHub links
 
 ## Stack
 
@@ -10,22 +72,7 @@ Desktop soundboard for tabletop / party sessions. Boot from an executable, load 
 | UI | React 19 + TypeScript |
 | Bundler | Vite |
 | Packaging | electron-builder (Windows NSIS + portable `.exe`) |
-| Audio | Web Audio / HTMLAudioElement (per-clip + master volume) |
-
-Why this stack: ships a double-clickable Windows app and uses the browser audio APIs for reliable clip playback and volume.
-
-## Features (v0.3.0)
-
-- **Scenes** with tabs — each scene has its own pads/hotkeys (same keys, different clips)
-- Bind a **key combo** per scene to switch instantly
-- Optional **always-on-top scene indicator** widget (Options toggle)
-- **Ambience** section for long looping atmosphere beds
-- Starts as **3×3**; **+** adds rows/columns (up to 8×8)
-- **Edit (✎)** mode: assign audio; **⌨** binds pad keys
-- Per-pad volume + master SFX meter (green / orange / red)
-- **Options**: language (English / Svenska)
-- Board persists between launches
-- Standard dark UI
+| Audio | Web Audio / HTMLAudioElement |
 
 ## Develop
 
@@ -46,15 +93,11 @@ npm run dev
 npm run build:app
 ```
 
-Artifacts land in `release/` (installer + portable exe).
+Artifacts land in `release/` (installer + portable exe). Published builds are attached to [GitHub Releases](https://github.com/alexanderjackalmgren/ez-soundboard/releases).
 
 ## Versioning
 
 See [VERSIONING.md](./VERSIONING.md) and [CHANGELOG.md](./CHANGELOG.md).
-
-- `0.0.x` — minor changes  
-- `0.x.0` — medium changes → push  
-- `x.0.0` — major changes → push  
 
 ```bash
 npm run version:patch
@@ -63,3 +106,7 @@ npm run version:major
 npm run changelog:add -- "Describe change"
 npm run release:check
 ```
+
+## Author
+
+[Alexander Jack Almgren](https://github.com/alexanderjackalmgren) · [Repository](https://github.com/alexanderjackalmgren/ez-soundboard)

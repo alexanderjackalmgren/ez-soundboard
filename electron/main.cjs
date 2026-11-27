@@ -93,6 +93,24 @@ protocol.registerSchemesAsPrivileged([
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 
+/**
+ * electron-builder portable apps unpack to %TEMP%; the real .exe location is here.
+ * @returns {string | null}
+ */
+function portableRootDir() {
+  const dir = process.env.PORTABLE_EXECUTABLE_DIR
+  if (typeof dir === 'string' && dir.trim()) return path.resolve(dir.trim())
+  return null
+}
+
+const portableRoot = portableRootDir()
+if (portableRoot) {
+  // Keep config / yt-dlp / board state next to the portable exe (not under temp).
+  const portableData = path.join(portableRoot, 'data')
+  fs.mkdirSync(portableData, { recursive: true })
+  app.setPath('userData', portableData)
+}
+
 function getUserDataPath(...segments) {
   return path.join(app.getPath('userData'), ...segments)
 }
@@ -102,6 +120,9 @@ function mediaConfigPath() {
 }
 
 function defaultMediaDir() {
+  if (portableRoot) {
+    return path.join(portableRoot, 'media')
+  }
   if (app.isPackaged) {
     return path.join(path.dirname(app.getPath('exe')), 'media')
   }

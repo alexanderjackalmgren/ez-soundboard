@@ -11,6 +11,10 @@ Versioning:
 
 ### Changed
 - Add About credits and Windows app icon
+- Keep portable media folder and app data next to the `.exe` (not under temp)
+
+### Fixed
+- Portable build defaulted media to the temp unpack directory
 
 ## [1.0.0] — 2026-11-27
 
