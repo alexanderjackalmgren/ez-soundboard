@@ -573,10 +573,6 @@ body {
   overflow: auto;
 }
 
-.grabber__list {
-  min-height: 12rem;
-}
-
 .grabber__site {
   display: flex;
   flex-wrap: wrap;
@@ -686,7 +682,7 @@ body {
 }
 
 .grabber__list {
-  min-height: 0;
+  min-height: 12rem;
   overflow: auto;
   display: grid;
   gap: 0.35rem;
