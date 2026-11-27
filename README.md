@@ -1,6 +1,6 @@
 # EZ Soundboard
 
-Theme-agnostic desktop soundboard for tabletop / party sessions. Boot from an executable, load local or web audio clips, set volume per pad, and fire them with the mouse or numpad.
+Desktop soundboard for tabletop / party sessions. Boot from an executable, load local or web audio clips, set volume per pad, and fire them with the mouse or hotkeys.
 
 ## Stack
 
@@ -12,7 +12,7 @@ Theme-agnostic desktop soundboard for tabletop / party sessions. Boot from an ex
 | Packaging | electron-builder (Windows NSIS + portable `.exe`) |
 | Audio | Web Audio / HTMLAudioElement (per-clip + master volume) |
 
-Why this stack: ships a double-clickable Windows app, uses the browser audio APIs for reliable clip playback and volume, and stays visually neutral so any campaign theme can sit on top later.
+Why this stack: ships a double-clickable Windows app and uses the browser audio APIs for reliable clip playback and volume.
 
 ## Features (v0.2.0)
 
@@ -22,7 +22,7 @@ Why this stack: ships a double-clickable Windows app, uses the browser audio API
 - Master volume + green / orange / red clip-level meter
 - **Options**: language (English / Svenska)
 - Board persists between launches
-- Theme-agnostic UI
+- Standard dark UI
 
 ## Develop
 

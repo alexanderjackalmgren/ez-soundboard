@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.2.1] — 2026-11-27
+
+### Changed
+- Remove theme-agnostic copy; keep standard dark UI wording
+
 ## [0.2.0] — 2026-11-27
 
 ### Added
