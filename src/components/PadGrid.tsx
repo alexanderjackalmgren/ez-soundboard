@@ -49,69 +49,67 @@ export function PadGrid({
 
   return (
     <div className="board">
-      <div className="board__tools">
-        <button
-          type="button"
-          className={`edit-toggle ${editMode ? 'edit-toggle--on' : ''}`}
-          onClick={onToggleEdit}
-          title={t('edit')}
-          aria-pressed={editMode}
-        >
-          <span className="edit-toggle__icon" aria-hidden>
-            ✎
-          </span>
-          <span>{editMode ? t('editOn') : t('editOff')}</span>
-        </button>
-        {editMode ? <p className="board__hint">{t('editHint')}</p> : null}
-        {bindingPadId ? <p className="board__hint board__hint--bind">{t('pressKey')}</p> : null}
-      </div>
-
       <div className="grid-shell">
-        <div className="grid-shell__main">
-          <section
-            className="grid"
-            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-            aria-label="Sound pads"
+        <div className="board__tools">
+          <button
+            type="button"
+            className={`edit-toggle ${editMode ? 'edit-toggle--on' : ''}`}
+            onClick={onToggleEdit}
+            title={t('edit')}
+            aria-pressed={editMode}
           >
-            {pads.map((pad) => (
-              <PadButton
-                key={pad.id}
-                pad={pad}
-                flashing={flashId === pad.id}
-                editMode={editMode}
-                binding={bindingPadId === pad.id}
-                onPlay={() => onPlay(pad.id)}
-                onAssign={() => void onAssign(pad.id)}
-                onClear={() => void onClear(pad.id)}
-                onVolume={(v) => onVolume(pad.id, v)}
-                onStartBind={() => onStartBind(pad.id)}
-                onClearBind={() => onClearBind(pad.id)}
-              />
-            ))}
-          </section>
+            <span className="edit-toggle__icon" aria-hidden>
+              ✎
+            </span>
+            <span>{editMode ? t('editOn') : t('editOff')}</span>
+          </button>
+          {editMode ? <p className="board__hint">{t('editHint')}</p> : null}
+          {bindingPadId ? <p className="board__hint board__hint--bind">{t('pressKey')}</p> : null}
+        </div>
 
-          <div className="grid-add-group grid-add-group--col">
-            <button
-              type="button"
-              className="grid-add"
-              onClick={onAddCol}
-              disabled={!canAddCol}
-              title={t('addCol')}
-              aria-label={t('addCol')}
-            >
-              +
-            </button>
-            <button
-              type="button"
-              className="grid-add"
-              onClick={onRemoveCol}
-              disabled={!canRemoveCol}
-              title={t('removeCol')}
-              aria-label={t('removeCol')}
-            >
-              −
-            </button>
-          </div>
+        <section
+          className="grid"
+          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+          aria-label="Sound pads"
+        >
+          {pads.map((pad) => (
+            <PadButton
+              key={pad.id}
+              pad={pad}
+              flashing={flashId === pad.id}
+              editMode={editMode}
+              binding={bindingPadId === pad.id}
+              onPlay={() => onPlay(pad.id)}
+              onAssign={() => void onAssign(pad.id)}
+              onClear={() => void onClear(pad.id)}
+              onVolume={(v) => onVolume(pad.id, v)}
+              onStartBind={() => onStartBind(pad.id)}
+              onClearBind={() => onClearBind(pad.id)}
+            />
+          ))}
+        </section>
+
+        <div className="grid-add-group grid-add-group--col">
+          <button
+            type="button"
+            className="grid-add"
+            onClick={onAddCol}
+            disabled={!canAddCol}
+            title={t('addCol')}
+            aria-label={t('addCol')}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="grid-add"
+            onClick={onRemoveCol}
+            disabled={!canRemoveCol}
+            title={t('removeCol')}
+            aria-label={t('removeCol')}
+          >
+            −
+          </button>
         </div>
 
         <div className="grid-add-group grid-add-group--row">

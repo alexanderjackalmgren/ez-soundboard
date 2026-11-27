@@ -31,6 +31,29 @@ export function SceneTabs({
   return (
     <div className="scenes">
       <div className="scenes__tabs" role="tablist" aria-label={t('scenes')}>
+        {active ? (
+          <>
+            <button
+              type="button"
+              className={`scenes__bind ${bindingSceneId === active.id ? 'scenes__bind--active' : ''}`}
+              onClick={() => onStartBind(active.id)}
+              title={t('bindScene')}
+            >
+              ⌨ {bindingSceneId === active.id ? t('pressCombo') : t('bindScene')}
+            </button>
+            {active.switchCombo ? (
+              <button
+                type="button"
+                className="scenes__unbind"
+                onClick={() => onClearBind(active.id)}
+                title={`${t('clearBind')} (${formatCombo(active.switchCombo)})`}
+              >
+                {formatCombo(active.switchCombo)} ×
+              </button>
+            ) : null}
+          </>
+        ) : null}
+
         {scenes.map((scene) => (
           <button
             key={scene.id}
@@ -61,19 +84,6 @@ export function SceneTabs({
               onChange={(e) => onRename(active.id, e.target.value)}
             />
           </label>
-          <button
-            type="button"
-            className={`scenes__bind ${bindingSceneId === active.id ? 'scenes__bind--active' : ''}`}
-            onClick={() => onStartBind(active.id)}
-            title={t('bindScene')}
-          >
-            ⌨ {bindingSceneId === active.id ? t('pressCombo') : t('bindScene')}
-          </button>
-          {active.switchCombo ? (
-            <button type="button" onClick={() => onClearBind(active.id)}>
-              {t('clearBind')} ({formatCombo(active.switchCombo)})
-            </button>
-          ) : null}
           {scenes.length > 1 ? (
             <button type="button" className="scenes__remove" onClick={() => onRemove(active.id)}>
               {t('removeScene')}

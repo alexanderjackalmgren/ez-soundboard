@@ -7,6 +7,12 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.3.2] — 2026-11-27
+
+### Changed
+- Scene bind-switch control sits top-left ahead of the scene tabs
+- Edit button stays centered above the pad grid as columns/rows change
+
 ## [0.3.1] — 2026-11-27
 
 ### Added
