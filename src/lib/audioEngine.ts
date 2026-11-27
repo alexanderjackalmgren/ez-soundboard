@@ -1,4 +1,4 @@
-/** Lightweight per-clip player with independent volumes + ambience loops. */
+/** Per-clip player: HTMLAudio for reliable ezsound:// playback; Web Audio for boost > 100%. */
 
 const audioCache = new Map<string, HTMLAudioElement>()
 const bufferCache = new Map<string, AudioBuffer>()
@@ -8,17 +8,37 @@ interface ActiveSfx {
   stop: () => void
 }
 
-/** Live one-shot SFX so Stop SFX can halt them (supports gain > 1). */
+/** Live one-shot SFX so Stop SFX can halt them. */
 const activeSfx = new Set<ActiveSfx>()
 
 let audioCtx: AudioContext | null = null
+let unlockBound = false
 
-function getAudioContext(): AudioContext {
-  if (!audioCtx) {
+function bindAudioUnlock(): void {
+  if (unlockBound || typeof window === 'undefined') return
+  unlockBound = true
+  const unlock = () => {
+    void ensureAudioContext()
+    window.removeEventListener('pointerdown', unlock)
+    window.removeEventListener('keydown', unlock)
+  }
+  window.addEventListener('pointerdown', unlock)
+  window.addEventListener('keydown', unlock)
+}
+
+bindAudioUnlock()
+
+async function ensureAudioContext(): Promise<AudioContext> {
+  if (!audioCtx || audioCtx.state === 'closed') {
+    bufferCache.clear()
     audioCtx = new AudioContext()
   }
   if (audioCtx.state === 'suspended') {
-    void audioCtx.resume()
+    try {
+      await audioCtx.resume()
+    } catch {
+      // stay suspended; HTML path still works
+    }
   }
   return audioCtx
 }
@@ -36,26 +56,45 @@ function getOrCreateAudio(fileUrl: string): HTMLAudioElement {
 async function getAudioBuffer(fileUrl: string): Promise<AudioBuffer> {
   const cached = bufferCache.get(fileUrl)
   if (cached) return cached
+  const ctx = await ensureAudioContext()
   const response = await fetch(fileUrl)
   if (!response.ok) throw new Error(`Failed to fetch clip (${response.status})`)
   const data = await response.arrayBuffer()
-  const buffer = await getAudioContext().decodeAudioData(data.slice(0))
+  const buffer = await ctx.decodeAudioData(data.slice(0))
   bufferCache.set(fileUrl, buffer)
   return buffer
 }
 
-/**
- * Play a one-shot clip.
- * Pad volume is 0–2 (100% = 1, boost up to 200%); master remains 0–1.
- * Returns a meter level 0–1 (200% + master 100% → 1).
- */
-export function playClip(fileUrl: string, volume: number, masterVolume: number): number {
-  const padGain = Math.min(2, Math.max(0, volume))
-  const master = Math.min(1, Math.max(0, masterVolume))
-  const gainValue = padGain * master
-  const meterLevel = Math.min(1, gainValue)
+function playHtmlClip(fileUrl: string, volume: number): void {
+  const level = Math.min(1, Math.max(0, volume))
+  const base = getOrCreateAudio(fileUrl)
+  const audio = base.cloneNode(true) as HTMLAudioElement
+  audio.volume = level
 
-  const ctx = getAudioContext()
+  const entry: ActiveSfx = {
+    stop: () => {
+      audio.pause()
+      audio.currentTime = 0
+      activeSfx.delete(entry)
+    },
+  }
+  activeSfx.add(entry)
+  audio.addEventListener('ended', () => activeSfx.delete(entry), { once: true })
+
+  void audio.play().catch((err) => {
+    console.error('SFX play failed', fileUrl, err)
+    activeSfx.delete(entry)
+  })
+}
+
+async function playBoostedClip(fileUrl: string, gainValue: number): Promise<void> {
+  const ctx = await ensureAudioContext()
+  if (ctx.state !== 'running') {
+    // Can't boost reliably — fall back to full HTML volume
+    playHtmlClip(fileUrl, 1)
+    return
+  }
+
   let stopped = false
   let source: AudioBufferSourceNode | null = null
 
@@ -73,27 +112,44 @@ export function playClip(fileUrl: string, volume: number, masterVolume: number):
   }
   activeSfx.add(entry)
 
-  void (async () => {
-    try {
-      const buffer = await getAudioBuffer(fileUrl)
-      if (stopped) return
-      source = ctx.createBufferSource()
-      source.buffer = buffer
-      const gainNode = ctx.createGain()
-      gainNode.gain.value = gainValue
-      source.connect(gainNode)
-      gainNode.connect(ctx.destination)
-      source.onended = () => {
-        activeSfx.delete(entry)
-      }
-      source.start(0)
-    } catch (err) {
-      console.error('SFX play failed', fileUrl, err)
+  try {
+    const buffer = await getAudioBuffer(fileUrl)
+    if (stopped) return
+    source = ctx.createBufferSource()
+    source.buffer = buffer
+    const gainNode = ctx.createGain()
+    gainNode.gain.value = gainValue
+    source.connect(gainNode)
+    gainNode.connect(ctx.destination)
+    source.onended = () => {
       activeSfx.delete(entry)
     }
-  })()
+    source.start(0)
+  } catch (err) {
+    console.error('SFX boost failed, falling back', fileUrl, err)
+    activeSfx.delete(entry)
+    playHtmlClip(fileUrl, 1)
+  }
+}
 
-  getOrCreateAudio(fileUrl)
+/**
+ * Play a one-shot clip.
+ * Pad volume is 0–2 (100% = 1, boost up to 200%); master remains 0–1.
+ * Returns a meter level 0–1.
+ */
+export function playClip(fileUrl: string, volume: number, masterVolume: number): number {
+  const padGain = Math.min(2, Math.max(0, volume))
+  const master = Math.min(1, Math.max(0, masterVolume))
+  const gainValue = padGain * master
+  const meterLevel = Math.min(1, gainValue)
+
+  // HTMLAudio is the reliable path for ezsound:// — use it whenever boost isn't needed.
+  if (gainValue <= 1) {
+    playHtmlClip(fileUrl, gainValue)
+  } else {
+    void playBoostedClip(fileUrl, gainValue)
+  }
+
   return meterLevel
 }
 
@@ -164,9 +220,8 @@ export function stopAll(): void {
 
 export function preloadClip(fileUrl: string): void {
   getOrCreateAudio(fileUrl)
-  void getAudioBuffer(fileUrl).catch(() => {
-    // preload best-effort
-  })
+  // Don't decode into Web Audio on boot — that races a suspended context and can
+  // leave bad cache entries. HTMLAudio preload is enough for the common path.
 }
 
 export function unloadClip(fileUrl: string): void {

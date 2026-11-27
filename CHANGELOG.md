@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.15.3] — 2026-11-27
+
+### Changed
+- Restore reliable pad playback via HTMLAudio with Web Audio boost fallback
+
 ## [0.15.2] — 2026-11-27
 
 ### Changed
