@@ -116,30 +116,32 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         </div>
       ) : null}
 
-      <SceneTabs
-        scenes={sb.board.scenes}
-        activeSceneId={sb.board.activeSceneId}
-        sceneCycleCombo={sb.board.sceneCycleCombo}
-        bindingSceneCycle={sb.bindingSceneCycle}
-        editMode={sb.editMode}
-        onSelect={sb.setActiveScene}
-        onAdd={sb.addScene}
-        onRename={sb.renameScene}
-        onRemove={sb.removeScene}
-        onColor={sb.setSceneColor}
-        onStartCycleBind={sb.startSceneCycleBind}
-        onClearCycleBind={() => sb.setSceneCycleCombo(null)}
-      />
+      <aside className="app__sidebar">
+        <SceneTabs
+          scenes={sb.board.scenes}
+          activeSceneId={sb.board.activeSceneId}
+          sceneCycleCombo={sb.board.sceneCycleCombo}
+          bindingSceneCycle={sb.bindingSceneCycle}
+          editMode={sb.editMode}
+          onSelect={sb.setActiveScene}
+          onAdd={sb.addScene}
+          onRename={sb.renameScene}
+          onRemove={sb.removeScene}
+          onColor={sb.setSceneColor}
+          onStartCycleBind={sb.startSceneCycleBind}
+          onClearCycleBind={() => sb.setSceneCycleCombo(null)}
+        />
 
-      <MediaLibraryPane
-        tree={sb.mediaTree}
-        loading={sb.mediaFilesLoading}
-        onRefresh={() => void sb.refreshMediaFiles()}
-        onOpenFolder={() => void sb.openMediaFolder()}
-        onCreateFolder={(parent, name) => void sb.createMediaFolder(parent, name)}
-        onDeleteEntry={(path) => void sb.deleteMediaEntry(path)}
-        onMoveEntry={(from, to) => void sb.moveMediaEntry(from, to)}
-      />
+        <MediaLibraryPane
+          tree={sb.mediaTree}
+          loading={sb.mediaFilesLoading}
+          onRefresh={() => void sb.refreshMediaFiles()}
+          onOpenFolder={() => void sb.openMediaFolder()}
+          onCreateFolder={(parent, name) => void sb.createMediaFolder(parent, name)}
+          onDeleteEntry={(path) => void sb.deleteMediaEntry(path)}
+          onMoveEntry={(from, to) => void sb.moveMediaEntry(from, to)}
+        />
+      </aside>
 
       <PadGrid
         pads={scene.pads}

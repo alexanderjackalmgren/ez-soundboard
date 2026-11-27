@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.22.3] — 2026-11-27
+
+### Changed
+- Move scene tabs and bind key above the media library
+
 ## [0.22.2] — 2026-11-27
 
 ### Changed
