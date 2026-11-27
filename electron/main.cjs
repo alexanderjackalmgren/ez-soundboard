@@ -304,8 +304,8 @@ function createWidgetWindow() {
   }
 
   widgetWindow = new BrowserWindow({
-    width: 280,
-    height: 80,
+    width: 240,
+    height: 72,
     resizable: false,
     maximizable: false,
     minimizable: false,

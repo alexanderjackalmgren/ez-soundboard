@@ -56,18 +56,6 @@ export function SceneWidget() {
         <div className="scene-widget__mask scene-widget__mask--top" />
         <div className="scene-widget__mask scene-widget__mask--bottom" />
       </div>
-
-      <span className="scene-widget__index">
-        {index + 1}/{names.length}
-      </span>
-
-      <span
-        className="scene-widget__help"
-        title="Disable in Options → Always-on-top scene indicator · Stäng av under Inställningar"
-        aria-label="Disable in Options"
-      >
-        ?
-      </span>
     </div>
   )
 }

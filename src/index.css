@@ -863,7 +863,7 @@ body {
 .scene-widget {
   height: 100vh;
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 0.45rem;
   padding: 0.4rem 0.65rem;
@@ -930,25 +930,6 @@ body {
   background: linear-gradient(0deg, rgba(24, 24, 24, 0.9), transparent);
 }
 
-.scene-widget__index {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.scene-widget__help {
-  -webkit-app-region: no-drag;
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 999px;
-  border: 1px solid #4a4a4a;
-  display: grid;
-  place-items: center;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  cursor: help;
-}
 
 @media (max-width: 560px) {
   .grid-shell {
