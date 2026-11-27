@@ -14,6 +14,7 @@ interface ToolbarProps {
   onStopAll: () => void
   onOpenOptions: () => void
   onSaveProfile: (name: string) => void
+  onNewProfile: (name: string) => void
   onLoadProfile: (id: string) => void
 }
 
@@ -28,6 +29,7 @@ export function Toolbar({
   onStopAll,
   onOpenOptions,
   onSaveProfile,
+  onNewProfile,
   onLoadProfile,
 }: ToolbarProps) {
   const { t } = useI18n()
@@ -37,15 +39,25 @@ export function Toolbar({
     setSelectedId(activeProfileId || '')
   }, [activeProfileId])
 
+  const askProfileName = (defaultName: string) => {
+    const entered = window.prompt(t('profileName'), defaultName)
+    if (entered === null) return null
+    const name = entered.trim()
+    return name || null
+  }
+
   const handleSave = () => {
-    const entered = window.prompt(
-      t('profileName'),
+    const name = askProfileName(
       (activeProfileName && activeProfileName.trim()) || t('profileNamePlaceholder'),
     )
-    if (entered === null) return
-    const name = entered.trim()
     if (!name) return
     onSaveProfile(name)
+  }
+
+  const handleNew = () => {
+    const name = askProfileName(t('profileNamePlaceholder'))
+    if (!name) return
+    onNewProfile(name)
   }
 
   return (
@@ -79,6 +91,9 @@ export function Toolbar({
           </button>
           <button type="button" onClick={handleSave}>
             {t('saveProfile')}
+          </button>
+          <button type="button" onClick={handleNew}>
+            {t('newProfile')}
           </button>
         </div>
 

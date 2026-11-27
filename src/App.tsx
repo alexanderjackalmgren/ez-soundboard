@@ -92,6 +92,7 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onStopAll={sb.stopAllSfx}
         onOpenOptions={() => sb.setOptionsOpen(true)}
         onSaveProfile={(name) => void sb.saveProfile(name, false)}
+        onNewProfile={(name) => void sb.saveProfile(name, true)}
         onLoadProfile={(id) => void sb.loadProfile(id)}
       />
 

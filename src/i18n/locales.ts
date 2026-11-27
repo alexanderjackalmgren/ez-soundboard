@@ -78,6 +78,7 @@ export type MessageKey =
   | 'profileNamePlaceholder'
   | 'saveProfile'
   | 'saveProfileAs'
+  | 'newProfile'
   | 'loadProfile'
   | 'renameProfile'
   | 'deleteProfile'
@@ -173,6 +174,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     profileNamePlaceholder: 'Tavern night',
     saveProfile: 'Save',
     saveProfileAs: 'Save as new',
+    newProfile: 'New profile',
     loadProfile: 'Load',
     renameProfile: 'Rename',
     deleteProfile: 'Remove',
@@ -267,6 +269,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     profileNamePlaceholder: 'Taverna',
     saveProfile: 'Spara',
     saveProfileAs: 'Spara som ny',
+    newProfile: 'Ny profil',
     loadProfile: 'Ladda',
     renameProfile: 'Byt namn',
     deleteProfile: 'Ta bort',

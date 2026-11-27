@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.17.1] — 2026-11-27
+
+### Changed
+- Add New profile button next to Save
+
 ## [0.17.0] — 2026-11-27
 
 ### Changed
