@@ -89,9 +89,14 @@ export function useSoundboard() {
   const [importPrompt, setImportPrompt] = useState<PickedSource | null>(null)
   const [profiles, setProfiles] = useState<ProfileInfo[]>([])
   const [mediaInfo, setMediaInfo] = useState<MediaPathInfo | null>(null)
+  const [profileNamePrompt, setProfileNamePrompt] = useState<{
+    title: string
+    defaultName: string
+  } | null>(null)
   const saveTimer = useRef<number | null>(null)
   const meterTimer = useRef<number | null>(null)
   const importDefer = useRef<((value: ImportClipResult | null) => void) | null>(null)
+  const profileNameResolver = useRef<((name: string | null) => void) | null>(null)
   const boardRef = useRef(board)
   boardRef.current = board
   /** Fingerprint after last profile save/load (or boot with active profile). */
@@ -878,14 +883,26 @@ export function useSoundboard() {
   useEffect(() => {
     if (!window.ezApi?.onQuitAskProfileName) return
     return window.ezApi.onQuitAskProfileName((labels) => {
-      const entered = window.prompt(
-        labels.prompt || messages.en.quitSaveAsPrompt,
-        labels.defaultName || messages.en.profileNamePlaceholder,
-      )
-      if (entered === null) return null
-      const trimmed = entered.trim()
-      return trimmed || null
+      return new Promise<string | null>((resolve) => {
+        if (profileNameResolver.current) {
+          profileNameResolver.current(null)
+        }
+        profileNameResolver.current = resolve
+        const locale = boardRef.current.locale
+        const t = messages[locale] ?? messages.en
+        setProfileNamePrompt({
+          title: labels.prompt || t.quitSaveAsPrompt,
+          defaultName: labels.defaultName || t.profileNamePlaceholder,
+        })
+      })
     })
+  }, [])
+
+  const resolveProfileNamePrompt = useCallback((name: string | null) => {
+    const resolve = profileNameResolver.current
+    profileNameResolver.current = null
+    setProfileNamePrompt(null)
+    resolve?.(name && name.trim() ? name.trim() : null)
   }, [])
 
   useEffect(() => {
@@ -926,6 +943,7 @@ export function useSoundboard() {
     meterLevel,
     playingAmbience,
     importPrompt,
+    profileNamePrompt,
     profiles,
     mediaInfo,
     setError,
@@ -964,6 +982,7 @@ export function useSoundboard() {
     stopAllSfx,
     stopAll,
     resolveImportPrompt,
+    resolveProfileNamePrompt,
     saveProfile,
     loadProfile,
     renameProfile,

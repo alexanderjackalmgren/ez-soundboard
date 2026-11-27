@@ -3,6 +3,7 @@ import { AmbiencePanel } from './components/AmbiencePanel'
 import { ImportClipDialog } from './components/ImportClipDialog'
 import { OptionsPanel } from './components/OptionsPanel'
 import { PadGrid } from './components/PadGrid'
+import { ProfileNameDialog } from './components/ProfileNameDialog'
 import { SceneTabs } from './components/SceneTabs'
 import { SceneWidget } from './components/SceneWidget'
 import { Toolbar } from './components/Toolbar'
@@ -19,7 +20,12 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   const { t } = useI18n()
 
   const hotkeysEnabled =
-    sb.ready && !sb.optionsOpen && !sb.bindingPadId && !sb.bindingSceneCycle && !sb.importPrompt
+    sb.ready &&
+    !sb.optionsOpen &&
+    !sb.bindingPadId &&
+    !sb.bindingSceneCycle &&
+    !sb.importPrompt &&
+    !sb.profileNamePrompt
 
   usePadHotkeys(sb.triggerByHotkey, sb.handleSceneCombo, hotkeysEnabled)
   useGlobalHotkeyBridge(sb.triggerByHotkey, sb.handleSceneCombo, hotkeysEnabled)
@@ -182,6 +188,14 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         fileLabel={sb.importPrompt?.path ?? ''}
         onConfirm={(result) => sb.resolveImportPrompt(result)}
         onCancel={() => sb.resolveImportPrompt(null)}
+      />
+
+      <ProfileNameDialog
+        open={Boolean(sb.profileNamePrompt)}
+        title={sb.profileNamePrompt?.title ?? t('profileName')}
+        defaultName={sb.profileNamePrompt?.defaultName ?? ''}
+        onConfirm={(name) => sb.resolveProfileNamePrompt(name)}
+        onCancel={() => sb.resolveProfileNamePrompt(null)}
       />
     </div>
   )
