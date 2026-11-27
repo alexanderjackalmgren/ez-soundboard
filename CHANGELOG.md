@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.9.5] — 2026-11-27
+
+### Changed
+- Use soft linear scene-name transition on widget
+
 ## [0.9.4] — 2026-11-27
 
 ### Changed

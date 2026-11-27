@@ -1,4 +1,4 @@
-import { useEffect, useState, type TransitionEvent } from 'react'
+import { useEffect, useRef, useState, type TransitionEvent } from 'react'
 import type { SceneWidgetInfo } from '../types/soundboard'
 
 const fallback: SceneWidgetInfo = {
@@ -17,6 +17,9 @@ const fallback: SceneWidgetInfo = {
 export function SceneWidget() {
   const [info, setInfo] = useState<SceneWidgetInfo>(fallback)
   const [open, setOpen] = useState(false)
+  const [animName, setAnimName] = useState(fallback.sceneName)
+  const [animClass, setAnimClass] = useState('is-idle')
+  const prevIndex = useRef(0)
 
   useEffect(() => {
     if (!window.ezApi?.onSceneWidgetInfo) return
@@ -50,6 +53,31 @@ export function SceneWidget() {
   const index = Math.min(Math.max(0, info.sceneIndex), names.length - 1)
   const cols = Math.max(1, info.cols || 3)
 
+  useEffect(() => {
+    const nextName = names[index] ?? 'Scene'
+    if (index === prevIndex.current) {
+      setAnimName(nextName)
+      setAnimClass('is-idle')
+      return
+    }
+
+    const wrappedForward = prevIndex.current === names.length - 1 && index === 0
+    const wrappedBack = prevIndex.current === 0 && index === names.length - 1
+    const forward = wrappedForward ? true : wrappedBack ? false : index > prevIndex.current
+    prevIndex.current = index
+
+    setAnimClass(forward ? 'is-exit-left' : 'is-exit-right')
+    const outTimer = window.setTimeout(() => {
+      setAnimName(nextName)
+      setAnimClass(forward ? 'is-from-right' : 'is-from-left')
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => setAnimClass('is-idle'))
+      })
+    }, 120)
+
+    return () => window.clearTimeout(outTimer)
+  }, [index, names])
+
   function triggerPad(padId: string, empty: boolean) {
     if (empty || !window.ezApi?.triggerWidgetPad) return
     void window.ezApi.triggerWidgetPad(padId)
@@ -59,7 +87,6 @@ export function SceneWidget() {
     if (!info.extended) return
     const next = !open
     if (next) {
-      // Grow window upward first, then slide the drawer open.
       await window.ezApi?.setWidgetExpanded?.(true)
       requestAnimationFrame(() => setOpen(true))
     } else {
@@ -109,22 +136,8 @@ export function SceneWidget() {
       <div className="scene-widget__header">
         <span className="scene-widget__label">Scene</span>
 
-        <div className="scene-widget__dial" aria-live="polite">
-          <div
-            className="scene-widget__reel"
-            style={{ transform: `translateY(${-index * 1.55}rem)` }}
-          >
-            {names.map((name, i) => (
-              <div
-                key={`${i}-${name}`}
-                className={`scene-widget__slot${i === index ? ' is-active' : ''}`}
-              >
-                {name}
-              </div>
-            ))}
-          </div>
-          <div className="scene-widget__mask scene-widget__mask--top" />
-          <div className="scene-widget__mask scene-widget__mask--bottom" />
+        <div className="scene-widget__nameplate" aria-live="polite">
+          <div className={`scene-widget__name ${animClass}`}>{animName}</div>
         </div>
 
         {info.extended ? (
