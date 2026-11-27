@@ -595,14 +595,17 @@ function widgetCellMetrics(info) {
 }
 
 function widgetBaseWidth(info) {
-  const padX = 16
+  const { zoom, cell, gap } = widgetCellMetrics(info)
+  const padX = Math.max(16, Math.round(16 * zoom))
   const cols = Math.max(1, Number(info?.cols) || 3)
-  const { cell, gap } = widgetCellMetrics(info)
-  const bindExtra = info?.sceneCycleCombo ? WIDGET_BIND_EXTRA : 0
+  const bindExtra = info?.sceneCycleCombo ? Math.round(WIDGET_BIND_EXTRA * zoom) : 0
+  // Grow the whole chrome with zoom so the window widens even when the pad
+  // grid is narrower than the compact baseline.
+  const compactBase = Math.round(WIDGET_COMPACT_WIDTH * zoom) + bindExtra
   if (info?.extended) {
-    return Math.max(WIDGET_COMPACT_WIDTH + bindExtra, cols * cell + (cols - 1) * gap + padX * 2)
+    return Math.max(compactBase, cols * cell + (cols - 1) * gap + padX * 2)
   }
-  return WIDGET_COMPACT_WIDTH + bindExtra
+  return compactBase
 }
 
 function widgetSize(info, expanded = widgetExpanded) {
