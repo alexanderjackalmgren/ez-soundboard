@@ -33,6 +33,22 @@ export type MessageKey =
   | 'bindKey'
   | 'clearBind'
   | 'pressKey'
+  | 'scenes'
+  | 'addScene'
+  | 'removeScene'
+  | 'sceneName'
+  | 'bindScene'
+  | 'pressCombo'
+  | 'sceneWidget'
+  | 'sceneWidgetHint'
+  | 'ambience'
+  | 'ambienceDesc'
+  | 'ambienceMaster'
+  | 'addAmbience'
+  | 'stopAmbience'
+  | 'ambienceEmpty'
+  | 'play'
+  | 'stop'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -46,7 +62,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     editOn: 'Editing',
     editOff: 'Edit',
     editHint: 'Click a pad to assign audio · use ⌨ to bind a key',
-    stopAll: 'Stop all',
+    stopAll: 'Stop SFX',
     master: 'Master',
     emptyPad: 'Empty',
     assignAudio: 'Assign audio',
@@ -63,6 +79,22 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     bindKey: 'Bind key',
     clearBind: 'Unbind',
     pressKey: 'Press a key…',
+    scenes: 'Scenes',
+    addScene: 'Add scene',
+    removeScene: 'Remove scene',
+    sceneName: 'Scene name',
+    bindScene: 'Bind switch',
+    pressCombo: 'Press combo…',
+    sceneWidget: 'Always-on-top scene indicator',
+    sceneWidgetHint: 'Shows the active scene in a small floating window.',
+    ambience: 'Ambience',
+    ambienceDesc: 'Long looping beds for roleplay atmosphere (forest, tavern, rain…).',
+    ambienceMaster: 'Ambience',
+    addAmbience: 'Add loop',
+    stopAmbience: 'Stop ambience',
+    ambienceEmpty: 'No ambience loops yet. Add a long audio file to layer under your SFX.',
+    play: 'Play',
+    stop: 'Stop',
   },
   sv: {
     appName: 'EZ Soundboard',
@@ -75,7 +107,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     editOn: 'Redigerar',
     editOff: 'Redigera',
     editHint: 'Klicka på en knapp för ljud · använd ⌨ för att binda tangent',
-    stopAll: 'Stoppa alla',
+    stopAll: 'Stoppa SFX',
     master: 'Master',
     emptyPad: 'Tom',
     assignAudio: 'Välj ljud',
@@ -92,5 +124,21 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     bindKey: 'Bind tangent',
     clearBind: 'Ta bort bindning',
     pressKey: 'Tryck en tangent…',
+    scenes: 'Scener',
+    addScene: 'Lägg till scen',
+    removeScene: 'Ta bort scen',
+    sceneName: 'Scennamn',
+    bindScene: 'Binda byte',
+    pressCombo: 'Tryck kombination…',
+    sceneWidget: 'Scenindikator alltid överst',
+    sceneWidgetHint: 'Visar aktiv scen i ett litet flytande fönster.',
+    ambience: 'Atmosfär',
+    ambienceDesc: 'Långa loopar för stämning (skog, taverna, regn…).',
+    ambienceMaster: 'Atmosfär',
+    addAmbience: 'Lägg till loop',
+    stopAmbience: 'Stoppa atmosfär',
+    ambienceEmpty: 'Inga atmosfärloopar ännu. Lägg till en lång ljudfil under dina ljudeffekter.',
+    play: 'Spela',
+    stop: 'Stoppa',
   },
 }

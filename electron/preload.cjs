@@ -8,4 +8,12 @@ contextBridge.exposeInMainWorld('ezApi', {
   loadBoard: () => ipcRenderer.invoke('board:load'),
   saveBoard: (board) => ipcRenderer.invoke('board:save', board),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
+  setSceneWidgetVisible: (visible) => ipcRenderer.invoke('widget:setVisible', visible),
+  updateSceneWidget: (info) => ipcRenderer.invoke('widget:update', info),
+  onSceneWidgetInfo: (cb) => {
+    const listener = (_event, info) => cb(info)
+    ipcRenderer.on('widget:info', listener)
+    void ipcRenderer.invoke('widget:getInfo').then((info) => cb(info))
+    return () => ipcRenderer.removeListener('widget:info', listener)
+  },
 })

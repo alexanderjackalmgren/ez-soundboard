@@ -14,12 +14,15 @@ Desktop soundboard for tabletop / party sessions. Boot from an executable, load 
 
 Why this stack: ships a double-clickable Windows app and uses the browser audio APIs for reliable clip playback and volume.
 
-## Features (v0.2.0)
+## Features (v0.3.0)
 
-- Starts as **3×3**; **+** on the right adds a column, **+** under adds a row (up to 8×8)
-- **Edit (✎)** mode: click a pad to assign audio; **⌨** binds any key (Esc cancels)
-- Per-pad volume slider under assigned pads
-- Master volume + green / orange / red clip-level meter
+- **Scenes** with tabs — each scene has its own pads/hotkeys (same keys, different clips)
+- Bind a **key combo** per scene to switch instantly
+- Optional **always-on-top scene indicator** widget (Options toggle)
+- **Ambience** section for long looping atmosphere beds
+- Starts as **3×3**; **+** adds rows/columns (up to 8×8)
+- **Edit (✎)** mode: assign audio; **⌨** binds pad keys
+- Per-pad volume + master SFX meter (green / orange / red)
 - **Options**: language (English / Svenska)
 - Board persists between launches
 - Standard dark UI

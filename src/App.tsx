@@ -1,26 +1,46 @@
 import { useCallback } from 'react'
+import { AmbiencePanel } from './components/AmbiencePanel'
 import { OptionsPanel } from './components/OptionsPanel'
 import { PadGrid } from './components/PadGrid'
+import { SceneTabs } from './components/SceneTabs'
+import { SceneWidget } from './components/SceneWidget'
 import { Toolbar } from './components/Toolbar'
-import { useBindCapture, usePadHotkeys } from './hooks/usePadHotkeys'
+import { useBindCapture, useComboCapture, usePadHotkeys } from './hooks/usePadHotkeys'
 import { useSoundboard } from './hooks/useSoundboard'
 import { I18nProvider, useI18n } from './i18n/I18nContext'
 import type { MessageKey } from './i18n/locales'
 
+function isWidgetRoute(): boolean {
+  return window.location.hash.replace(/^#/, '') === 'widget'
+}
+
 function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   const { t } = useI18n()
 
-  usePadHotkeys(sb.triggerByHotkey, sb.ready && !sb.optionsOpen && !sb.bindingPadId)
+  usePadHotkeys(
+    sb.triggerByHotkey,
+    sb.handleSceneCombo,
+    sb.ready && !sb.optionsOpen && !sb.bindingPadId && !sb.bindingSceneId,
+  )
 
-  const { bindingPadId, setPadHotkey, cancelBind } = sb
-  const onBind = useCallback(
+  const { bindingPadId, bindingSceneId, setPadHotkey, setSceneSwitchCombo, cancelBind } = sb
+
+  const onPadBind = useCallback(
     (code: string) => {
       if (bindingPadId) setPadHotkey(bindingPadId, code)
     },
     [bindingPadId, setPadHotkey],
   )
 
-  useBindCapture(Boolean(bindingPadId), onBind, cancelBind)
+  const onSceneBind = useCallback(
+    (combo: string) => {
+      if (bindingSceneId) setSceneSwitchCombo(bindingSceneId, combo)
+    },
+    [bindingSceneId, setSceneSwitchCombo],
+  )
+
+  useBindCapture(Boolean(bindingPadId), onPadBind, cancelBind)
+  useComboCapture(Boolean(bindingSceneId), onSceneBind, cancelBind)
 
   if (!sb.ready) {
     return (
@@ -35,6 +55,8 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
       ? t(sb.error as MessageKey)
       : sb.error
 
+  const scene = sb.activeScene
+
   return (
     <div className="app">
       <Toolbar
@@ -42,7 +64,7 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         meterLevel={sb.meterLevel}
         appVersion={sb.appVersion}
         onMasterVolume={sb.setMasterVolume}
-        onStopAll={sb.stopAll}
+        onStopAll={sb.stopAllSfx}
         onOpenOptions={() => sb.setOptionsOpen(true)}
       />
 
@@ -55,10 +77,22 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         </div>
       ) : null}
 
+      <SceneTabs
+        scenes={sb.board.scenes}
+        activeSceneId={sb.board.activeSceneId}
+        bindingSceneId={sb.bindingSceneId}
+        onSelect={sb.setActiveScene}
+        onAdd={sb.addScene}
+        onRename={sb.renameScene}
+        onRemove={sb.removeScene}
+        onStartBind={sb.startSceneBind}
+        onClearBind={(id) => sb.setSceneSwitchCombo(id, null)}
+      />
+
       <PadGrid
-        pads={sb.board.pads}
-        rows={sb.board.rows}
-        cols={sb.board.cols}
+        pads={scene.pads}
+        rows={scene.rows}
+        cols={scene.cols}
         flashId={sb.flashId}
         editMode={sb.editMode}
         bindingPadId={sb.bindingPadId}
@@ -76,6 +110,18 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onAddCol={sb.addGridCol}
       />
 
+      <AmbiencePanel
+        tracks={sb.board.ambience}
+        ambienceVolume={sb.board.ambienceVolume}
+        playing={sb.playingAmbience}
+        onAdd={() => void sb.addAmbience()}
+        onRemove={(id) => void sb.removeAmbience(id)}
+        onToggle={sb.toggleAmbience}
+        onTrackVolume={sb.setAmbienceTrackVolume}
+        onMasterVolume={sb.setAmbienceVolume}
+        onStopAll={sb.stopAmbience}
+      />
+
       <footer className="footer">
         <span>{t('footer')}</span>
       </footer>
@@ -84,16 +130,18 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         open={sb.optionsOpen}
         locale={sb.board.locale}
         appVersion={sb.appVersion}
-        rows={sb.board.rows}
-        cols={sb.board.cols}
+        rows={scene.rows}
+        cols={scene.cols}
+        sceneWidgetVisible={sb.board.sceneWidgetVisible}
         onLocale={sb.setLocale}
+        onSceneWidgetVisible={sb.setSceneWidgetVisible}
         onClose={() => sb.setOptionsOpen(false)}
       />
     </div>
   )
 }
 
-export default function App() {
+function MainApp() {
   const sb = useSoundboard()
 
   return (
@@ -101,4 +149,11 @@ export default function App() {
       <AppContent sb={sb} />
     </I18nProvider>
   )
+}
+
+export default function App() {
+  if (isWidgetRoute()) {
+    return <SceneWidget />
+  }
+  return <MainApp />
 }

@@ -1,4 +1,4 @@
-/** Stable key ids (KeyboardEvent.code) + display labels for pad bindings. */
+/** Stable key ids (KeyboardEvent.code) + display labels for pad / scene bindings. */
 
 const NUMPAD_LABELS: Record<string, string> = {
   Numpad0: 'Num0',
@@ -76,6 +76,38 @@ export function keyCodeFromEvent(event: KeyboardEvent): string | null {
   if (BLOCKED_CODES.has(event.code)) return null
   if (!event.code) return null
   return event.code
+}
+
+function modifierParts(event: KeyboardEvent): string[] {
+  const parts: string[] = []
+  if (event.altKey) parts.push('Alt')
+  if (event.ctrlKey || event.metaKey) parts.push('Ctrl')
+  if (event.shiftKey) parts.push('Shift')
+  return parts
+}
+
+/** Build combo string e.g. "Ctrl+Shift+Digit1". Requires a non-modifier key. */
+export function comboFromEvent(event: KeyboardEvent): string | null {
+  const key = keyCodeFromEvent(event)
+  if (!key) return null
+  const mods = modifierParts(event)
+  return [...mods, key].join('+')
+}
+
+export function formatCombo(combo: string | null | undefined): string {
+  if (!combo) return '—'
+  return combo
+    .split('+')
+    .map((part) => {
+      if (part === 'Ctrl' || part === 'Alt' || part === 'Shift') return part
+      return formatHotkey(part)
+    })
+    .join('+')
+}
+
+export function eventMatchesCombo(event: KeyboardEvent, combo: string): boolean {
+  const current = comboFromEvent(event)
+  return Boolean(current && current === combo)
 }
 
 export const DEFAULT_3X3_HOTKEYS = [

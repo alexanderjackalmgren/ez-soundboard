@@ -7,7 +7,9 @@ interface OptionsPanelProps {
   appVersion: string
   rows: number
   cols: number
+  sceneWidgetVisible: boolean
   onLocale: (locale: Locale) => void
+  onSceneWidgetVisible: (visible: boolean) => void
   onClose: () => void
 }
 
@@ -17,7 +19,9 @@ export function OptionsPanel({
   appVersion,
   rows,
   cols,
+  sceneWidgetVisible,
   onLocale,
+  onSceneWidgetVisible,
   onClose,
 }: OptionsPanelProps) {
   const { t } = useI18n()
@@ -51,6 +55,16 @@ export function OptionsPanel({
             {t('gridSize')}: {rows}×{cols}
           </p>
         </div>
+
+        <label className="modal__check">
+          <input
+            type="checkbox"
+            checked={sceneWidgetVisible}
+            onChange={(e) => onSceneWidgetVisible(e.target.checked)}
+          />
+          <span>{t('sceneWidget')}</span>
+        </label>
+        <p className="modal__meta">{t('sceneWidgetHint')}</p>
 
         <p className="modal__meta">v{appVersion}</p>
       </div>

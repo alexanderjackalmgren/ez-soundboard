@@ -1,39 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Locale } from '../i18n/locales'
-import { playClip, preloadClip, stopAll, unloadClip } from '../lib/audioEngine'
-import { DEFAULT_3X3_HOTKEYS, normalizeHotkey } from '../lib/hotkeys'
-import { createId } from '../lib/id'
 import {
-  MAX_COLS,
-  MAX_ROWS,
-  type ImportedClipPayload,
-  type PadSlot,
-  type SoundClip,
-  type SoundboardState,
-} from '../types/soundboard'
+  isAmbiencePlaying,
+  playAmbienceLoop,
+  playClip,
+  preloadClip,
+  setAmbienceLoopVolume,
+  stopAll,
+  stopAllAmbience,
+  stopAllSfx,
+  stopAmbienceLoop,
+  unloadClip,
+} from '../lib/audioEngine'
+import {
+  addCol,
+  addRow,
+  createScene,
+  emptyBoard,
+  getActiveScene,
+  mapActiveScene,
+  normalizeBoard,
+} from '../lib/board'
+import { createId } from '../lib/id'
+import { MAX_SCENES, type ImportedClipPayload, type SoundboardState } from '../types/soundboard'
 
-const BOARD_VERSION = 3
-
-function emptyPad(hotkey: string | null = null): PadSlot {
-  return { id: createId(), hotkey, clip: null }
-}
-
-function createDefaultPads(): PadSlot[] {
-  return DEFAULT_3X3_HOTKEYS.map((hotkey) => emptyPad(hotkey))
-}
-
-function emptyBoard(): SoundboardState {
-  return {
-    version: BOARD_VERSION,
-    masterVolume: 0.85,
-    locale: 'en',
-    rows: 3,
-    cols: 3,
-    pads: createDefaultPads(),
-  }
-}
-
-function toClip(payload: ImportedClipPayload, volume = 1): SoundClip {
+function toClip(payload: ImportedClipPayload, volume = 1) {
   return {
     id: createId(),
     name: payload.name,
@@ -45,96 +36,6 @@ function toClip(payload: ImportedClipPayload, volume = 1): SoundClip {
   }
 }
 
-function addRow(pads: PadSlot[], rows: number, cols: number): { pads: PadSlot[]; rows: number } {
-  const nextRows = Math.min(MAX_ROWS, rows + 1)
-  if (nextRows === rows) return { pads, rows }
-  const next = [...pads]
-  for (let c = 0; c < cols; c++) next.push(emptyPad())
-  return { pads: next, rows: nextRows }
-}
-
-function addCol(pads: PadSlot[], rows: number, cols: number): { pads: PadSlot[]; cols: number } {
-  const nextCols = Math.min(MAX_COLS, cols + 1)
-  if (nextCols === cols) return { pads, cols }
-  const next: PadSlot[] = []
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      next.push(pads[r * cols + c] ?? emptyPad())
-    }
-    next.push(emptyPad())
-  }
-  return { pads: next, cols: nextCols }
-}
-
-/** Migrate older board shapes into rows×cols pads with stable ids. */
-function normalizeBoard(raw: unknown): SoundboardState {
-  const base = emptyBoard()
-  if (!raw || typeof raw !== 'object') return base
-  const data = raw as Record<string, unknown>
-
-  const masterVolume =
-    typeof data.masterVolume === 'number' ? Math.min(1, Math.max(0, data.masterVolume)) : base.masterVolume
-  const locale: Locale = data.locale === 'sv' ? 'sv' : 'en'
-
-  if (Array.isArray(data.pads) && typeof data.rows === 'number' && typeof data.cols === 'number') {
-    const rows = Math.min(MAX_ROWS, Math.max(1, data.rows))
-    const cols = Math.min(MAX_COLS, Math.max(1, data.cols))
-    const source = data.pads as PadSlot[]
-    const pads: PadSlot[] = []
-    for (let i = 0; i < rows * cols; i++) {
-      const existing = source[i]
-      pads.push({
-        id: existing?.id || createId(),
-        hotkey: normalizeHotkey(existing?.hotkey ?? null),
-        clip: existing?.clip ?? null,
-      })
-    }
-    return { version: BOARD_VERSION, masterVolume, locale, rows, cols, pads }
-  }
-
-  // v2 fixed 3×3 keyed by short hotkey
-  if (Array.isArray(data.pads)) {
-    const byKey = new Map<string, PadSlot>()
-    for (const pad of data.pads as PadSlot[]) {
-      const key = normalizeHotkey(pad?.hotkey)
-      if (key) byKey.set(key, pad)
-    }
-    const pads = DEFAULT_3X3_HOTKEYS.map((hotkey) => {
-      const existing = byKey.get(hotkey)
-      return {
-        id: existing?.id || createId(),
-        hotkey,
-        clip: existing?.clip ?? null,
-      }
-    })
-    return { version: BOARD_VERSION, masterVolume, locale, rows: 3, cols: 3, pads }
-  }
-
-  // v1 free-form clips
-  if (Array.isArray(data.clips)) {
-    const pads = createDefaultPads()
-    for (const clip of data.clips as Array<SoundClip & { hotkey?: string | null }>) {
-      const key = normalizeHotkey(clip.hotkey)
-      if (!key) continue
-      const slot = pads.find((p) => p.hotkey === key)
-      if (slot && !slot.clip) {
-        slot.clip = {
-          id: clip.id || createId(),
-          name: clip.name,
-          filePath: clip.filePath,
-          fileUrl: clip.fileUrl,
-          source: clip.source,
-          sourceUrl: clip.sourceUrl,
-          volume: typeof clip.volume === 'number' ? clip.volume : 1,
-        }
-      }
-    }
-    return { version: BOARD_VERSION, masterVolume, locale, rows: 3, cols: 3, pads }
-  }
-
-  return { ...base, masterVolume, locale }
-}
-
 export function useSoundboard() {
   const [board, setBoard] = useState<SoundboardState>(emptyBoard)
   const [ready, setReady] = useState(false)
@@ -144,11 +45,25 @@ export function useSoundboard() {
   const [editMode, setEditMode] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [bindingPadId, setBindingPadId] = useState<string | null>(null)
+  const [bindingSceneId, setBindingSceneId] = useState<string | null>(null)
   const [meterLevel, setMeterLevel] = useState(0)
+  const [playingAmbience, setPlayingAmbience] = useState<Record<string, boolean>>({})
   const saveTimer = useRef<number | null>(null)
   const meterTimer = useRef<number | null>(null)
   const boardRef = useRef(board)
   boardRef.current = board
+
+  const syncWidget = useCallback((next: SoundboardState) => {
+    if (!window.ezApi?.updateSceneWidget) return
+    const idx = next.scenes.findIndex((s) => s.id === next.activeSceneId)
+    const scene = next.scenes[idx] ?? next.scenes[0]
+    void window.ezApi.updateSceneWidget({
+      visible: next.sceneWidgetVisible,
+      sceneName: scene?.name ?? 'Scene',
+      sceneIndex: Math.max(0, idx),
+      sceneCount: next.scenes.length,
+    })
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -164,9 +79,16 @@ export function useSoundboard() {
           if (saved) {
             const next = normalizeBoard(saved)
             setBoard(next)
-            next.pads.forEach((p) => {
-              if (p.clip) preloadClip(p.clip.fileUrl)
+            next.scenes.forEach((scene) => {
+              scene.pads.forEach((p) => {
+                if (p.clip) preloadClip(p.clip.fileUrl)
+              })
             })
+            next.ambience.forEach((t) => preloadClip(t.fileUrl))
+            syncWidget(next)
+            if (next.sceneWidgetVisible) {
+              void window.ezApi.setSceneWidgetVisible(true)
+            }
           }
         }
       } catch (err) {
@@ -179,15 +101,19 @@ export function useSoundboard() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [syncWidget])
 
-  const persist = useCallback((next: SoundboardState) => {
-    if (!window.ezApi) return
-    if (saveTimer.current) window.clearTimeout(saveTimer.current)
-    saveTimer.current = window.setTimeout(() => {
-      void window.ezApi?.saveBoard(next)
-    }, 250)
-  }, [])
+  const persist = useCallback(
+    (next: SoundboardState) => {
+      syncWidget(next)
+      if (!window.ezApi) return
+      if (saveTimer.current) window.clearTimeout(saveTimer.current)
+      saveTimer.current = window.setTimeout(() => {
+        void window.ezApi?.saveBoard(next)
+      }, 250)
+    },
+    [syncWidget],
+  )
 
   const updateBoard = useCallback(
     (updater: (prev: SoundboardState) => SoundboardState) => {
@@ -206,9 +132,12 @@ export function useSoundboard() {
     meterTimer.current = window.setTimeout(() => setMeterLevel(0), 700)
   }, [])
 
+  const activeScene = getActiveScene(board)
+
   const triggerPad = useCallback(
     (padId: string) => {
-      const pad = boardRef.current.pads.find((p) => p.id === padId)
+      const scene = getActiveScene(boardRef.current)
+      const pad = scene.pads.find((p) => p.id === padId)
       if (!pad?.clip) return
       const level = playClip(pad.clip.fileUrl, pad.clip.volume, boardRef.current.masterVolume)
       pulseMeter(level)
@@ -218,15 +147,37 @@ export function useSoundboard() {
     [pulseMeter],
   )
 
+  const setActiveScene = useCallback(
+    (sceneId: string) => {
+      updateBoard((prev) => {
+        if (!prev.scenes.some((s) => s.id === sceneId)) return prev
+        return { ...prev, activeSceneId: sceneId }
+      })
+    },
+    [updateBoard],
+  )
+
   const triggerByHotkey = useCallback(
     (code: string): boolean => {
-      if (editMode || bindingPadId) return false
-      const pad = boardRef.current.pads.find((p) => p.hotkey === code)
+      if (editMode || bindingPadId || bindingSceneId) return false
+      const scene = getActiveScene(boardRef.current)
+      const pad = scene.pads.find((p) => p.hotkey === code)
       if (!pad) return false
       triggerPad(pad.id)
       return true
     },
-    [editMode, bindingPadId, triggerPad],
+    [editMode, bindingPadId, bindingSceneId, triggerPad],
+  )
+
+  const handleSceneCombo = useCallback(
+    (combo: string): boolean => {
+      if (editMode || bindingPadId || bindingSceneId) return false
+      const match = boardRef.current.scenes.find((s) => s.switchCombo === combo)
+      if (!match) return false
+      setActiveScene(match.id)
+      return true
+    },
+    [editMode, bindingPadId, bindingSceneId, setActiveScene],
   )
 
   const assignToPad = useCallback(
@@ -239,16 +190,18 @@ export function useSoundboard() {
         const files = await window.ezApi.pickLocalFiles()
         if (!files.length) return
         const file = files[0]
-        updateBoard((prev) => {
-          const pads = prev.pads.map((pad) => {
-            if (pad.id !== padId) return pad
-            if (pad.clip) unloadClip(pad.clip.fileUrl)
-            const clip = toClip(file, pad.clip?.volume ?? 1)
-            preloadClip(clip.fileUrl)
-            return { ...pad, clip }
-          })
-          return { ...prev, pads }
-        })
+        updateBoard((prev) =>
+          mapActiveScene(prev, (scene) => ({
+            ...scene,
+            pads: scene.pads.map((pad) => {
+              if (pad.id !== padId) return pad
+              if (pad.clip) unloadClip(pad.clip.fileUrl)
+              const clip = toClip(file, pad.clip?.volume ?? 1)
+              preloadClip(clip.fileUrl)
+              return { ...pad, clip }
+            }),
+          })),
+        )
         setError(null)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to add files')
@@ -259,14 +212,17 @@ export function useSoundboard() {
 
   const clearPad = useCallback(
     async (padId: string) => {
-      const pad = boardRef.current.pads.find((p) => p.id === padId)
+      const scene = getActiveScene(boardRef.current)
+      const pad = scene.pads.find((p) => p.id === padId)
       if (!pad?.clip) return
       const filePath = pad.clip.filePath
       unloadClip(pad.clip.fileUrl)
-      updateBoard((prev) => ({
-        ...prev,
-        pads: prev.pads.map((p) => (p.id === padId ? { ...p, clip: null } : p)),
-      }))
+      updateBoard((prev) =>
+        mapActiveScene(prev, (s) => ({
+          ...s,
+          pads: s.pads.map((p) => (p.id === padId ? { ...p, clip: null } : p)),
+        })),
+      )
       if (window.ezApi) {
         try {
           await window.ezApi.deleteClipFile(filePath)
@@ -280,56 +236,135 @@ export function useSoundboard() {
 
   const setPadVolume = useCallback(
     (padId: string, volume: number) => {
-      updateBoard((prev) => ({
-        ...prev,
-        pads: prev.pads.map((p) =>
-          p.id === padId && p.clip ? { ...p, clip: { ...p.clip, volume } } : p,
-        ),
-      }))
+      updateBoard((prev) =>
+        mapActiveScene(prev, (scene) => ({
+          ...scene,
+          pads: scene.pads.map((p) =>
+            p.id === padId && p.clip ? { ...p, clip: { ...p.clip, volume } } : p,
+          ),
+        })),
+      )
     },
     [updateBoard],
   )
 
   const setPadHotkey = useCallback(
     (padId: string, hotkey: string | null) => {
-      updateBoard((prev) => ({
-        ...prev,
-        pads: prev.pads.map((p) => {
-          if (p.id === padId) return { ...p, hotkey }
-          if (hotkey && p.hotkey === hotkey) return { ...p, hotkey: null }
-          return p
-        }),
-      }))
+      updateBoard((prev) =>
+        mapActiveScene(prev, (scene) => ({
+          ...scene,
+          pads: scene.pads.map((p) => {
+            if (p.id === padId) return { ...p, hotkey }
+            if (hotkey && p.hotkey === hotkey) return { ...p, hotkey: null }
+            return p
+          }),
+        })),
+      )
       setBindingPadId(null)
     },
     [updateBoard],
   )
 
   const startBind = useCallback((padId: string) => {
+    setBindingSceneId(null)
     setBindingPadId(padId)
+  }, [])
+
+  const startSceneBind = useCallback((sceneId: string) => {
+    setBindingPadId(null)
+    setBindingSceneId(sceneId)
   }, [])
 
   const cancelBind = useCallback(() => {
     setBindingPadId(null)
+    setBindingSceneId(null)
   }, [])
 
+  const setSceneSwitchCombo = useCallback(
+    (sceneId: string, switchCombo: string | null) => {
+      updateBoard((prev) => ({
+        ...prev,
+        scenes: prev.scenes.map((s) => {
+          if (s.id === sceneId) return { ...s, switchCombo }
+          if (switchCombo && s.switchCombo === switchCombo) return { ...s, switchCombo: null }
+          return s
+        }),
+      }))
+      setBindingSceneId(null)
+    },
+    [updateBoard],
+  )
+
   const addGridRow = useCallback(() => {
-    updateBoard((prev) => {
-      const result = addRow(prev.pads, prev.rows, prev.cols)
-      return { ...prev, ...result }
-    })
+    updateBoard((prev) =>
+      mapActiveScene(prev, (scene) => {
+        const result = addRow(scene.pads, scene.rows, scene.cols)
+        return { ...scene, ...result }
+      }),
+    )
   }, [updateBoard])
 
   const addGridCol = useCallback(() => {
+    updateBoard((prev) =>
+      mapActiveScene(prev, (scene) => {
+        const result = addCol(scene.pads, scene.rows, scene.cols)
+        return { ...scene, ...result }
+      }),
+    )
+  }, [updateBoard])
+
+  const addScene = useCallback(() => {
     updateBoard((prev) => {
-      const result = addCol(prev.pads, prev.rows, prev.cols)
-      return { ...prev, ...result }
+      if (prev.scenes.length >= MAX_SCENES) return prev
+      const scene = createScene(`Scene ${prev.scenes.length + 1}`, true)
+      return {
+        ...prev,
+        scenes: [...prev.scenes, scene],
+        activeSceneId: scene.id,
+      }
     })
   }, [updateBoard])
+
+  const renameScene = useCallback(
+    (sceneId: string, name: string) => {
+      updateBoard((prev) => ({
+        ...prev,
+        scenes: prev.scenes.map((s) => (s.id === sceneId ? { ...s, name } : s)),
+      }))
+    },
+    [updateBoard],
+  )
+
+  const removeScene = useCallback(
+    (sceneId: string) => {
+      updateBoard((prev) => {
+        if (prev.scenes.length <= 1) return prev
+        const scenes = prev.scenes.filter((s) => s.id !== sceneId)
+        const activeSceneId =
+          prev.activeSceneId === sceneId ? scenes[0].id : prev.activeSceneId
+        return { ...prev, scenes, activeSceneId }
+      })
+    },
+    [updateBoard],
+  )
 
   const setMasterVolume = useCallback(
     (masterVolume: number) => {
       updateBoard((prev) => ({ ...prev, masterVolume }))
+    },
+    [updateBoard],
+  )
+
+  const setAmbienceVolume = useCallback(
+    (ambienceVolume: number) => {
+      updateBoard((prev) => {
+        prev.ambience.forEach((track) => {
+          if (isAmbiencePlaying(track.id)) {
+            setAmbienceLoopVolume(track.id, track.volume, ambienceVolume)
+          }
+        })
+        return { ...prev, ambienceVolume }
+      })
     },
     [updateBoard],
   )
@@ -341,8 +376,110 @@ export function useSoundboard() {
     [updateBoard],
   )
 
+  const setSceneWidgetVisible = useCallback(
+    (visible: boolean) => {
+      updateBoard((prev) => ({ ...prev, sceneWidgetVisible: visible }))
+      void window.ezApi?.setSceneWidgetVisible(visible)
+    },
+    [updateBoard],
+  )
+
+  const addAmbience = useCallback(async () => {
+    if (!window.ezApi) {
+      setError('needsDesktop')
+      return
+    }
+    try {
+      const files = await window.ezApi.pickLocalFiles()
+      if (!files.length) return
+      updateBoard((prev) => ({
+        ...prev,
+        ambience: [
+          ...prev.ambience,
+          ...files.map((file) => {
+            const track = {
+              id: createId(),
+              name: file.name,
+              filePath: file.filePath,
+              fileUrl: file.fileUrl,
+              source: file.source,
+              sourceUrl: file.sourceUrl,
+              volume: 1,
+            }
+            preloadClip(track.fileUrl)
+            return track
+          }),
+        ],
+      }))
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add ambience')
+    }
+  }, [updateBoard])
+
+  const removeAmbience = useCallback(
+    async (id: string) => {
+      const track = boardRef.current.ambience.find((t) => t.id === id)
+      if (!track) return
+      stopAmbienceLoop(id)
+      setPlayingAmbience((prev) => {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      })
+      unloadClip(track.fileUrl)
+      updateBoard((prev) => ({
+        ...prev,
+        ambience: prev.ambience.filter((t) => t.id !== id),
+      }))
+      if (window.ezApi) {
+        try {
+          await window.ezApi.deleteClipFile(track.filePath)
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [updateBoard],
+  )
+
+  const setAmbienceTrackVolume = useCallback(
+    (id: string, volume: number) => {
+      updateBoard((prev) => {
+        const ambience = prev.ambience.map((t) => (t.id === id ? { ...t, volume } : t))
+        const track = ambience.find((t) => t.id === id)
+        if (track && isAmbiencePlaying(id)) {
+          setAmbienceLoopVolume(id, volume, prev.ambienceVolume)
+        }
+        return { ...prev, ambience }
+      })
+    },
+    [updateBoard],
+  )
+
+  const toggleAmbience = useCallback(
+    (id: string) => {
+      const track = boardRef.current.ambience.find((t) => t.id === id)
+      if (!track) return
+      if (isAmbiencePlaying(id)) {
+        stopAmbienceLoop(id)
+        setPlayingAmbience((prev) => ({ ...prev, [id]: false }))
+        return
+      }
+      playAmbienceLoop(id, track.fileUrl, track.volume, boardRef.current.ambienceVolume)
+      setPlayingAmbience((prev) => ({ ...prev, [id]: true }))
+    },
+    [],
+  )
+
+  const stopAmbience = useCallback(() => {
+    stopAllAmbience()
+    setPlayingAmbience({})
+  }, [])
+
   return {
     board,
+    activeScene,
     ready,
     appVersion,
     error,
@@ -350,22 +487,39 @@ export function useSoundboard() {
     editMode,
     optionsOpen,
     bindingPadId,
+    bindingSceneId,
     meterLevel,
+    playingAmbience,
     setError,
     setEditMode,
     setOptionsOpen,
     triggerPad,
     triggerByHotkey,
+    handleSceneCombo,
     assignToPad,
     clearPad,
     setPadVolume,
     setPadHotkey,
     startBind,
+    startSceneBind,
     cancelBind,
+    setSceneSwitchCombo,
     addGridRow,
     addGridCol,
+    setActiveScene,
+    addScene,
+    renameScene,
+    removeScene,
     setMasterVolume,
+    setAmbienceVolume,
     setLocale,
+    setSceneWidgetVisible,
+    addAmbience,
+    removeAmbience,
+    setAmbienceTrackVolume,
+    toggleAmbience,
+    stopAmbience,
+    stopAllSfx,
     stopAll,
   }
 }

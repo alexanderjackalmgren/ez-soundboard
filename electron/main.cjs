@@ -9,6 +9,16 @@ const isDev = !app.isPackaged
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null
+/** @type {BrowserWindow | null} */
+let widgetWindow = null
+
+/** @type {{ visible: boolean, sceneName: string, sceneIndex: number, sceneCount: number }} */
+let widgetInfo = {
+  visible: false,
+  sceneName: 'Scene 1',
+  sceneIndex: 0,
+  sceneCount: 1,
+}
 
 function getUserDataPath(...segments) {
   return path.join(app.getPath('userData'), ...segments)
@@ -20,10 +30,21 @@ function ensureDir(dir) {
   }
 }
 
+function loadAppUrl(win, hash) {
+  if (isDev) {
+    const base = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173'
+    win.loadURL(`${base}${hash || ''}`)
+  } else {
+    win.loadFile(path.join(__dirname, '../dist/index.html'), {
+      hash: hash ? hash.replace(/^#/, '') : undefined,
+    })
+  }
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1100,
-    height: 720,
+    height: 780,
     minWidth: 800,
     minHeight: 560,
     title: 'EZ Soundboard',
@@ -36,16 +57,71 @@ function createWindow() {
     },
   })
 
+  loadAppUrl(mainWindow, '')
   if (isDev) {
-    mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173')
     mainWindow.webContents.openDevTools({ mode: 'detach' })
-  } else {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'))
   }
 
   mainWindow.on('closed', () => {
     mainWindow = null
+    if (widgetWindow && !widgetWindow.isDestroyed()) {
+      widgetWindow.close()
+    }
   })
+}
+
+function createWidgetWindow() {
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.show()
+    widgetWindow.moveTop()
+    return widgetWindow
+  }
+
+  widgetWindow = new BrowserWindow({
+    width: 220,
+    height: 72,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    backgroundColor: '#1a1a1a',
+    title: 'EZ Scene',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+    },
+  })
+
+  loadAppUrl(widgetWindow, '#widget')
+  widgetWindow.setAlwaysOnTop(true, 'screen-saver')
+  widgetWindow.once('ready-to-show', () => {
+    if (widgetWindow && !widgetWindow.isDestroyed()) {
+      widgetWindow.showInactive()
+      widgetWindow.webContents.send('widget:info', widgetInfo)
+    }
+  })
+
+  widgetWindow.on('closed', () => {
+    widgetWindow = null
+  })
+
+  return widgetWindow
+}
+
+function setWidgetVisible(visible) {
+  widgetInfo = { ...widgetInfo, visible }
+  if (visible) {
+    createWidgetWindow()
+  } else if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.close()
+    widgetWindow = null
+  }
 }
 
 function downloadFile(url, destPath) {
@@ -98,7 +174,8 @@ app.on('window-all-closed', () => {
 ipcMain.handle('app:getVersion', () => app.getVersion())
 
 ipcMain.handle('clips:pickLocalFiles', async () => {
-  const result = await dialog.showOpenDialog(mainWindow, {
+  const parent = BrowserWindow.getFocusedWindow() || mainWindow
+  const result = await dialog.showOpenDialog(parent ?? undefined, {
     title: 'Add audio files',
     properties: ['openFile', 'multiSelections'],
     filters: [
@@ -184,3 +261,25 @@ ipcMain.handle('shell:openExternal', async (_event, url) => {
     await shell.openExternal(url)
   }
 })
+
+ipcMain.handle('widget:setVisible', async (_event, visible) => {
+  setWidgetVisible(Boolean(visible))
+  return Boolean(visible)
+})
+
+ipcMain.handle('widget:update', async (_event, info) => {
+  widgetInfo = {
+    visible: Boolean(info?.visible),
+    sceneName: typeof info?.sceneName === 'string' ? info.sceneName : widgetInfo.sceneName,
+    sceneIndex: typeof info?.sceneIndex === 'number' ? info.sceneIndex : widgetInfo.sceneIndex,
+    sceneCount: typeof info?.sceneCount === 'number' ? info.sceneCount : widgetInfo.sceneCount,
+  }
+  if (widgetInfo.visible) {
+    createWidgetWindow()
+  }
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.webContents.send('widget:info', widgetInfo)
+  }
+})
+
+ipcMain.handle('widget:getInfo', async () => widgetInfo)

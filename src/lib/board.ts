@@ -1,0 +1,223 @@
+import type { Locale } from '../i18n/locales'
+import { createId } from './id'
+import { DEFAULT_3X3_HOTKEYS, normalizeHotkey } from './hotkeys'
+import {
+  MAX_COLS,
+  MAX_ROWS,
+  MAX_SCENES,
+  type AmbienceTrack,
+  type PadSlot,
+  type Scene,
+  type SoundClip,
+  type SoundboardState,
+} from '../types/soundboard'
+
+export const BOARD_VERSION = 4
+
+export function emptyPad(hotkey: string | null = null): PadSlot {
+  return { id: createId(), hotkey, clip: null }
+}
+
+export function createDefaultPads(): PadSlot[] {
+  return DEFAULT_3X3_HOTKEYS.map((hotkey) => emptyPad(hotkey))
+}
+
+export function createScene(name: string, withDefaultHotkeys = true): Scene {
+  return {
+    id: createId(),
+    name,
+    rows: 3,
+    cols: 3,
+    pads: withDefaultHotkeys ? createDefaultPads() : Array.from({ length: 9 }, () => emptyPad()),
+    switchCombo: null,
+  }
+}
+
+export function emptyBoard(): SoundboardState {
+  const scene = createScene('Scene 1', true)
+  return {
+    version: BOARD_VERSION,
+    masterVolume: 0.85,
+    ambienceVolume: 0.7,
+    locale: 'en',
+    activeSceneId: scene.id,
+    scenes: [scene],
+    ambience: [],
+    sceneWidgetVisible: false,
+  }
+}
+
+export function getActiveScene(board: SoundboardState): Scene {
+  return board.scenes.find((s) => s.id === board.activeSceneId) ?? board.scenes[0]
+}
+
+export function mapActiveScene(
+  board: SoundboardState,
+  mapper: (scene: Scene) => Scene,
+): SoundboardState {
+  const activeId = board.activeSceneId
+  return {
+    ...board,
+    scenes: board.scenes.map((s) => (s.id === activeId ? mapper(s) : s)),
+  }
+}
+
+export function addRow(pads: PadSlot[], rows: number, cols: number): { pads: PadSlot[]; rows: number } {
+  const nextRows = Math.min(MAX_ROWS, rows + 1)
+  if (nextRows === rows) return { pads, rows }
+  const next = [...pads]
+  for (let c = 0; c < cols; c++) next.push(emptyPad())
+  return { pads: next, rows: nextRows }
+}
+
+export function addCol(pads: PadSlot[], rows: number, cols: number): { pads: PadSlot[]; cols: number } {
+  const nextCols = Math.min(MAX_COLS, cols + 1)
+  if (nextCols === cols) return { pads, cols }
+  const next: PadSlot[] = []
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      next.push(pads[r * cols + c] ?? emptyPad())
+    }
+    next.push(emptyPad())
+  }
+  return { pads: next, cols: nextCols }
+}
+
+function migratePads(rawPads: unknown, rows: number, cols: number): PadSlot[] {
+  const source = Array.isArray(rawPads) ? (rawPads as PadSlot[]) : []
+  const pads: PadSlot[] = []
+  for (let i = 0; i < rows * cols; i++) {
+    const existing = source[i]
+    pads.push({
+      id: existing?.id || createId(),
+      hotkey: normalizeHotkey(existing?.hotkey ?? null),
+      clip: existing?.clip ?? null,
+    })
+  }
+  return pads
+}
+
+function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, masterVolume: number): SoundboardState {
+  const rows =
+    typeof data.rows === 'number' ? Math.min(MAX_ROWS, Math.max(1, data.rows)) : 3
+  const cols =
+    typeof data.cols === 'number' ? Math.min(MAX_COLS, Math.max(1, data.cols)) : 3
+
+  let pads: PadSlot[]
+  if (Array.isArray(data.pads) && typeof data.rows === 'number') {
+    pads = migratePads(data.pads, rows, cols)
+  } else if (Array.isArray(data.pads)) {
+    const byKey = new Map<string, PadSlot>()
+    for (const pad of data.pads as PadSlot[]) {
+      const key = normalizeHotkey(pad?.hotkey)
+      if (key) byKey.set(key, pad)
+    }
+    pads = DEFAULT_3X3_HOTKEYS.map((hotkey) => {
+      const existing = byKey.get(hotkey)
+      return {
+        id: existing?.id || createId(),
+        hotkey,
+        clip: existing?.clip ?? null,
+      }
+    })
+  } else if (Array.isArray(data.clips)) {
+    pads = createDefaultPads()
+    for (const clip of data.clips as Array<SoundClip & { hotkey?: string | null }>) {
+      const key = normalizeHotkey(clip.hotkey)
+      if (!key) continue
+      const slot = pads.find((p) => p.hotkey === key)
+      if (slot && !slot.clip) {
+        slot.clip = {
+          id: clip.id || createId(),
+          name: clip.name,
+          filePath: clip.filePath,
+          fileUrl: clip.fileUrl,
+          source: clip.source,
+          sourceUrl: clip.sourceUrl,
+          volume: typeof clip.volume === 'number' ? clip.volume : 1,
+        }
+      }
+    }
+  } else {
+    pads = createDefaultPads()
+  }
+
+  const scene: Scene = {
+    id: createId(),
+    name: 'Scene 1',
+    rows: Array.isArray(data.pads) && typeof data.rows !== 'number' ? 3 : rows,
+    cols: Array.isArray(data.pads) && typeof data.cols !== 'number' ? 3 : cols,
+    pads,
+    switchCombo: null,
+  }
+
+  return {
+    version: BOARD_VERSION,
+    masterVolume,
+    ambienceVolume: 0.7,
+    locale,
+    activeSceneId: scene.id,
+    scenes: [scene],
+    ambience: [],
+    sceneWidgetVisible: false,
+  }
+}
+
+export function normalizeBoard(raw: unknown): SoundboardState {
+  const base = emptyBoard()
+  if (!raw || typeof raw !== 'object') return base
+  const data = raw as Record<string, unknown>
+
+  const masterVolume =
+    typeof data.masterVolume === 'number' ? Math.min(1, Math.max(0, data.masterVolume)) : base.masterVolume
+  const ambienceVolume =
+    typeof data.ambienceVolume === 'number'
+      ? Math.min(1, Math.max(0, data.ambienceVolume))
+      : base.ambienceVolume
+  const locale: Locale = data.locale === 'sv' ? 'sv' : 'en'
+  const sceneWidgetVisible = Boolean(data.sceneWidgetVisible)
+
+  if (Array.isArray(data.scenes) && data.scenes.length > 0) {
+    const scenes: Scene[] = (data.scenes as Scene[]).slice(0, MAX_SCENES).map((s, index) => {
+      const rows = Math.min(MAX_ROWS, Math.max(1, s.rows || 3))
+      const cols = Math.min(MAX_COLS, Math.max(1, s.cols || 3))
+      return {
+        id: s.id || createId(),
+        name: s.name || `Scene ${index + 1}`,
+        rows,
+        cols,
+        pads: migratePads(s.pads, rows, cols),
+        switchCombo: typeof s.switchCombo === 'string' ? s.switchCombo : null,
+      }
+    })
+    const activeSceneId =
+      typeof data.activeSceneId === 'string' && scenes.some((s) => s.id === data.activeSceneId)
+        ? data.activeSceneId
+        : scenes[0].id
+
+    const ambience: AmbienceTrack[] = Array.isArray(data.ambience)
+      ? (data.ambience as AmbienceTrack[]).map((track) => ({
+          id: track.id || createId(),
+          name: track.name || 'Ambience',
+          filePath: track.filePath,
+          fileUrl: track.fileUrl,
+          source: track.source || 'local',
+          sourceUrl: track.sourceUrl,
+          volume: typeof track.volume === 'number' ? track.volume : 1,
+        }))
+      : []
+
+    return {
+      version: BOARD_VERSION,
+      masterVolume,
+      ambienceVolume,
+      locale,
+      activeSceneId,
+      scenes,
+      ambience,
+      sceneWidgetVisible,
+    }
+  }
+
+  return sceneFromLegacyFlat(data, locale, masterVolume)
+}

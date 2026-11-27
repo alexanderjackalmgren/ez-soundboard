@@ -7,6 +7,18 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.3.0] — 2026-11-27
+
+### Added
+- Scene tabs with independent pad grids/hotkeys (only the active scene fires)
+- Per-scene key-combo binding to switch scenes
+- Always-on-top scene indicator widget (toggle in Options)
+- Ambience section for long looping atmosphere tracks with separate master volume
+
+### Changed
+- Board schema v4 (`scenes`, `ambience`, widget preference); older boards migrate into Scene 1
+- Stop control stops SFX only; ambience has its own stop
+
 ## [0.2.1] — 2026-11-27
 
 ### Changed

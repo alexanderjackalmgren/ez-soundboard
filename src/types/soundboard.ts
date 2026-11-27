@@ -13,20 +13,41 @@ export interface SoundClip {
 }
 
 export interface PadSlot {
-  /** Stable pad identity */
   id: string
   /** KeyboardEvent.code or null if unbound */
   hotkey: string | null
   clip: SoundClip | null
 }
 
-export interface SoundboardState {
-  version: number
-  masterVolume: number
-  locale: Locale
+export interface Scene {
+  id: string
+  name: string
   rows: number
   cols: number
   pads: PadSlot[]
+  /** Combo like "Ctrl+Digit1" — switches to this scene */
+  switchCombo: string | null
+}
+
+export interface AmbienceTrack {
+  id: string
+  name: string
+  filePath: string
+  fileUrl: string
+  source: ClipSource
+  sourceUrl?: string
+  volume: number
+}
+
+export interface SoundboardState {
+  version: number
+  masterVolume: number
+  ambienceVolume: number
+  locale: Locale
+  activeSceneId: string
+  scenes: Scene[]
+  ambience: AmbienceTrack[]
+  sceneWidgetVisible: boolean
 }
 
 export interface ImportedClipPayload {
@@ -37,6 +58,13 @@ export interface ImportedClipPayload {
   sourceUrl?: string
 }
 
+export interface SceneWidgetInfo {
+  visible: boolean
+  sceneName: string
+  sceneIndex: number
+  sceneCount: number
+}
+
 export interface EzApi {
   getVersion: () => Promise<string>
   pickLocalFiles: () => Promise<ImportedClipPayload[]>
@@ -45,6 +73,9 @@ export interface EzApi {
   loadBoard: () => Promise<SoundboardState | null>
   saveBoard: (board: SoundboardState) => Promise<boolean>
   openExternal: (url: string) => Promise<void>
+  setSceneWidgetVisible: (visible: boolean) => Promise<boolean>
+  updateSceneWidget: (info: SceneWidgetInfo) => Promise<void>
+  onSceneWidgetInfo: (cb: (info: SceneWidgetInfo) => void) => () => void
 }
 
 declare global {
@@ -57,3 +88,4 @@ export const MIN_ROWS = 1
 export const MIN_COLS = 1
 export const MAX_ROWS = 8
 export const MAX_COLS = 8
+export const MAX_SCENES = 12
