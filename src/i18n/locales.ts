@@ -98,6 +98,28 @@ export type MessageKey =
   | 'quitSaveAs'
   | 'quitDontSave'
   | 'quitSaveAsPrompt'
+  | 'soundGrabber'
+  | 'grabberTitle'
+  | 'grabberHint'
+  | 'grabberUrl'
+  | 'grabberScan'
+  | 'grabberScanningBtn'
+  | 'grabberScanning'
+  | 'grabberFound'
+  | 'grabberNone'
+  | 'grabberEmpty'
+  | 'grabberBadUrl'
+  | 'grabberScanFailed'
+  | 'grabberPreviewFailed'
+  | 'grabberQueueAll'
+  | 'grabberClearQueue'
+  | 'grabberQueueCount'
+  | 'grabberQueueEmpty'
+  | 'grabberDownload'
+  | 'grabberDownloadingBtn'
+  | 'grabberDownloading'
+  | 'grabberDownloaded'
+  | 'grabberDownloadFailed'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -194,6 +216,29 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     quitSaveAs: 'Save as…',
     quitDontSave: "Don't save",
     quitSaveAsPrompt: 'Profile name:',
+    soundGrabber: 'Sound Grabber',
+    grabberTitle: 'Sound Grabber',
+    grabberHint:
+      'Paste a page URL. EZ scans for playable audio links (best on open libraries like Pixabay). Preview clips, queue what you want, and save them into your media folder.',
+    grabberUrl: 'Page URL',
+    grabberScan: 'Scan page',
+    grabberScanningBtn: 'Scanning…',
+    grabberScanning: 'Loading page and looking for audio…',
+    grabberFound: 'Found {count} audio clip(s).',
+    grabberNone: 'No downloadable audio found on this page.',
+    grabberEmpty: 'Scan a page to list samples here.',
+    grabberBadUrl: 'Enter a full http:// or https:// URL.',
+    grabberScanFailed: 'Could not scan that page.',
+    grabberPreviewFailed: 'Preview failed — the host may block streaming.',
+    grabberQueueAll: 'Queue all',
+    grabberClearQueue: 'Clear queue',
+    grabberQueueCount: '{count} queued',
+    grabberQueueEmpty: 'Queue at least one clip first.',
+    grabberDownload: 'Download queued',
+    grabberDownloadingBtn: 'Downloading…',
+    grabberDownloading: 'Downloading {count} clip(s)…',
+    grabberDownloaded: 'Saved {count} clip(s) to the media folder.',
+    grabberDownloadFailed: 'Download failed.',
   },
   sv: {
     appName: 'EZ Soundboard',
@@ -289,5 +334,28 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     quitSaveAs: 'Spara som…',
     quitDontSave: 'Spara inte',
     quitSaveAsPrompt: 'Profilnamn:',
+    soundGrabber: 'Ljudhämtare',
+    grabberTitle: 'Ljudhämtare',
+    grabberHint:
+      'Klistra in en sid-URL. EZ söker efter spelbara ljudlänkar (bäst på öppna bibliotek som Pixabay). Förhandslyssna, köa det du vill ha och spara till mediamappen.',
+    grabberUrl: 'Sid-URL',
+    grabberScan: 'Skanna sida',
+    grabberScanningBtn: 'Skannar…',
+    grabberScanning: 'Laddar sidan och letar efter ljud…',
+    grabberFound: 'Hittade {count} ljudklipp.',
+    grabberNone: 'Inget nedladdningsbart ljud hittades på sidan.',
+    grabberEmpty: 'Skanna en sida för att lista sampel här.',
+    grabberBadUrl: 'Ange en fullständig http://- eller https://-URL.',
+    grabberScanFailed: 'Kunde inte skanna sidan.',
+    grabberPreviewFailed: 'Förhandsvisning misslyckades — värden kan blockera streaming.',
+    grabberQueueAll: 'Köa alla',
+    grabberClearQueue: 'Töm kö',
+    grabberQueueCount: '{count} i kö',
+    grabberQueueEmpty: 'Köa minst ett klipp först.',
+    grabberDownload: 'Ladda ner kö',
+    grabberDownloadingBtn: 'Laddar ner…',
+    grabberDownloading: 'Laddar ner {count} klipp…',
+    grabberDownloaded: 'Sparade {count} klipp till mediamappen.',
+    grabberDownloadFailed: 'Nedladdningen misslyckades.',
   },
 }

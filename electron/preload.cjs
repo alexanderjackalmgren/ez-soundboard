@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('ezApi', {
   importClip: (request) => ipcRenderer.invoke('clips:import', request),
   pickLocalFiles: () => ipcRenderer.invoke('clips:pickLocalFiles'),
   downloadFromUrl: (url) => ipcRenderer.invoke('clips:downloadFromUrl', url),
+  scanPageForAudio: (pageUrl) => ipcRenderer.invoke('grabber:scan', pageUrl),
+  downloadGrabberItems: (items) => ipcRenderer.invoke('grabber:download', items),
   deleteClipFile: (filePath) => ipcRenderer.invoke('clips:deleteFile', filePath),
   loadBoard: () => ipcRenderer.invoke('board:load'),
   saveBoard: (board) => ipcRenderer.invoke('board:save', board),

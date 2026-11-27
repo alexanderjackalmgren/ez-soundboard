@@ -770,27 +770,46 @@ function downloadFile(url, destPath) {
   return new Promise((resolve, reject) => {
     const client = url.startsWith('https') ? https : http
     const file = fs.createWriteStream(destPath)
+    /** @type {Record<string, string>} */
+    const headers = {
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36 EZ-Soundboard/1.0',
+      Accept: '*/*',
+    }
+    try {
+      headers.Referer = `${new URL(url).origin}/`
+    } catch {
+      // ignore
+    }
+    const request = client.get(
+      url,
+      { headers },
+      (response) => {
+        if (
+          response.statusCode &&
+          response.statusCode >= 300 &&
+          response.statusCode < 400 &&
+          response.headers.location
+        ) {
+          file.close()
+          fs.unlinkSync(destPath)
+          downloadFile(response.headers.location, destPath).then(resolve).catch(reject)
+          return
+        }
 
-    const request = client.get(url, (response) => {
-      if (response.statusCode && response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
-        file.close()
-        fs.unlinkSync(destPath)
-        downloadFile(response.headers.location, destPath).then(resolve).catch(reject)
-        return
-      }
+        if (response.statusCode !== 200) {
+          file.close()
+          fs.unlinkSync(destPath)
+          reject(new Error(`Download failed with status ${response.statusCode}`))
+          return
+        }
 
-      if (response.statusCode !== 200) {
-        file.close()
-        fs.unlinkSync(destPath)
-        reject(new Error(`Download failed with status ${response.statusCode}`))
-        return
-      }
-
-      response.pipe(file)
-      file.on('finish', () => {
-        file.close(() => resolve(destPath))
-      })
-    })
+        response.pipe(file)
+        file.on('finish', () => {
+          file.close(() => resolve(destPath))
+        })
+      },
+    )
 
     request.on('error', (err) => {
       file.close()
@@ -798,6 +817,220 @@ function downloadFile(url, destPath) {
       reject(err)
     })
   })
+}
+
+function guessAudioNameFromUrl(url) {
+  try {
+    const parsed = new URL(url)
+    const base = path.basename(parsed.pathname) || 'clip.mp3'
+    const withoutExt = base.replace(/\.(mp3|m4a|ogg|wav|aac|flac)$/i, '')
+    const filenameParam = parsed.searchParams.get('filename')
+    if (filenameParam) return path.parse(filenameParam).name
+    return decodeURIComponent(withoutExt).replace(/[<>:"/\\|?*]/g, '_').trim() || 'clip'
+  } catch {
+    return 'clip'
+  }
+}
+
+function isLikelyAudioUrl(url) {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false
+  if (/\.(mp3|m4a|ogg|wav|aac|flac)(\?|#|$)/i.test(url)) return true
+  if (/\/(?:audio|sound|sounds|board_sounds|transcoding)\//i.test(url)) return true
+  return false
+}
+
+function grabberExtractInPage() {
+  const found = new Map()
+  function add(url, title, duration) {
+    if (!url || typeof url !== 'string') return
+    let absolute = url
+    try {
+      absolute = new URL(url, location.href).href
+    } catch {
+      return
+    }
+    if (!/^https?:/i.test(absolute)) return
+    const clean = absolute.split('#')[0]
+    const looksAudio =
+      /\.(mp3|m4a|ogg|wav|aac|flac)(\?|#|$)/i.test(clean) ||
+      /\/(?:audio|sound|sounds|board_sounds|transcoding)\//i.test(clean)
+    if (!looksAudio) return
+    if (found.has(clean)) return
+    let name = title && String(title).trim()
+    if (!name) {
+      try {
+        const u = new URL(clean)
+        name =
+          u.searchParams.get('filename') ||
+          decodeURIComponent(u.pathname.split('/').pop() || 'clip')
+        name = name.replace(/\.(mp3|m4a|ogg|wav|aac|flac)$/i, '')
+      } catch {
+        name = 'clip'
+      }
+    }
+    found.set(clean, {
+      url: clean,
+      title: name.replace(/[<>:"/\\|?*]/g, '_').trim() || 'clip',
+      duration: typeof duration === 'number' ? duration : null,
+    })
+  }
+
+  document.querySelectorAll('audio, video').forEach((el) => {
+    add(el.currentSrc || el.src, el.getAttribute('title') || el.getAttribute('aria-label'))
+    el.querySelectorAll('source').forEach((source) => add(source.src))
+  })
+
+  const html = document.documentElement.innerHTML
+  const re = /https?:\/\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:\?[^"'\\\s<>]*)?/gi
+  for (const match of html.matchAll(re)) {
+    add(match[0].replace(/&amp;/g, '&'))
+  }
+
+  try {
+    performance.getEntriesByType('resource').forEach((entry) => add(entry.name))
+  } catch {
+    // ignore
+  }
+
+  return Array.from(found.values())
+}
+
+async function grabberEnrichInPage() {
+  const extras = []
+  try {
+    if (location.hostname.includes('pixabay.com') && window.__BOOTSTRAP_URL__) {
+      const res = await fetch(window.__BOOTSTRAP_URL__, {
+        headers: { Accept: 'application/json', 'X-Fetch-Bootstrap': '1' },
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const results = (data && data.page && data.page.results) || []
+        for (const item of results) {
+          const src = item && item.sources && item.sources.src
+          if (!src) continue
+          extras.push({
+            url: src,
+            title: (item.name || (item.sources && item.sources.filename) || 'clip')
+              .toString()
+              .replace(/\.(mp3|m4a|ogg|wav|aac|flac)$/i, ''),
+            duration: typeof item.duration === 'number' ? item.duration : null,
+          })
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return extras
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * Load a page in a throwaway window and collect discoverable audio URLs.
+ * @param {string} pageUrl
+ */
+async function scanPageForAudio(pageUrl) {
+  if (typeof pageUrl !== 'string' || !/^https?:\/\//i.test(pageUrl)) {
+    throw new Error('Page URL must start with http:// or https://')
+  }
+
+  /** @type {Map<string, { url: string, title: string, duration: number | null }>} */
+  const found = new Map()
+  const partition = `grabber-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  const win = new BrowserWindow({
+    show: false,
+    width: 1280,
+    height: 900,
+    webPreferences: {
+      partition,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  })
+
+  const session = win.webContents.session
+  const onCompleted = (details) => {
+    if (!isLikelyAudioUrl(details.url)) return
+    if (details.statusCode && details.statusCode >= 400) return
+    const url = details.url.split('#')[0]
+    if (found.has(url)) return
+    found.set(url, {
+      url,
+      title: guessAudioNameFromUrl(url),
+      duration: null,
+    })
+  }
+  session.webRequest.onCompleted({ urls: ['*://*/*'] }, onCompleted)
+
+  try {
+    await win.loadURL(pageUrl, {
+      userAgent:
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36 EZ-Soundboard/1.0',
+    })
+    await sleep(2200)
+
+    const fromDom = await win.webContents.executeJavaScript(
+      `(${grabberExtractInPage.toString()})()`,
+    )
+    if (Array.isArray(fromDom)) {
+      for (const item of fromDom) {
+        if (!item || !item.url) continue
+        found.set(item.url, {
+          url: item.url,
+          title: String(item.title || guessAudioNameFromUrl(item.url)),
+          duration: typeof item.duration === 'number' ? item.duration : null,
+        })
+      }
+    }
+
+    const extras = await win.webContents.executeJavaScript(
+      `(${grabberEnrichInPage.toString()})()`,
+    )
+    if (Array.isArray(extras)) {
+      for (const item of extras) {
+        if (!item || !item.url) continue
+        found.set(item.url, {
+          url: item.url,
+          title: String(item.title || guessAudioNameFromUrl(item.url)),
+          duration: typeof item.duration === 'number' ? item.duration : null,
+        })
+      }
+    }
+  } finally {
+    try {
+      session.webRequest.onCompleted({ urls: ['*://*/*'] }, null)
+    } catch {
+      // ignore
+    }
+    if (!win.isDestroyed()) win.destroy()
+  }
+
+  return [...found.values()].sort((a, b) => a.title.localeCompare(b.title))
+}
+
+async function downloadGrabberItem(item) {
+  if (!item || typeof item.url !== 'string' || !/^https?:\/\//i.test(item.url)) {
+    throw new Error('Invalid audio URL')
+  }
+  ensureDir(mediaDir())
+  const preferred = String(item.title || guessAudioNameFromUrl(item.url))
+    .replace(/[<>:"/\\|?*]/g, '_')
+    .trim() || 'clip'
+  const extMatch = item.url.match(/\.(mp3|m4a|ogg|wav|aac|flac)(?=[?#]|$)/i)
+  const ext = extMatch ? `.${extMatch[1].toLowerCase()}` : '.mp3'
+  const dest = path.join(mediaDir(), `${Date.now()}-${preferred}${ext}`)
+  await downloadFile(item.url, dest)
+  return {
+    name: preferred,
+    filePath: dest,
+    fileUrl: mediaUrl(dest),
+    source: 'url',
+    sourceUrl: item.url,
+  }
 }
 
 function importSourceFile(sourcePath, preferredName, move) {
@@ -914,21 +1147,18 @@ ipcMain.handle('clips:downloadFromUrl', async (_event, url) => {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
     throw new Error('URL must start with http:// or https://')
   }
+  return downloadGrabberItem({ url, title: guessAudioNameFromUrl(url) })
+})
 
-  ensureDir(mediaDir())
-  const urlPath = new URL(url).pathname
-  const rawName = path.basename(urlPath) || 'clip.mp3'
-  const safeName = rawName.replace(/[<>:"/\\|?*]/g, '_')
-  const dest = path.join(mediaDir(), `${Date.now()}-${safeName}`)
-  await downloadFile(url, dest)
+ipcMain.handle('grabber:scan', async (_event, pageUrl) => scanPageForAudio(pageUrl))
 
-  return {
-    name: path.parse(safeName).name,
-    filePath: dest,
-    fileUrl: mediaUrl(dest),
-    source: 'url',
-    sourceUrl: url,
+ipcMain.handle('grabber:download', async (_event, items) => {
+  if (!Array.isArray(items) || !items.length) return []
+  const saved = []
+  for (const item of items) {
+    saved.push(await downloadGrabberItem(item))
   }
+  return saved
 })
 
 ipcMain.handle('clips:deleteFile', async (_event, filePath) => {

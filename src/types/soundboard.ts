@@ -72,6 +72,12 @@ export interface ImportedClipPayload {
   sourceUrl?: string
 }
 
+export interface GrabberAudioItem {
+  url: string
+  title: string
+  duration: number | null
+}
+
 export interface PickedSource {
   path: string
   defaultName: string
@@ -150,6 +156,8 @@ export interface EzApi {
   importClip: (request: ImportClipRequest) => Promise<ImportedClipPayload>
   pickLocalFiles: () => Promise<ImportedClipPayload[]>
   downloadFromUrl: (url: string) => Promise<ImportedClipPayload>
+  scanPageForAudio: (pageUrl: string) => Promise<GrabberAudioItem[]>
+  downloadGrabberItems: (items: GrabberAudioItem[]) => Promise<ImportedClipPayload[]>
   deleteClipFile: (filePath: string) => Promise<boolean>
   loadBoard: () => Promise<SoundboardState | null>
   saveBoard: (board: SoundboardState) => Promise<boolean>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AmbiencePanel } from './components/AmbiencePanel'
 import { ImportClipDialog } from './components/ImportClipDialog'
 import { OptionsPanel } from './components/OptionsPanel'
@@ -6,6 +6,7 @@ import { PadGrid } from './components/PadGrid'
 import { ProfileNameDialog } from './components/ProfileNameDialog'
 import { SceneTabs } from './components/SceneTabs'
 import { SceneWidget } from './components/SceneWidget'
+import { SoundGrabber } from './components/SoundGrabber'
 import { Toolbar } from './components/Toolbar'
 import { useComboCapture, useGlobalHotkeyBridge, usePadHotkeys } from './hooks/usePadHotkeys'
 import { useSoundboard } from './hooks/useSoundboard'
@@ -18,10 +19,12 @@ function isWidgetRoute(): boolean {
 
 function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   const { t } = useI18n()
+  const [grabberOpen, setGrabberOpen] = useState(false)
 
   const hotkeysEnabled =
     sb.ready &&
     !sb.optionsOpen &&
+    !grabberOpen &&
     !sb.bindingPadId &&
     !sb.bindingSceneCycle &&
     !sb.importPrompt &&
@@ -97,6 +100,7 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onMasterVolume={sb.setMasterVolume}
         onStopAll={sb.stopAllSfx}
         onOpenOptions={() => sb.setOptionsOpen(true)}
+        onOpenGrabber={() => setGrabberOpen(true)}
         onSaveProfile={(name) => void sb.saveProfile(name, false)}
         onNewProfile={(name) => void sb.saveProfile(name, true)}
         onLoadProfile={(id) => void sb.loadProfile(id)}
@@ -181,6 +185,8 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onDeleteProfile={(id) => void sb.deleteProfile(id)}
         onClose={() => sb.setOptionsOpen(false)}
       />
+
+      <SoundGrabber open={grabberOpen} onClose={() => setGrabberOpen(false)} />
 
       <ImportClipDialog
         open={Boolean(sb.importPrompt)}

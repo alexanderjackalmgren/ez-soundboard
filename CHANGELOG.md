@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.18.0] — 2026-11-27
+
+### Changed
+- Sound Grabber: scan pages, preview samples, queue downloads to media folder
+
 ## [0.17.3] — 2026-11-27
 
 ### Changed

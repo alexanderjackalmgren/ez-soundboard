@@ -535,6 +535,122 @@ body {
   overflow: auto;
 }
 
+.grabber {
+  width: min(920px, 100%);
+  height: min(88vh, 820px);
+  max-height: min(88vh, 820px);
+  overflow: hidden;
+  grid-template-rows: auto auto auto auto auto auto 1fr;
+}
+
+.grabber__scan {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.55rem;
+  align-items: end;
+}
+
+.grabber__url-field {
+  min-width: 0;
+}
+
+.grabber__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.grabber__count {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.grabber__toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.grabber__download {
+  border-color: #3d5a3d;
+  background: #243124;
+  color: #c8e0c4;
+}
+
+.grabber__status {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.grabber__error {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #e0b0b0;
+}
+
+.grabber__list {
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #151515;
+}
+
+.grabber__empty {
+  margin: 1.5rem 0.5rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.grabber__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.55rem;
+  align-items: center;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #1a1a1a;
+}
+
+.grabber__row--queued {
+  border-color: #3d5a3d;
+  background: #1c241c;
+}
+
+.grabber__check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+
+.grabber__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grabber__duration {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.grabber__preview {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.5rem;
+}
+
 .modal__section {
   display: grid;
   gap: 0.65rem;
