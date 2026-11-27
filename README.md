@@ -14,14 +14,15 @@ Theme-agnostic desktop soundboard for tabletop / party sessions. Boot from an ex
 
 Why this stack: ships a double-clickable Windows app, uses the browser audio APIs for reliable clip playback and volume, and stays visually neutral so any campaign theme can sit on top later.
 
-## Features (v0.0.1)
+## Features (v0.1.0)
 
-- Add clips from disk or a direct audio URL
-- Independent volume per clip + master volume
-- Mouse click to trigger
-- Numpad hotkeys (`0–9`, `*`, `-`, `+`, `.`, `/`, `Enter`)
+- Fixed **3×3 numpad grid** (keys `7–9` / `4–6` / `1–3`)
+- **Edit (✎)** mode: click a pad to assign a local audio file
+- Per-pad volume slider under assigned pads
+- Master volume + green / orange / red clip-level meter
+- **Options**: language (English / Svenska)
 - Board persists between launches
-- No baked-in campaign theme
+- Theme-agnostic UI
 
 ## Develop
 

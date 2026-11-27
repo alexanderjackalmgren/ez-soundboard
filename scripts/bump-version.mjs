@@ -68,10 +68,12 @@ function prependChangelog(current, version, summary) {
 - ${summary || 'Version bump'}
 
 `
-  if (body.includes('# Changelog')) {
-    return body.replace(/# Changelog\n/, `# Changelog\n\n${entry}`)
+  const marker = '\n## ['
+  const idx = body.indexOf(marker)
+  if (idx !== -1) {
+    return `${body.slice(0, idx)}\n${entry}${body.slice(idx + 1)}`
   }
-  return `${entry}${body}`
+  return `${body.trimEnd()}\n\n${entry}`
 }
 
 const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'))

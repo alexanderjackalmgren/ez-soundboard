@@ -1,74 +1,55 @@
-import { useState, type FormEvent } from 'react'
+import { useI18n } from '../i18n/I18nContext'
+import { VolumeMeter } from './VolumeMeter'
 
 interface ToolbarProps {
   masterVolume: number
+  meterLevel: number
   appVersion: string
   onMasterVolume: (value: number) => void
-  onAddFiles: () => void
-  onAddUrl: (url: string) => Promise<void>
   onStopAll: () => void
+  onOpenOptions: () => void
 }
 
 export function Toolbar({
   masterVolume,
+  meterLevel,
   appVersion,
   onMasterVolume,
-  onAddFiles,
-  onAddUrl,
   onStopAll,
+  onOpenOptions,
 }: ToolbarProps) {
-  const [url, setUrl] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  async function handleUrlSubmit(event: FormEvent) {
-    event.preventDefault()
-    if (!url.trim() || busy) return
-    setBusy(true)
-    try {
-      await onAddUrl(url)
-      setUrl('')
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { t } = useI18n()
 
   return (
     <header className="toolbar">
       <div className="toolbar__brand">
-        <h1>EZ Soundboard</h1>
+        <h1>{t('appName')}</h1>
         <span className="toolbar__version">v{appVersion}</span>
       </div>
 
       <div className="toolbar__actions">
-        <button type="button" onClick={onAddFiles}>
-          Add files
+        <button type="button" onClick={onOpenOptions}>
+          {t('options')}
         </button>
-        <form className="toolbar__url" onSubmit={handleUrlSubmit}>
-          <input
-            type="url"
-            placeholder="https://… audio URL"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            aria-label="Audio URL"
-          />
-          <button type="submit" disabled={busy || !url.trim()}>
-            {busy ? '…' : 'Add URL'}
-          </button>
-        </form>
         <button type="button" className="toolbar__stop" onClick={onStopAll}>
-          Stop all
+          {t('stopAll')}
         </button>
-        <label className="toolbar__master">
-          <span>Master {Math.round(masterVolume * 100)}%</span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={masterVolume}
-            onChange={(e) => onMasterVolume(Number(e.target.value))}
-          />
-        </label>
+        <div className="toolbar__volume-block">
+          <label className="toolbar__master">
+            <span>
+              {t('master')} {Math.round(masterVolume * 100)}%
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={masterVolume}
+              onChange={(e) => onMasterVolume(Number(e.target.value))}
+            />
+          </label>
+          <VolumeMeter level={meterLevel} masterVolume={masterVolume} />
+        </div>
       </div>
     </header>
   )

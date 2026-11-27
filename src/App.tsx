@@ -1,68 +1,80 @@
+import { OptionsPanel } from './components/OptionsPanel'
+import { PadGrid } from './components/PadGrid'
 import { Toolbar } from './components/Toolbar'
-import { ClipPad } from './components/ClipPad'
 import { useNumpadHotkeys } from './hooks/useNumpadHotkeys'
 import { useSoundboard } from './hooks/useSoundboard'
+import { I18nProvider, useI18n } from './i18n/I18nContext'
+import type { MessageKey } from './i18n/locales'
 
-export default function App() {
-  const sb = useSoundboard()
-  useNumpadHotkeys(sb.triggerByHotkey, sb.ready)
+function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
+  const { t } = useI18n()
+  useNumpadHotkeys(sb.triggerByHotkey, sb.ready && !sb.optionsOpen)
 
   if (!sb.ready) {
     return (
       <div className="boot">
-        <p>Loading EZ Soundboard…</p>
+        <p>{t('loading')}</p>
       </div>
     )
   }
+
+  const errorText =
+    sb.error && (['needsDesktop'] as MessageKey[]).includes(sb.error as MessageKey)
+      ? t(sb.error as MessageKey)
+      : sb.error
 
   return (
     <div className="app">
       <Toolbar
         masterVolume={sb.board.masterVolume}
+        meterLevel={sb.meterLevel}
         appVersion={sb.appVersion}
         onMasterVolume={sb.setMasterVolume}
-        onAddFiles={() => void sb.addLocalFiles()}
-        onAddUrl={sb.addFromUrl}
         onStopAll={sb.stopAll}
+        onOpenOptions={() => sb.setOptionsOpen(true)}
       />
 
-      {sb.error ? (
+      {errorText ? (
         <div className="banner banner--error" role="alert">
-          <span>{sb.error}</span>
+          <span>{errorText}</span>
           <button type="button" onClick={() => sb.setError(null)}>
-            Dismiss
+            {t('errorDismiss')}
           </button>
         </div>
       ) : null}
 
-      {sb.board.clips.length === 0 ? (
-        <section className="empty">
-          <h2>No clips yet</h2>
-          <p>
-            Add local audio files or paste a direct audio URL. Trigger pads with the mouse or the
-            numpad.
-          </p>
-        </section>
-      ) : (
-        <section className="grid" aria-label="Sound pads">
-          {sb.board.clips.map((clip) => (
-            <ClipPad
-              key={clip.id}
-              clip={clip}
-              flashing={sb.flashId === clip.id}
-              onPlay={() => sb.triggerClip(clip)}
-              onRemove={() => void sb.removeClip(clip.id)}
-              onVolume={(v) => sb.setClipVolume(clip.id, v)}
-              onName={(n) => sb.setClipName(clip.id, n)}
-              onHotkey={(k) => sb.setClipHotkey(clip.id, k)}
-            />
-          ))}
-        </section>
-      )}
+      <PadGrid
+        pads={sb.board.pads}
+        flashKey={sb.flashKey}
+        editMode={sb.editMode}
+        onPlay={sb.triggerPad}
+        onAssign={sb.assignToPad}
+        onClear={sb.clearPad}
+        onVolume={sb.setPadVolume}
+        onToggleEdit={() => sb.setEditMode((v) => !v)}
+      />
 
       <footer className="footer">
-        <span>Theme-agnostic · mouse click or numpad · per-clip volume</span>
+        <span>{t('footer')}</span>
       </footer>
+
+      <OptionsPanel
+        open={sb.optionsOpen}
+        locale={sb.board.locale}
+        appVersion={sb.appVersion}
+        onLocale={sb.setLocale}
+        onClose={() => sb.setOptionsOpen(false)}
+      />
     </div>
+  )
+}
+
+export default function App() {
+  const sb = useSoundboard()
+
+  return (
+    <I18nProvider locale={sb.board.locale}>
+      <AppContent sb={sb} />
+    </I18nProvider>
   )
 }

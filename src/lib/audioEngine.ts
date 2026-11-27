@@ -12,14 +12,16 @@ function getOrCreateAudio(fileUrl: string): HTMLAudioElement {
   return audio
 }
 
-export function playClip(fileUrl: string, volume: number, masterVolume: number): void {
+/** Effective output level 0–1 after clip × master. */
+export function playClip(fileUrl: string, volume: number, masterVolume: number): number {
+  const effective = Math.min(1, Math.max(0, volume * masterVolume))
   const base = getOrCreateAudio(fileUrl)
-  // Clone so overlapping triggers work (re-trigger same pad)
   const audio = base.cloneNode(true) as HTMLAudioElement
-  audio.volume = Math.min(1, Math.max(0, volume * masterVolume))
+  audio.volume = effective
   void audio.play().catch(() => {
     // Autoplay / decode errors are non-fatal for a soundboard pad miss
   })
+  return effective
 }
 
 export function stopAll(): void {
@@ -27,7 +29,6 @@ export function stopAll(): void {
     audio.pause()
     audio.currentTime = 0
   }
-  // Also stop any clones still playing by muting document audios
   document.querySelectorAll('audio').forEach((el) => {
     el.pause()
     el.currentTime = 0
