@@ -11,6 +11,11 @@ contextBridge.exposeInMainWorld('ezApi', {
   ytdlpStatus: () => ipcRenderer.invoke('ytdlp:status'),
   ytdlpEnsure: () => ipcRenderer.invoke('ytdlp:ensure'),
   ytdlpDownload: (request) => ipcRenderer.invoke('ytdlp:download', request),
+  onYtdlpProgress: (cb) => {
+    const listener = (_event, payload) => cb(payload)
+    ipcRenderer.on('ytdlp:progress', listener)
+    return () => ipcRenderer.removeListener('ytdlp:progress', listener)
+  },
   deleteClipFile: (filePath) => ipcRenderer.invoke('clips:deleteFile', filePath),
   loadBoard: () => ipcRenderer.invoke('board:load'),
   saveBoard: (board) => ipcRenderer.invoke('board:save', board),

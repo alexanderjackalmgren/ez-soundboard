@@ -150,6 +150,10 @@ export type MessageKey =
   | 'grabberYtDownloadingBtn'
   | 'grabberYtEnsuring'
   | 'grabberYtDownloading'
+  | 'grabberYtFetchingTitle'
+  | 'grabberYtExtracting'
+  | 'grabberYtProgressWorking'
+  | 'grabberYtEta'
   | 'grabberYtSaved'
   | 'grabberYtFailed'
   | 'grabberYtBadUrl'
@@ -342,6 +346,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberYtDownloadingBtn: 'Downloading…',
     grabberYtEnsuring: 'Checking / installing yt-dlp…',
     grabberYtDownloading: 'Downloading audio with yt-dlp…',
+    grabberYtFetchingTitle: 'Fetching video title…',
+    grabberYtExtracting: 'Extracting / converting audio…',
+    grabberYtProgressWorking: 'yt-dlp is working…',
+    grabberYtEta: 'ETA {eta}',
     grabberYtSaved: 'Saved “{name}” to the media folder.',
     grabberYtFailed: 'yt-dlp download failed.',
     grabberYtBadUrl: 'Enter a full http:// or https:// URL.',
@@ -514,6 +522,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberYtDownloadingBtn: 'Laddar ner…',
     grabberYtEnsuring: 'Kontrollerar / installerar yt-dlp…',
     grabberYtDownloading: 'Laddar ner ljud med yt-dlp…',
+    grabberYtFetchingTitle: 'Hämtar videotitel…',
+    grabberYtExtracting: 'Extraherar / konverterar ljud…',
+    grabberYtProgressWorking: 'yt-dlp arbetar…',
+    grabberYtEta: 'ETA {eta}',
     grabberYtSaved: 'Sparade “{name}” till mediamappen.',
     grabberYtFailed: 'yt-dlp-nedladdningen misslyckades.',
     grabberYtBadUrl: 'Ange en fullständig http://- eller https://-URL.',

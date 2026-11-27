@@ -190,6 +190,15 @@ export interface HotkeySyncPayload {
   sceneCycleCombo: string | null
 }
 
+export interface YtdlpProgressPayload {
+  phase: 'ensure' | 'title' | 'download' | 'extract' | 'done' | string
+  percent: number | null
+  speed?: string | null
+  eta?: string | null
+  size?: string | null
+  message?: string | null
+}
+
 export interface EzApi {
   getVersion: () => Promise<string>
   pickSources: () => Promise<PickedSource[]>
@@ -201,6 +210,7 @@ export interface EzApi {
   ytdlpStatus: () => Promise<{ installed: boolean; path: string | null; toolsDir: string; ffmpeg: boolean }>
   ytdlpEnsure: () => Promise<{ installed: boolean; path: string | null; toolsDir: string; ffmpeg: boolean }>
   ytdlpDownload: (request: { url: string; name?: string | null }) => Promise<ImportedClipPayload>
+  onYtdlpProgress: (cb: (payload: YtdlpProgressPayload) => void) => () => void
   deleteClipFile: (filePath: string) => Promise<boolean>
   loadBoard: () => Promise<SoundboardState | null>
   saveBoard: (board: SoundboardState) => Promise<boolean>

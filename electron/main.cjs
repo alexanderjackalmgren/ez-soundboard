@@ -1387,12 +1387,24 @@ ipcMain.handle('grabber:download', async (_event, items) => {
 
 ipcMain.handle('ytdlp:status', async () => ytdlp.getStatus())
 
-ipcMain.handle('ytdlp:ensure', async () => {
+ipcMain.handle('ytdlp:ensure', async (event) => {
+  try {
+    event.sender.send('ytdlp:progress', {
+      phase: 'ensure',
+      percent: null,
+      speed: null,
+      eta: null,
+      size: null,
+      message: null,
+    })
+  } catch {
+    // ignore
+  }
   await ytdlp.ensureYtDlp()
   return ytdlp.getStatus()
 })
 
-ipcMain.handle('ytdlp:download', async (_event, request) => {
+ipcMain.handle('ytdlp:download', async (event, request) => {
   if (!request || typeof request.url !== 'string') {
     throw new Error('URL is required')
   }
@@ -1400,6 +1412,13 @@ ipcMain.handle('ytdlp:download', async (_event, request) => {
   return ytdlp.downloadAudio(request.url, request.name, {
     mediaDir: mediaDir(),
     mediaUrl,
+    onProgress: (payload) => {
+      try {
+        event.sender.send('ytdlp:progress', payload)
+      } catch {
+        // ignore
+      }
+    },
   })
 })
 

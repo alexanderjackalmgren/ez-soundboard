@@ -109,22 +109,87 @@ function downloadToFile(url, destPath, redirectsLeft = 8) {
   })
 }
 
+function emitStreamLines(buffer, chunk, onLine) {
+  let next = buffer + chunk
+  const parts = next.split(/\r|\n/)
+  next = parts.pop() || ''
+  for (const line of parts) {
+    const trimmed = line.trim()
+    if (trimmed) onLine(trimmed)
+  }
+  return next
+}
+
+function parseYtDlpProgress(line) {
+  if (!line) return null
+
+  const downloadPct = line.match(
+    /\[download\]\s+(\d+(?:\.\d+)?)%/i,
+  )
+  if (downloadPct) {
+    const speed = line.match(/\bat\s+([^\s]+\/s)\b/i)?.[1] || null
+    const eta = line.match(/\bETA\s+(\d{1,2}:\d{2}(?::\d{2})?)\b/i)?.[1] || null
+    const size = line.match(/\bof\s+~?\s*([^\s]+)\b/i)?.[1] || null
+    return {
+      phase: 'download',
+      percent: Math.min(100, Math.max(0, Number(downloadPct[1]))),
+      speed,
+      eta,
+      size,
+      message: line,
+    }
+  }
+
+  if (/\[(?:ExtractAudio|Merger|ffmpeg|Fixup)\]/i.test(line)) {
+    return {
+      phase: 'extract',
+      percent: null,
+      speed: null,
+      eta: null,
+      size: null,
+      message: line,
+    }
+  }
+
+  if (/\[download\]\s+Destination:/i.test(line) || /\[info\]/i.test(line)) {
+    return {
+      phase: 'download',
+      percent: null,
+      speed: null,
+      eta: null,
+      size: null,
+      message: line,
+    }
+  }
+
+  return null
+}
+
 function runProcess(command, args, opts = {}) {
+  const { onStderrLine, onStdoutLine, ...spawnOpts } = opts
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       windowsHide: true,
-      ...opts,
+      ...spawnOpts,
     })
     let stdout = ''
     let stderr = ''
+    let stdoutBuf = ''
+    let stderrBuf = ''
     child.stdout?.on('data', (chunk) => {
-      stdout += chunk.toString()
+      const text = chunk.toString()
+      stdout += text
+      if (onStdoutLine) stdoutBuf = emitStreamLines(stdoutBuf, text, onStdoutLine)
     })
     child.stderr?.on('data', (chunk) => {
-      stderr += chunk.toString()
+      const text = chunk.toString()
+      stderr += text
+      if (onStderrLine) stderrBuf = emitStreamLines(stderrBuf, text, onStderrLine)
     })
     child.on('error', reject)
     child.on('close', (code) => {
+      if (stdoutBuf.trim() && onStdoutLine) onStdoutLine(stdoutBuf.trim())
+      if (stderrBuf.trim() && onStderrLine) onStderrLine(stderrBuf.trim())
       if (code === 0) resolve({ stdout, stderr })
       else {
         const detail = (stderr || stdout || '').trim()
@@ -238,13 +303,40 @@ function findDownloadedAudio(dir) {
 /**
  * @param {string} pageUrl
  * @param {string | null | undefined} preferredName
- * @param {{ mediaDir: string, mediaUrl: (filePath: string) => string }} deps
+ * @param {{
+ *   mediaDir: string,
+ *   mediaUrl: (filePath: string) => string,
+ *   onProgress?: (payload: {
+ *     phase: string,
+ *     percent: number | null,
+ *     speed: string | null,
+ *     eta: string | null,
+ *     size: string | null,
+ *     message: string | null,
+ *   }) => void,
+ * }} deps
  */
 async function downloadAudio(pageUrl, preferredName, deps) {
   if (typeof pageUrl !== 'string' || !/^https?:\/\//i.test(pageUrl.trim())) {
     throw new Error('Enter a valid http(s) URL')
   }
   const url = pageUrl.trim()
+  const report = (payload) => {
+    try {
+      deps.onProgress?.(payload)
+    } catch {
+      // ignore UI callback failures
+    }
+  }
+
+  report({
+    phase: 'ensure',
+    percent: null,
+    speed: null,
+    eta: null,
+    size: null,
+    message: null,
+  })
   const ytdlp = await ensureYtDlp()
   let ffmpegDir = null
   try {
@@ -254,13 +346,32 @@ async function downloadAudio(pageUrl, preferredName, deps) {
     ffmpegDir = await resolveFfmpegDir()
   }
 
-  const title = sanitizeName(preferredName) || sanitizeName(await fetchTitle(ytdlp, url)) || 'clip'
+  let title = sanitizeName(preferredName)
+  if (!title) {
+    report({
+      phase: 'title',
+      percent: null,
+      speed: null,
+      eta: null,
+      size: null,
+      message: null,
+    })
+    title = sanitizeName(await fetchTitle(ytdlp, url)) || 'clip'
+  }
+
   const tmpDir = path.join(app.getPath('temp'), `ez-ytdlp-${randomUUID()}`)
   ensureDir(tmpDir)
   const outTemplate = path.join(tmpDir, 'audio.%(ext)s')
 
   /** @type {string[]} */
-  const args = ['--no-playlist', '--no-mtime', '-o', outTemplate]
+  const args = [
+    '--no-playlist',
+    '--no-mtime',
+    '--newline',
+    '--progress',
+    '-o',
+    outTemplate,
+  ]
   if (ffmpegDir) {
     args.push('--ffmpeg-location', ffmpegDir, '-x', '--audio-format', 'mp3', '--audio-quality', '0')
   } else {
@@ -268,8 +379,23 @@ async function downloadAudio(pageUrl, preferredName, deps) {
   }
   args.push(url)
 
+  report({
+    phase: 'download',
+    percent: 0,
+    speed: null,
+    eta: null,
+    size: null,
+    message: null,
+  })
+
   try {
-    await runProcess(ytdlp, args, { cwd: tmpDir })
+    await runProcess(ytdlp, args, {
+      cwd: tmpDir,
+      onStderrLine: (line) => {
+        const parsed = parseYtDlpProgress(line)
+        if (parsed) report(parsed)
+      },
+    })
   } catch (err) {
     try {
       fs.rmSync(tmpDir, { recursive: true, force: true })
@@ -299,6 +425,15 @@ async function downloadAudio(pageUrl, preferredName, deps) {
   } catch {
     // ignore
   }
+
+  report({
+    phase: 'done',
+    percent: 100,
+    speed: null,
+    eta: null,
+    size: null,
+    message: null,
+  })
 
   return {
     name: title,

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useI18n } from '../i18n/I18nContext'
 import type { MessageKey } from '../i18n/locales'
-import type { GrabberAudioItem } from '../types/soundboard'
+import type { GrabberAudioItem, YtdlpProgressPayload } from '../types/soundboard'
 
 interface SoundGrabberProps {
   open: boolean
@@ -275,6 +275,7 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
   const [ytName, setYtName] = useState('')
   const [ytBusy, setYtBusy] = useState(false)
   const [ytStatus, setYtStatus] = useState<string | null>(null)
+  const [ytProgress, setYtProgress] = useState<YtdlpProgressPayload | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const previewVolumeRef = useRef(previewVolume)
   previewVolumeRef.current = previewVolume
@@ -287,7 +288,26 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
     setDownloading(false)
     setError(null)
     setStatus(null)
+    setYtBusy(false)
+    setYtProgress(null)
   }, [open])
+
+  useEffect(() => {
+    if (!open || !window.ezApi?.onYtdlpProgress) return
+    return window.ezApi.onYtdlpProgress((payload) => {
+      setYtProgress(payload)
+      if (payload.phase === 'ensure') setYtStatus(t('grabberYtEnsuring'))
+      else if (payload.phase === 'title') setYtStatus(t('grabberYtFetchingTitle'))
+      else if (payload.phase === 'extract') setYtStatus(t('grabberYtExtracting'))
+      else if (payload.phase === 'download') {
+        const pct =
+          typeof payload.percent === 'number' ? ` ${Math.round(payload.percent)}%` : ''
+        setYtStatus(`${t('grabberYtDownloading')}${pct}`)
+      } else if (payload.phase === 'done') {
+        setYtStatus(t('grabberYtProgressWorking'))
+      }
+    })
+  }, [open, t])
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = previewVolume
@@ -376,6 +396,7 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
     stopPreview()
     setYtBusy(true)
     setError(null)
+    setYtProgress({ phase: 'ensure', percent: null })
     setYtStatus(t('grabberYtEnsuring'))
 
     try {
@@ -386,11 +407,13 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
         url,
         name: ytName.trim() || null,
       })
+      setYtProgress({ phase: 'done', percent: 100 })
       setYtStatus(t('grabberYtSaved').replace('{name}', saved.name))
       setYtName(saved.name)
       onDownloaded?.(1)
     } catch (err) {
       setYtStatus(null)
+      setYtProgress(null)
       setError(err instanceof Error ? err.message : t('grabberYtFailed'))
     } finally {
       setYtBusy(false)
@@ -529,7 +552,57 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
                 {t('grabberYtdownFallback')}
               </button>
             </div>
-            {ytStatus ? <p className="grabber__status">{ytStatus}</p> : null}
+            {ytBusy || ytProgress || ytStatus ? (
+              <div
+                className="grabber__yt-progress"
+                role="status"
+                aria-live="polite"
+                aria-busy={ytBusy}
+              >
+                <div className="grabber__yt-progress-meta">
+                  <span>{ytStatus || t('grabberYtProgressWorking')}</span>
+                  {typeof ytProgress?.percent === 'number' ? (
+                    <span className="grabber__yt-progress-pct">
+                      {Math.round(ytProgress.percent)}%
+                    </span>
+                  ) : ytBusy ? (
+                    <span className="grabber__yt-progress-pct">…</span>
+                  ) : null}
+                </div>
+                <div
+                  className={[
+                    'grabber__yt-progress-track',
+                    ytBusy && typeof ytProgress?.percent !== 'number'
+                      ? 'grabber__yt-progress-track--indeterminate'
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  <div
+                    className="grabber__yt-progress-fill"
+                    style={
+                      typeof ytProgress?.percent === 'number'
+                        ? { width: `${Math.max(2, Math.min(100, ytProgress.percent))}%` }
+                        : undefined
+                    }
+                  />
+                </div>
+                {ytBusy && (ytProgress?.speed || ytProgress?.eta || ytProgress?.size) ? (
+                  <div className="grabber__yt-progress-detail">
+                    {[
+                      ytProgress.size ? `of ${ytProgress.size}` : null,
+                      ytProgress.speed || null,
+                      ytProgress.eta
+                        ? t('grabberYtEta').replace('{eta}', ytProgress.eta)
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </section>
 

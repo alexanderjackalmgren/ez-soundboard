@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.22.5] — 2026-11-27
+
+### Changed
+- Show live yt-dlp download progress in Sound Grabber
+
 ## [0.22.4] — 2026-11-27
 
 ### Changed
