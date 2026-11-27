@@ -54,6 +54,8 @@ export interface SoundboardState {
   sceneWidgetVisible: boolean
   /** Larger always-on-top widget with tiny pad trigger buttons */
   sceneWidgetExtended: boolean
+  /** Compact widget top-left; null uses OS default placement */
+  sceneWidgetPosition: { x: number; y: number } | null
   activeProfileId?: string | null
   activeProfileName?: string | null
 }
@@ -97,6 +99,11 @@ export interface SceneWidgetPad {
   color: string | null
 }
 
+export interface SceneWidgetPosition {
+  x: number
+  y: number
+}
+
 export interface SceneWidgetInfo {
   visible: boolean
   extended: boolean
@@ -109,6 +116,7 @@ export interface SceneWidgetInfo {
   cols: number
   rows: number
   pads: SceneWidgetPad[]
+  position: SceneWidgetPosition | null
 }
 
 export interface GlobalHotkeyPayload {
@@ -147,6 +155,7 @@ export interface EzApi {
   triggerWidgetPad: (padId: string) => Promise<void>
   setWidgetExpanded: (expanded: boolean) => Promise<void>
   onWidgetPad: (cb: (padId: string) => void) => () => void
+  onWidgetPosition: (cb: (position: SceneWidgetPosition) => void) => () => void
   onGlobalHotkey: (cb: (payload: GlobalHotkeyPayload) => void) => () => void
 }
 

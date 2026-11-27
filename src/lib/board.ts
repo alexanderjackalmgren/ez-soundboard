@@ -13,7 +13,7 @@ import {
   type SoundboardState,
 } from '../types/soundboard'
 
-export const BOARD_VERSION = 8
+export const BOARD_VERSION = 9
 
 export function emptyPad(hotkey: string | null = null): PadSlot {
   return { id: createId(), hotkey, clip: null, color: null }
@@ -47,7 +47,16 @@ export function emptyBoard(): SoundboardState {
     ambience: [],
     sceneWidgetVisible: true,
     sceneWidgetExtended: false,
+    sceneWidgetPosition: null,
   }
+}
+
+function migrateWidgetPosition(value: unknown): { x: number; y: number } | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as { x?: unknown; y?: unknown }
+  if (typeof raw.x !== 'number' || typeof raw.y !== 'number') return null
+  if (Number.isNaN(raw.x) || Number.isNaN(raw.y)) return null
+  return { x: Math.round(raw.x), y: Math.round(raw.y) }
 }
 
 export function getActiveScene(board: SoundboardState): Scene {
@@ -210,6 +219,7 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
     ambience: [],
     sceneWidgetVisible: true,
     sceneWidgetExtended: false,
+    sceneWidgetPosition: null,
   }
 }
 
@@ -280,6 +290,7 @@ export function normalizeBoard(raw: unknown): SoundboardState {
       ambience,
       sceneWidgetVisible,
       sceneWidgetExtended: Boolean(data.sceneWidgetExtended),
+      sceneWidgetPosition: migrateWidgetPosition(data.sceneWidgetPosition),
       activeProfileId:
         typeof data.activeProfileId === 'string' ? data.activeProfileId : null,
       activeProfileName:

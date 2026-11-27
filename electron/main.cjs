@@ -7,6 +7,7 @@ const {
   protocol,
   net,
   globalShortcut,
+  screen,
 } = require('electron')
 const path = require('path')
 const fs = require('fs')
@@ -41,6 +42,13 @@ let widgetInfo = {
 
 /** Whether the extended pad drawer is open (bottom-anchored expand). */
 let widgetExpanded = false
+
+/** Compact widget top-left; restored across close / profile load. */
+/** @type {{ x: number, y: number } | null} */
+let widgetPosition = null
+
+/** @type {ReturnType<typeof setTimeout> | null} */
+let widgetPositionTimer = null
 
 /** @type {string | null} */
 let customMediaPath = null
@@ -304,9 +312,7 @@ function createWindow() {
   mainWindow.on('closed', () => {
     mainWindow = null
     clearGlobalHotkeys()
-    if (widgetWindow && !widgetWindow.isDestroyed()) {
-      widgetWindow.close()
-    }
+    closeWidgetWindow()
   })
 }
 
@@ -341,6 +347,57 @@ function widgetSize(info, expanded = widgetExpanded) {
   }
 }
 
+function clampWidgetPoint(x, y, width, height) {
+  const display = screen.getDisplayNearestPoint({ x, y })
+  const wa = display.workArea
+  return {
+    x: Math.min(Math.max(Math.round(x), wa.x), Math.max(wa.x, wa.x + wa.width - width)),
+    y: Math.min(Math.max(Math.round(y), wa.y), Math.max(wa.y, wa.y + wa.height - height)),
+  }
+}
+
+function compactPositionFromBounds(bounds) {
+  const compact = widgetSize(widgetInfo, false)
+  return {
+    x: Math.round(bounds.x),
+    y: Math.round(bounds.y + bounds.height - compact.height),
+  }
+}
+
+function emitWidgetPosition(immediate = false) {
+  if (!widgetWindow || widgetWindow.isDestroyed()) return
+  const pos = compactPositionFromBounds(widgetWindow.getBounds())
+  widgetPosition = pos
+  const send = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('widget:position', pos)
+    }
+  }
+  if (immediate) {
+    if (widgetPositionTimer) {
+      clearTimeout(widgetPositionTimer)
+      widgetPositionTimer = null
+    }
+    send()
+    return
+  }
+  if (widgetPositionTimer) clearTimeout(widgetPositionTimer)
+  widgetPositionTimer = setTimeout(() => {
+    widgetPositionTimer = null
+    send()
+  }, 120)
+}
+
+function placeWidgetFromSaved() {
+  if (!widgetWindow || widgetWindow.isDestroyed() || !widgetPosition) return
+  const { width, height } = widgetSize(widgetInfo, widgetExpanded)
+  const compact = widgetSize(widgetInfo, false)
+  const clamped = clampWidgetPoint(widgetPosition.x, widgetPosition.y, compact.width, compact.height)
+  widgetPosition = clamped
+  const y = clamped.y + compact.height - height
+  widgetWindow.setBounds({ x: clamped.x, y, width, height }, false)
+}
+
 function applyWidgetBounds() {
   if (!widgetWindow || widgetWindow.isDestroyed()) return
   if (!widgetInfo.extended) widgetExpanded = false
@@ -352,6 +409,17 @@ function applyWidgetBounds() {
   widgetWindow.setFocusable(Boolean(widgetInfo.extended))
 }
 
+function closeWidgetWindow() {
+  if (!widgetWindow || widgetWindow.isDestroyed()) {
+    widgetWindow = null
+    return
+  }
+  emitWidgetPosition(true)
+  widgetExpanded = false
+  widgetWindow.close()
+  widgetWindow = null
+}
+
 function createWidgetWindow() {
   if (widgetWindow && !widgetWindow.isDestroyed()) {
     applyWidgetBounds()
@@ -360,7 +428,8 @@ function createWidgetWindow() {
   }
 
   const size = widgetSize(widgetInfo)
-  widgetWindow = new BrowserWindow({
+  /** @type {Electron.BrowserWindowConstructorOptions} */
+  const options = {
     width: size.width,
     height: size.height,
     resizable: false,
@@ -380,16 +449,30 @@ function createWidgetWindow() {
       nodeIntegration: false,
       sandbox: false,
     },
-  })
+  }
+
+  if (widgetPosition) {
+    const clamped = clampWidgetPoint(widgetPosition.x, widgetPosition.y, size.width, size.height)
+    widgetPosition = clamped
+    options.x = clamped.x
+    options.y = clamped.y
+  }
+
+  widgetWindow = new BrowserWindow(options)
 
   loadAppUrl(widgetWindow, '#widget')
   widgetWindow.setAlwaysOnTop(true, 'screen-saver')
   widgetWindow.once('ready-to-show', () => {
     if (widgetWindow && !widgetWindow.isDestroyed()) {
+      placeWidgetFromSaved()
       applyWidgetBounds()
       widgetWindow.showInactive()
       widgetWindow.webContents.send('widget:info', widgetInfo)
     }
+  })
+
+  widgetWindow.on('moved', () => {
+    emitWidgetPosition(false)
   })
 
   widgetWindow.on('closed', () => {
@@ -403,10 +486,8 @@ function setWidgetVisible(visible) {
   widgetInfo = { ...widgetInfo, visible }
   if (visible) {
     createWidgetWindow()
-  } else if (widgetWindow && !widgetWindow.isDestroyed()) {
-    widgetExpanded = false
-    widgetWindow.close()
-    widgetWindow = null
+  } else {
+    closeWidgetWindow()
   }
 }
 
@@ -793,19 +874,30 @@ ipcMain.handle('widget:update', async (_event, info) => {
           }))
       : widgetInfo.pads,
   }
+
+  const nextPos =
+    info?.position &&
+    typeof info.position.x === 'number' &&
+    typeof info.position.y === 'number' &&
+    !Number.isNaN(info.position.x) &&
+    !Number.isNaN(info.position.y)
+      ? { x: Math.round(info.position.x), y: Math.round(info.position.y) }
+      : null
+  const positionChanged =
+    nextPos &&
+    (!widgetPosition || widgetPosition.x !== nextPos.x || widgetPosition.y !== nextPos.y)
+  if (nextPos) widgetPosition = nextPos
+
   if (!widgetInfo.extended || (!wasExtended && widgetInfo.extended)) {
     widgetExpanded = false
   }
   if (!widgetInfo.visible) {
-    widgetExpanded = false
-    if (widgetWindow && !widgetWindow.isDestroyed()) {
-      widgetWindow.close()
-      widgetWindow = null
-    }
+    closeWidgetWindow()
     return
   }
   createWidgetWindow()
   if (widgetWindow && !widgetWindow.isDestroyed()) {
+    if (positionChanged) placeWidgetFromSaved()
     applyWidgetBounds()
     widgetWindow.webContents.send('widget:info', widgetInfo)
   }

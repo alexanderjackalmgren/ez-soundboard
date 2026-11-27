@@ -14,6 +14,7 @@ const fallback: SceneWidgetInfo = {
   cols: 3,
   rows: 1,
   pads: [],
+  position: null,
 }
 
 /** Tiny always-on-top indicator window (#widget). */

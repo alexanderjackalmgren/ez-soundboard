@@ -157,6 +157,7 @@ export function useSoundboard() {
         empty: !pad.clip,
         color: pad.color ?? null,
       })),
+      position: next.sceneWidgetPosition,
     })
   }, [])
 
@@ -682,6 +683,17 @@ export function useSoundboard() {
       void refreshMediaInfo()
     }
   }, [optionsOpen, refreshProfiles, refreshMediaInfo])
+
+  useEffect(() => {
+    if (!window.ezApi?.onWidgetPosition) return
+    return window.ezApi.onWidgetPosition((position) => {
+      updateBoard((prev) => {
+        const cur = prev.sceneWidgetPosition
+        if (cur && cur.x === position.x && cur.y === position.y) return prev
+        return { ...prev, sceneWidgetPosition: position }
+      })
+    })
+  }, [updateBoard])
 
   const removeAmbience = useCallback(
     async (id: string) => {

@@ -35,6 +35,11 @@ contextBridge.exposeInMainWorld('ezApi', {
     ipcRenderer.on('widget:pad', listener)
     return () => ipcRenderer.removeListener('widget:pad', listener)
   },
+  onWidgetPosition: (cb) => {
+    const listener = (_event, position) => cb(position)
+    ipcRenderer.on('widget:position', listener)
+    return () => ipcRenderer.removeListener('widget:position', listener)
+  },
   onGlobalHotkey: (cb) => {
     const listener = (_event, payload) => cb(payload)
     ipcRenderer.on('hotkeys:fire', listener)
