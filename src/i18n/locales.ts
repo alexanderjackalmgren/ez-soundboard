@@ -68,6 +68,8 @@ export type MessageKey =
   | 'resetMediaFolder'
   | 'mediaFolderCustom'
   | 'mediaFolderDefault'
+  | 'mediaFolderRequiredTitle'
+  | 'mediaFolderRequiredBody'
   | 'profiles'
   | 'profilesHint'
   | 'profilesManageHint'
@@ -146,6 +148,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     resetMediaFolder: 'Use default',
     mediaFolderCustom: 'Using a custom media folder.',
     mediaFolderDefault: 'Using the default media folder next to the app.',
+    mediaFolderRequiredTitle: 'Choose a media folder',
+    mediaFolderRequiredBody:
+      'Before importing audio, choose a folder where EZ Soundboard should store clips and profiles.',
     profiles: 'Profiles',
     profilesHint: 'Save board layouts for different DnD scenarios.',
     profilesManageHint: 'Save and load from the toolbar. Delete unused profiles here.',
@@ -223,6 +228,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     resetMediaFolder: 'Använd standard',
     mediaFolderCustom: 'Använder en anpassad mediamapp.',
     mediaFolderDefault: 'Använder standardmappen bredvid appen.',
+    mediaFolderRequiredTitle: 'Välj en mediamapp',
+    mediaFolderRequiredBody:
+      'Innan du importerar ljud behöver du välja en mapp där EZ Soundboard sparar klipp och profiler.',
     profiles: 'Profiler',
     profilesHint: 'Spara layouter för olika DnD-scenarion.',
     profilesManageHint: 'Spara och ladda från verktygsfältet. Ta bort profiler här.',
