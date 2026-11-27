@@ -7,6 +7,12 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.7.1] — 2026-11-27
+
+### Fixed
+- Scene widget no longer steals focus on scene switch (non-focusable + showInactive)
+- Global hotkeys stay armed whenever the main window is unfocused
+
 ## [0.7.0] — 2026-11-27
 
 ### Added

@@ -23,7 +23,6 @@ let mainWindow = null
 let widgetWindow = null
 /** @type {{ padCombos: string[], sceneCycleCombo: string | null } | null} */
 let hotkeyState = null
-let globalHotkeysEnabled = false
 
 /** @type {{ visible: boolean, sceneName: string, sceneIndex: number, sceneCount: number }} */
 let widgetInfo = {
@@ -162,9 +161,21 @@ function clearGlobalHotkeys() {
   }
 }
 
+/** When the main window is focused, the renderer keydown handler owns input (avoids double-fire). */
+function mainWindowOwnsHotkeys() {
+  return Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused())
+}
+
+function fireGlobalHotkey(payload) {
+  if (mainWindowOwnsHotkeys()) return
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('hotkeys:fire', payload)
+  }
+}
+
 function applyGlobalHotkeys() {
   clearGlobalHotkeys()
-  if (!globalHotkeysEnabled || !hotkeyState || !mainWindow || mainWindow.isDestroyed()) return
+  if (!hotkeyState || !mainWindow || mainWindow.isDestroyed()) return
 
   const seen = new Set()
 
@@ -174,9 +185,7 @@ function applyGlobalHotkeys() {
     seen.add(accel)
     try {
       globalShortcut.register(accel, () => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('hotkeys:fire', { type: 'pad', combo })
-        }
+        fireGlobalHotkey({ type: 'pad', combo })
       })
     } catch (err) {
       console.warn('Failed to register pad hotkey', accel, err)
@@ -189,9 +198,7 @@ function applyGlobalHotkeys() {
       const combo = hotkeyState.sceneCycleCombo
       try {
         globalShortcut.register(accel, () => {
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('hotkeys:fire', { type: 'scene', combo })
-          }
+          fireGlobalHotkey({ type: 'scene', combo })
         })
       } catch (err) {
         console.warn('Failed to register scene hotkey', accel, err)
@@ -232,15 +239,6 @@ function createWindow() {
     mainWindow.webContents.openDevTools({ mode: 'detach' })
   }
 
-  mainWindow.on('blur', () => {
-    globalHotkeysEnabled = true
-    applyGlobalHotkeys()
-  })
-  mainWindow.on('focus', () => {
-    globalHotkeysEnabled = false
-    clearGlobalHotkeys()
-  })
-
   mainWindow.on('closed', () => {
     mainWindow = null
     clearGlobalHotkeys()
@@ -252,8 +250,7 @@ function createWindow() {
 
 function createWidgetWindow() {
   if (widgetWindow && !widgetWindow.isDestroyed()) {
-    widgetWindow.show()
-    widgetWindow.moveTop()
+    if (!widgetWindow.isVisible()) widgetWindow.showInactive()
     return widgetWindow
   }
 
@@ -267,6 +264,7 @@ function createWidgetWindow() {
     frame: false,
     alwaysOnTop: true,
     skipTaskbar: true,
+    focusable: false,
     show: false,
     backgroundColor: '#1a1a1a',
     title: 'EZ Scene',
@@ -574,7 +572,7 @@ ipcMain.handle('hotkeys:sync', async (_event, payload) => {
     padCombos: Array.isArray(payload?.padCombos) ? payload.padCombos.filter(Boolean) : [],
     sceneCycleCombo: typeof payload?.sceneCycleCombo === 'string' ? payload.sceneCycleCombo : null,
   }
-  if (globalHotkeysEnabled) applyGlobalHotkeys()
+  applyGlobalHotkeys()
 })
 
 ipcMain.handle('shell:openExternal', async (_event, url) => {
@@ -595,9 +593,14 @@ ipcMain.handle('widget:update', async (_event, info) => {
     sceneIndex: typeof info?.sceneIndex === 'number' ? info.sceneIndex : widgetInfo.sceneIndex,
     sceneCount: typeof info?.sceneCount === 'number' ? info.sceneCount : widgetInfo.sceneCount,
   }
-  if (widgetInfo.visible) {
-    createWidgetWindow()
+  if (!widgetInfo.visible) {
+    if (widgetWindow && !widgetWindow.isDestroyed()) {
+      widgetWindow.close()
+      widgetWindow = null
+    }
+    return
   }
+  createWidgetWindow()
   if (widgetWindow && !widgetWindow.isDestroyed()) {
     widgetWindow.webContents.send('widget:info', widgetInfo)
   }
