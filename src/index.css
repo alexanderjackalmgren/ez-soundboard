@@ -1,0 +1,262 @@
+:root {
+  --bg: #161616;
+  --bg-elevated: #222;
+  --bg-pad: #2a2a2a;
+  --bg-pad-hover: #333;
+  --bg-flash: #3d3d3d;
+  --border: #3a3a3a;
+  --text: #f0f0f0;
+  --text-muted: #9a9a9a;
+  --accent: #c8c8c8;
+  --danger: #b85c5c;
+  --radius: 6px;
+  --font: 'Segoe UI', 'Helvetica Neue', sans-serif;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  background: radial-gradient(ellipse at top, #1e1e1e 0%, var(--bg) 55%);
+  color: var(--text);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.75rem;
+}
+
+button:hover:not(:disabled) {
+  background: var(--bg-pad-hover);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input[type='text'],
+input[type='url'],
+select {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: #111;
+  border-radius: var(--radius);
+  padding: 0.35rem 0.5rem;
+}
+
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.app {
+  min-height: 100%;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem 0.75rem;
+}
+
+.boot {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  color: var(--text-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.toolbar__brand h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.toolbar__version {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-left: 0.5rem;
+}
+
+.toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.toolbar__url {
+  display: flex;
+  gap: 0.35rem;
+  min-width: min(360px, 100%);
+}
+
+.toolbar__url input {
+  min-width: 180px;
+}
+
+.toolbar__stop {
+  border-color: #5a3a3a;
+  color: #e8c8c8;
+}
+
+.toolbar__master {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 140px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius);
+}
+
+.banner--error {
+  background: #2a1818;
+  border: 1px solid #5a3030;
+  color: #f0d0d0;
+}
+
+.empty {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 0.35rem;
+  color: var(--text-muted);
+  padding: 3rem 1rem;
+}
+
+.empty h2 {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.empty p {
+  margin: 0;
+  max-width: 36rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.85rem;
+  align-content: start;
+}
+
+.pad {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  background: var(--bg-pad);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 2px);
+  overflow: hidden;
+  min-height: 200px;
+  transition: background 80ms ease, border-color 80ms ease;
+}
+
+.pad--flash {
+  background: var(--bg-flash);
+  border-color: #666;
+}
+
+.pad__trigger {
+  display: grid;
+  place-items: center;
+  gap: 0.5rem;
+  min-height: 96px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  position: relative;
+  padding: 1rem;
+}
+
+.pad__trigger:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.pad__name-display {
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+  word-break: break-word;
+}
+
+.pad__hotkey-badge {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  background: #1a1a1a;
+}
+
+.pad__controls {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border-top: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.pad__field {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pad__remove {
+  border-color: #5a3a3a;
+  color: #e0b0b0;
+  font-size: 0.8rem;
+}
+
+.footer {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  padding-top: 0.25rem;
+}
