@@ -120,6 +120,16 @@ export function removeCol(
   return { pads: next, cols: cols - 1, removed }
 }
 
+function clampPadVolume(value: unknown): number {
+  if (typeof value !== 'number' || Number.isNaN(value)) return 1
+  return Math.min(2, Math.max(0, value))
+}
+
+function migrateClip(clip: SoundClip | null | undefined): SoundClip | null {
+  if (!clip) return null
+  return { ...clip, volume: clampPadVolume(clip.volume) }
+}
+
 function migratePads(rawPads: unknown, rows: number, cols: number): PadSlot[] {
   const source = Array.isArray(rawPads) ? (rawPads as PadSlot[]) : []
   const pads: PadSlot[] = []
@@ -128,7 +138,7 @@ function migratePads(rawPads: unknown, rows: number, cols: number): PadSlot[] {
     pads.push({
       id: existing?.id || createId(),
       hotkey: normalizeHotkey(existing?.hotkey ?? null),
-      clip: existing?.clip ?? null,
+      clip: migrateClip(existing?.clip ?? null),
       color: isPastelColor(existing?.color) ? existing.color : null,
     })
   }
@@ -155,7 +165,7 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
       return {
         id: existing?.id || createId(),
         hotkey,
-        clip: existing?.clip ?? null,
+        clip: migrateClip(existing?.clip ?? null),
         color: isPastelColor(existing?.color) ? existing.color : null,
       }
     })
@@ -173,7 +183,7 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
           fileUrl: clip.fileUrl,
           source: clip.source,
           sourceUrl: clip.sourceUrl,
-          volume: typeof clip.volume === 'number' ? clip.volume : 1,
+          volume: clampPadVolume(clip.volume),
         }
       }
     }

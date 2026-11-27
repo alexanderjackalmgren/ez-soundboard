@@ -24,7 +24,7 @@ let widgetWindow = null
 /** @type {{ padCombos: string[], sceneCycleCombo: string | null } | null} */
 let hotkeyState = null
 
-/** @type {{ visible: boolean, extended: boolean, sceneName: string, sceneIndex: number, sceneCount: number, sceneNames: string[], sceneCycleCombo: string | null, cols: number, rows: number, pads: Array<{ id: string, name: string, empty: boolean }> }} */
+/** @type {{ visible: boolean, extended: boolean, sceneName: string, sceneIndex: number, sceneCount: number, sceneNames: string[], sceneColors: Array<string|null>, sceneCycleCombo: string | null, cols: number, rows: number, pads: Array<{ id: string, name: string, empty: boolean, color: string|null }> }} */
 let widgetInfo = {
   visible: true,
   extended: false,
@@ -32,6 +32,7 @@ let widgetInfo = {
   sceneIndex: 0,
   sceneCount: 1,
   sceneNames: ['Scene 1'],
+  sceneColors: [null],
   sceneCycleCombo: null,
   cols: 3,
   rows: 3,
@@ -774,6 +775,9 @@ ipcMain.handle('widget:update', async (_event, info) => {
     sceneNames: Array.isArray(info?.sceneNames)
       ? info.sceneNames.filter((n) => typeof n === 'string')
       : widgetInfo.sceneNames,
+    sceneColors: Array.isArray(info?.sceneColors)
+      ? info.sceneColors.map((c) => (typeof c === 'string' ? c : null))
+      : widgetInfo.sceneColors,
     sceneCycleCombo:
       typeof info?.sceneCycleCombo === 'string' ? info.sceneCycleCombo : null,
     cols: typeof info?.cols === 'number' ? info.cols : widgetInfo.cols,
@@ -785,6 +789,7 @@ ipcMain.handle('widget:update', async (_event, info) => {
             id: p.id,
             name: typeof p.name === 'string' ? p.name : 'Pad',
             empty: Boolean(p.empty),
+            color: typeof p.color === 'string' ? p.color : null,
           }))
       : widgetInfo.pads,
   }

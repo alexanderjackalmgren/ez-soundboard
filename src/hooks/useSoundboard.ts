@@ -147,6 +147,7 @@ export function useSoundboard() {
       sceneIndex: Math.max(0, idx),
       sceneCount: next.scenes.length,
       sceneNames: next.scenes.map((s) => s.name),
+      sceneColors: next.scenes.map((s) => s.color ?? null),
       sceneCycleCombo: next.sceneCycleCombo,
       cols: scene?.cols ?? 3,
       rows: scene?.rows ?? 1,
@@ -154,6 +155,7 @@ export function useSoundboard() {
         id: pad.id,
         name: pad.clip?.name || 'Empty',
         empty: !pad.clip,
+        color: pad.color ?? null,
       })),
     })
   }, [])
@@ -336,11 +338,12 @@ export function useSoundboard() {
 
   const setPadVolume = useCallback(
     (padId: string, volume: number) => {
+      const clamped = Math.min(2, Math.max(0, volume))
       updateBoard((prev) =>
         mapActiveScene(prev, (scene) => ({
           ...scene,
           pads: scene.pads.map((p) =>
-            p.id === padId && p.clip ? { ...p, clip: { ...p.clip, volume } } : p,
+            p.id === padId && p.clip ? { ...p, clip: { ...p.clip, volume: clamped } } : p,
           ),
         })),
       )

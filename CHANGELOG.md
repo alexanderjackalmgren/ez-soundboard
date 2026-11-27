@@ -7,6 +7,12 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.11.0] — 2026-11-27
+
+### Added
+- Pad volume boost up to 200% (slider centered at 100% on first import)
+- Widget reflects scene and pad pastel colors
+
 ## [0.10.2] — 2026-11-27
 
 ### Changed

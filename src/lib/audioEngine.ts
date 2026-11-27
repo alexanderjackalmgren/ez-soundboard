@@ -1,9 +1,27 @@
 /** Lightweight per-clip player with independent volumes + ambience loops. */
 
 const audioCache = new Map<string, HTMLAudioElement>()
+const bufferCache = new Map<string, AudioBuffer>()
 const loopPlayers = new Map<string, HTMLAudioElement>()
-/** Live one-shot SFX instances so Stop SFX can halt them. */
-const activeSfx = new Set<HTMLAudioElement>()
+
+interface ActiveSfx {
+  stop: () => void
+}
+
+/** Live one-shot SFX so Stop SFX can halt them (supports gain > 1). */
+const activeSfx = new Set<ActiveSfx>()
+
+let audioCtx: AudioContext | null = null
+
+function getAudioContext(): AudioContext {
+  if (!audioCtx) {
+    audioCtx = new AudioContext()
+  }
+  if (audioCtx.state === 'suspended') {
+    void audioCtx.resume()
+  }
+  return audioCtx
+}
 
 function getOrCreateAudio(fileUrl: string): HTMLAudioElement {
   let audio = audioCache.get(fileUrl)
@@ -15,40 +33,73 @@ function getOrCreateAudio(fileUrl: string): HTMLAudioElement {
   return audio
 }
 
-function trackSfx(audio: HTMLAudioElement): void {
-  activeSfx.add(audio)
-  const release = () => {
-    activeSfx.delete(audio)
-    audio.removeEventListener('ended', release)
-    audio.removeEventListener('pause', onPause)
-  }
-  const onPause = () => {
-    if (audio.ended || audio.currentTime === 0) release()
-  }
-  audio.addEventListener('ended', release)
-  audio.addEventListener('pause', onPause)
+async function getAudioBuffer(fileUrl: string): Promise<AudioBuffer> {
+  const cached = bufferCache.get(fileUrl)
+  if (cached) return cached
+  const response = await fetch(fileUrl)
+  if (!response.ok) throw new Error(`Failed to fetch clip (${response.status})`)
+  const data = await response.arrayBuffer()
+  const buffer = await getAudioContext().decodeAudioData(data.slice(0))
+  bufferCache.set(fileUrl, buffer)
+  return buffer
 }
 
-/** Effective output level 0–1 after clip × master. */
+/**
+ * Play a one-shot clip.
+ * Pad volume is 0–2 (100% = 1, boost up to 200%); master remains 0–1.
+ * Returns a meter level 0–1 (200% + master 100% → 1).
+ */
 export function playClip(fileUrl: string, volume: number, masterVolume: number): number {
-  const effective = Math.min(1, Math.max(0, volume * masterVolume))
-  const audio = new Audio(fileUrl)
-  audio.volume = effective
-  trackSfx(audio)
-  void audio.play().catch((err) => {
-    console.error('SFX play failed', fileUrl, err)
-    activeSfx.delete(audio)
-  })
+  const padGain = Math.min(2, Math.max(0, volume))
+  const master = Math.min(1, Math.max(0, masterVolume))
+  const gainValue = padGain * master
+  const meterLevel = Math.min(1, gainValue)
+
+  const ctx = getAudioContext()
+  let stopped = false
+  let source: AudioBufferSourceNode | null = null
+
+  const entry: ActiveSfx = {
+    stop: () => {
+      if (stopped) return
+      stopped = true
+      try {
+        source?.stop()
+      } catch {
+        // already stopped
+      }
+      activeSfx.delete(entry)
+    },
+  }
+  activeSfx.add(entry)
+
+  void (async () => {
+    try {
+      const buffer = await getAudioBuffer(fileUrl)
+      if (stopped) return
+      source = ctx.createBufferSource()
+      source.buffer = buffer
+      const gainNode = ctx.createGain()
+      gainNode.gain.value = gainValue
+      source.connect(gainNode)
+      gainNode.connect(ctx.destination)
+      source.onended = () => {
+        activeSfx.delete(entry)
+      }
+      source.start(0)
+    } catch (err) {
+      console.error('SFX play failed', fileUrl, err)
+      activeSfx.delete(entry)
+    }
+  })()
+
   getOrCreateAudio(fileUrl)
-  return effective
+  return meterLevel
 }
 
 /** Stop triggered SFX only — does not touch ambience loops. */
 export function stopAllSfx(): void {
-  for (const audio of [...activeSfx]) {
-    audio.pause()
-    audio.currentTime = 0
-  }
+  for (const entry of [...activeSfx]) entry.stop()
   activeSfx.clear()
 
   for (const audio of audioCache.values()) {
@@ -113,6 +164,9 @@ export function stopAll(): void {
 
 export function preloadClip(fileUrl: string): void {
   getOrCreateAudio(fileUrl)
+  void getAudioBuffer(fileUrl).catch(() => {
+    // preload best-effort
+  })
 }
 
 export function unloadClip(fileUrl: string): void {
@@ -121,4 +175,5 @@ export function unloadClip(fileUrl: string): void {
     audio.pause()
     audioCache.delete(fileUrl)
   }
+  bufferCache.delete(fileUrl)
 }

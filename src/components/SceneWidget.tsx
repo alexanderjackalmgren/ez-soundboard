@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type TransitionEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type TransitionEvent } from 'react'
 import { formatCombo } from '../lib/hotkeys'
 import type { SceneWidgetInfo } from '../types/soundboard'
 
@@ -9,6 +9,7 @@ const fallback: SceneWidgetInfo = {
   sceneIndex: 0,
   sceneCount: 1,
   sceneNames: ['Scene'],
+  sceneColors: [null],
   sceneCycleCombo: null,
   cols: 3,
   rows: 1,
@@ -33,9 +34,15 @@ export function SceneWidget() {
           Array.isArray(next.sceneNames) && next.sceneNames.length
             ? next.sceneNames
             : [next.sceneName || 'Scene'],
+        sceneColors: Array.isArray(next.sceneColors) ? next.sceneColors : [null],
         sceneCycleCombo:
           typeof next.sceneCycleCombo === 'string' ? next.sceneCycleCombo : null,
-        pads: Array.isArray(next.pads) ? next.pads : [],
+        pads: Array.isArray(next.pads)
+          ? next.pads.map((pad) => ({
+              ...pad,
+              color: typeof pad.color === 'string' ? pad.color : null,
+            }))
+          : [],
       })
       if (!next.extended) setOpen(false)
     })
@@ -56,6 +63,7 @@ export function SceneWidget() {
         )
   const index = Math.min(Math.max(0, info.sceneIndex), names.length - 1)
   const cols = Math.max(1, info.cols || 3)
+  const sceneColor = info.sceneColors[index] || null
 
   useEffect(() => {
     const nextName = names[index] ?? 'Scene'
@@ -109,9 +117,11 @@ export function SceneWidget() {
         'scene-widget',
         info.extended ? 'scene-widget--extended' : '',
         open ? 'is-open' : '',
+        sceneColor ? 'scene-widget--tinted' : '',
       ]
         .filter(Boolean)
         .join(' ')}
+      style={sceneColor ? ({ '--widget-scene-tint': sceneColor } as CSSProperties) : undefined}
     >
       {info.extended ? (
         <div className="scene-widget__drawer" onTransitionEnd={onDrawerTransitionEnd}>
@@ -124,7 +134,16 @@ export function SceneWidget() {
                 <button
                   key={pad.id}
                   type="button"
-                  className={`scene-widget__pad${pad.empty ? ' is-empty' : ''}`}
+                  className={[
+                    'scene-widget__pad',
+                    pad.empty ? 'is-empty' : '',
+                    pad.color ? 'is-tinted' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  style={
+                    pad.color ? ({ '--widget-pad-tint': pad.color } as CSSProperties) : undefined
+                  }
                   disabled={pad.empty}
                   title={pad.name}
                   onClick={() => triggerPad(pad.id, pad.empty)}

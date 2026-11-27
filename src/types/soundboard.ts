@@ -94,6 +94,7 @@ export interface SceneWidgetPad {
   id: string
   name: string
   empty: boolean
+  color: string | null
 }
 
 export interface SceneWidgetInfo {
@@ -103,6 +104,7 @@ export interface SceneWidgetInfo {
   sceneIndex: number
   sceneCount: number
   sceneNames: string[]
+  sceneColors: Array<string | null>
   sceneCycleCombo: string | null
   cols: number
   rows: number

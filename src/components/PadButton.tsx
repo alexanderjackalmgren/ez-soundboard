@@ -114,7 +114,7 @@ export function PadButton({
           <input
             type="range"
             min={0}
-            max={1}
+            max={2}
             step={0.01}
             value={pad.clip!.volume}
             aria-label={`${t('padVolume')} ${formatCombo(pad.hotkey)}`}
