@@ -16,12 +16,14 @@ function getOrCreateAudio(fileUrl: string): HTMLAudioElement {
 /** Effective output level 0–1 after clip × master. */
 export function playClip(fileUrl: string, volume: number, masterVolume: number): number {
   const effective = Math.min(1, Math.max(0, volume * masterVolume))
-  const base = getOrCreateAudio(fileUrl)
-  const audio = base.cloneNode(true) as HTMLAudioElement
+  // Fresh element per trigger — cloneNode can drop playable media state in Electron
+  const audio = new Audio(fileUrl)
   audio.volume = effective
-  void audio.play().catch(() => {
-    // Autoplay / decode errors are non-fatal for a soundboard pad miss
+  void audio.play().catch((err) => {
+    console.error('SFX play failed', fileUrl, err)
   })
+  // Keep a warm preload entry for subsequent hits
+  getOrCreateAudio(fileUrl)
   return effective
 }
 
@@ -36,21 +38,26 @@ export function stopAllSfx(): void {
   })
 }
 
-export function playAmbienceLoop(
+export async function playAmbienceLoop(
   id: string,
   fileUrl: string,
   volume: number,
   ambienceVolume: number,
-): void {
+): Promise<boolean> {
   stopAmbienceLoop(id)
   const audio = new Audio(fileUrl)
   audio.loop = true
   audio.dataset.ambience = id
   audio.volume = Math.min(1, Math.max(0, volume * ambienceVolume))
   loopPlayers.set(id, audio)
-  void audio.play().catch(() => {
+  try {
+    await audio.play()
+    return true
+  } catch (err) {
+    console.error('Ambience play failed', fileUrl, err)
     loopPlayers.delete(id)
-  })
+    return false
+  }
 }
 
 export function setAmbienceLoopVolume(
@@ -76,7 +83,8 @@ export function stopAllAmbience(): void {
 }
 
 export function isAmbiencePlaying(id: string): boolean {
-  return loopPlayers.has(id)
+  const audio = loopPlayers.get(id)
+  return Boolean(audio && !audio.paused)
 }
 
 export function stopAll(): void {

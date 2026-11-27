@@ -51,7 +51,8 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   }
 
   const errorText =
-    sb.error && (['needsDesktop'] as MessageKey[]).includes(sb.error as MessageKey)
+    sb.error &&
+    (['needsDesktop', 'playbackFailed'] as MessageKey[]).includes(sb.error as MessageKey)
       ? t(sb.error as MessageKey)
       : sb.error
 

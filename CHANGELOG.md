@@ -7,6 +7,14 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.6.0] — 2026-11-27
+
+### Fixed
+- Clip/ambience playback in Electron (custom `ezsound://` media protocol — `file://` was blocked from the Vite UI origin)
+
+### Changed
+- Ambience rows are compact with a short volume slider and smaller controls
+
 ## [0.5.3] — 2026-11-27
 
 ### Changed

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net } = require('electron')
 const path = require('path')
 const fs = require('fs')
 const https = require('https')
@@ -20,6 +20,22 @@ let widgetInfo = {
   sceneCount: 1,
 }
 
+// Allow media from our custom protocol while the UI is served from http://localhost (Vite)
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'ezsound',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      bypassCSP: true,
+    },
+  },
+])
+
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
+
 function getUserDataPath(...segments) {
   return path.join(app.getPath('userData'), ...segments)
 }
@@ -28,6 +44,49 @@ function ensureDir(dir) {
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true })
   }
+}
+
+function clipsDir() {
+  return getUserDataPath('clips')
+}
+
+function assertInsideClips(filePath) {
+  const resolved = path.resolve(filePath)
+  const root = path.resolve(clipsDir())
+  const rel = path.relative(root, resolved)
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error('Refusing path outside clips directory')
+  }
+  return resolved
+}
+
+/** Playable URL for renderer (works with Vite http origin). */
+function mediaUrl(filePath) {
+  return `ezsound://media/?path=${encodeURIComponent(filePath)}`
+}
+
+function rewriteClipUrls(board) {
+  if (!board || typeof board !== 'object') return board
+  if (Array.isArray(board.scenes)) {
+    for (const scene of board.scenes) {
+      if (!Array.isArray(scene.pads)) continue
+      for (const pad of scene.pads) {
+        if (pad?.clip?.filePath) pad.clip.fileUrl = mediaUrl(pad.clip.filePath)
+      }
+    }
+  }
+  if (Array.isArray(board.ambience)) {
+    for (const track of board.ambience) {
+      if (track?.filePath) track.fileUrl = mediaUrl(track.filePath)
+    }
+  }
+  // Legacy flat pads
+  if (Array.isArray(board.pads)) {
+    for (const pad of board.pads) {
+      if (pad?.clip?.filePath) pad.clip.fileUrl = mediaUrl(pad.clip.filePath)
+    }
+  }
+  return board
 }
 
 function loadAppUrl(win, hash) {
@@ -159,7 +218,21 @@ function downloadFile(url, destPath) {
 }
 
 app.whenReady().then(() => {
-  ensureDir(getUserDataPath('clips'))
+  ensureDir(clipsDir())
+
+  protocol.handle('ezsound', (request) => {
+    try {
+      const parsed = new URL(request.url)
+      const filePath = parsed.searchParams.get('path')
+      if (!filePath) return new Response('Missing path', { status: 400 })
+      const resolved = assertInsideClips(filePath)
+      if (!fs.existsSync(resolved)) return new Response('Not found', { status: 404 })
+      return net.fetch(pathToFileURL(resolved).href)
+    } catch (err) {
+      return new Response(err instanceof Error ? err.message : 'Bad request', { status: 400 })
+    }
+  })
+
   createWindow()
 
   app.on('activate', () => {
@@ -186,17 +259,16 @@ ipcMain.handle('clips:pickLocalFiles', async () => {
 
   if (result.canceled || !result.filePaths.length) return []
 
-  const clipsDir = getUserDataPath('clips')
-  ensureDir(clipsDir)
+  ensureDir(clipsDir())
 
   return result.filePaths.map((filePath) => {
     const base = path.basename(filePath)
-    const dest = path.join(clipsDir, `${Date.now()}-${base}`)
+    const dest = path.join(clipsDir(), `${Date.now()}-${base}`)
     fs.copyFileSync(filePath, dest)
     return {
       name: path.parse(base).name,
       filePath: dest,
-      fileUrl: pathToFileURL(dest).href,
+      fileUrl: mediaUrl(dest),
       source: 'local',
     }
   })
@@ -207,20 +279,19 @@ ipcMain.handle('clips:downloadFromUrl', async (_event, url) => {
     throw new Error('URL must start with http:// or https://')
   }
 
-  const clipsDir = getUserDataPath('clips')
-  ensureDir(clipsDir)
+  ensureDir(clipsDir())
 
   const urlPath = new URL(url).pathname
   const rawName = path.basename(urlPath) || 'clip.mp3'
   const safeName = rawName.replace(/[<>:"/\\|?*]/g, '_')
-  const dest = path.join(clipsDir, `${Date.now()}-${safeName}`)
+  const dest = path.join(clipsDir(), `${Date.now()}-${safeName}`)
 
   await downloadFile(url, dest)
 
   return {
     name: path.parse(safeName).name,
     filePath: dest,
-    fileUrl: pathToFileURL(dest).href,
+    fileUrl: mediaUrl(dest),
     source: 'url',
     sourceUrl: url,
   }
@@ -228,11 +299,7 @@ ipcMain.handle('clips:downloadFromUrl', async (_event, url) => {
 
 ipcMain.handle('clips:deleteFile', async (_event, filePath) => {
   if (typeof filePath !== 'string') return false
-  const clipsDir = getUserDataPath('clips')
-  const resolved = path.resolve(filePath)
-  if (!resolved.startsWith(path.resolve(clipsDir))) {
-    throw new Error('Refusing to delete file outside clips directory')
-  }
+  const resolved = assertInsideClips(filePath)
   if (fs.existsSync(resolved)) {
     fs.unlinkSync(resolved)
     return true
@@ -244,7 +311,8 @@ ipcMain.handle('board:load', async () => {
   const boardPath = getUserDataPath('board.json')
   if (!fs.existsSync(boardPath)) return null
   try {
-    return JSON.parse(fs.readFileSync(boardPath, 'utf8'))
+    const board = JSON.parse(fs.readFileSync(boardPath, 'utf8'))
+    return rewriteClipUrls(board)
   } catch {
     return null
   }

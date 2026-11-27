@@ -64,25 +64,27 @@ export function AmbiencePanel({
             const isPlaying = Boolean(playing[track.id])
             return (
               <li key={track.id} className={`ambience__item ${isPlaying ? 'ambience__item--playing' : ''}`}>
-                <button type="button" className="ambience__play" onClick={() => onToggle(track.id)}>
+                <button type="button" className="ambience__play" onClick={() => void onToggle(track.id)}>
                   {isPlaying ? t('stop') : t('play')}
                 </button>
                 <div className="ambience__info">
-                  <span className="ambience__name">{track.name}</span>
-                  <label>
-                    <span>
-                      {t('padVolume')} {Math.round(track.volume * 100)}%
-                    </span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      value={track.volume}
-                      onChange={(e) => onTrackVolume(track.id, Number(e.target.value))}
-                    />
-                  </label>
+                  <span className="ambience__name" title={track.name}>
+                    {track.name}
+                  </span>
                 </div>
+                <label className="ambience__vol">
+                  <span>
+                    {t('padVolume')} {Math.round(track.volume * 100)}%
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={track.volume}
+                    onChange={(e) => onTrackVolume(track.id, Number(e.target.value))}
+                  />
+                </label>
                 <button type="button" className="pad__clear" onClick={() => void onRemove(track.id)}>
                   {t('clearPad')}
                 </button>

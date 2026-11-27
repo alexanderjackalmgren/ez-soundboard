@@ -28,6 +28,7 @@ export type MessageKey =
   | 'gridSize'
   | 'volumeMeter'
   | 'needsDesktop'
+  | 'playbackFailed'
   | 'addRow'
   | 'addCol'
   | 'removeRow'
@@ -78,6 +79,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     gridSize: 'Current size',
     volumeMeter: 'Clip level',
     needsDesktop: 'File import requires the desktop app',
+    playbackFailed: 'Could not play that clip — try re-adding the file',
     addRow: 'Add row',
     addCol: 'Add column',
     removeRow: 'Remove row',
@@ -127,6 +129,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     gridSize: 'Nuvarande storlek',
     volumeMeter: 'Klippnivå',
     needsDesktop: 'Filimport kräver skrivbordsappen',
+    playbackFailed: 'Kunde inte spela klippet — prova att lägga till filen igen',
     addRow: 'Lägg till rad',
     addCol: 'Lägg till kolumn',
     removeRow: 'Ta bort rad',

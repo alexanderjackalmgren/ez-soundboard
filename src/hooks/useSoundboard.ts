@@ -500,20 +500,23 @@ export function useSoundboard() {
     [updateBoard],
   )
 
-  const toggleAmbience = useCallback(
-    (id: string) => {
-      const track = boardRef.current.ambience.find((t) => t.id === id)
-      if (!track) return
-      if (isAmbiencePlaying(id)) {
-        stopAmbienceLoop(id)
-        setPlayingAmbience((prev) => ({ ...prev, [id]: false }))
-        return
-      }
-      playAmbienceLoop(id, track.fileUrl, track.volume, boardRef.current.ambienceVolume)
-      setPlayingAmbience((prev) => ({ ...prev, [id]: true }))
-    },
-    [],
-  )
+  const toggleAmbience = useCallback(async (id: string) => {
+    const track = boardRef.current.ambience.find((t) => t.id === id)
+    if (!track) return
+    if (isAmbiencePlaying(id)) {
+      stopAmbienceLoop(id)
+      setPlayingAmbience((prev) => ({ ...prev, [id]: false }))
+      return
+    }
+    const ok = await playAmbienceLoop(
+      id,
+      track.fileUrl,
+      track.volume,
+      boardRef.current.ambienceVolume,
+    )
+    setPlayingAmbience((prev) => ({ ...prev, [id]: ok }))
+    if (!ok) setError('playbackFailed')
+  }, [])
 
   const stopAmbience = useCallback(() => {
     stopAllAmbience()
