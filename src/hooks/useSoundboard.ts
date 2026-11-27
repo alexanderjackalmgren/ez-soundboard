@@ -1205,10 +1205,9 @@ export function useSoundboard() {
       }
       const ok = await saveProfile(name, Boolean(payload.asNew))
       if (!ok) {
+        const locale = boardRef.current.locale
         throw new Error(
-          boardRef.current.locale === 'sv'
-            ? 'Kunde inte spara profilen'
-            : 'Failed to save profile',
+          messages[locale]?.profileSaveFailed || messages.en.profileSaveFailed,
         )
       }
     })

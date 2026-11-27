@@ -1,4 +1,4 @@
-import type { Locale } from '../i18n/locales'
+import { isLocale, type Locale } from '../i18n/locales'
 import { createId } from './id'
 import { DEFAULT_3X3_HOTKEYS, normalizeHotkey } from './hotkeys'
 import { isPastelColor } from './pastels'
@@ -264,7 +264,7 @@ export function normalizeBoard(raw: unknown): SoundboardState {
     typeof data.ambienceVolume === 'number'
       ? Math.min(1, Math.max(0, data.ambienceVolume))
       : base.ambienceVolume
-  const locale: Locale = data.locale === 'sv' ? 'sv' : 'en'
+  const locale: Locale = isLocale(data.locale) ? data.locale : 'en'
   const rawVersion = typeof data.version === 'number' ? data.version : 0
   // v6+: scene widget on by default (including upgrade from older boards)
   let sceneWidgetVisible =

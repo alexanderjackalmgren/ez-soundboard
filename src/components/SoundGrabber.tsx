@@ -623,7 +623,7 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
                   type="search"
                   value={query}
                   disabled={busy}
-                  placeholder="door knock, vine boom, tavern…"
+                  placeholder={t('grabberQueryPlaceholder')}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </label>
