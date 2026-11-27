@@ -167,6 +167,16 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
         </header>
 
         <p className="modal__meta">{t('grabberHint')}</p>
+        <p className="grabber__ext">
+          <button
+            type="button"
+            className="grabber__ext-link"
+            disabled={busy}
+            onClick={() => void window.ezApi?.openExternal('https://app.ytdown.to/en38/')}
+          >
+            {t('grabberYtdownLink')}
+          </button>
+        </p>
 
         <form className="grabber__scan" onSubmit={(e) => void scan(e)}>
           <label className="modal__field grabber__url-field">

@@ -120,6 +120,7 @@ export type MessageKey =
   | 'grabberDownloading'
   | 'grabberDownloaded'
   | 'grabberDownloadFailed'
+  | 'grabberYtdownLink'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -219,7 +220,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     soundGrabber: 'Sound Grabber',
     grabberTitle: 'Sound Grabber',
     grabberHint:
-      'Paste a page URL. EZ scans for playable audio links (best on open libraries like Pixabay). Preview clips, queue what you want, and save them into your media folder.',
+      'Paste a page URL. EZ scans for playable audio links (Pixabay, Myinstants, and similar open hosts). Preview clips, queue what you want, and save them into your media folder.',
     grabberUrl: 'Page URL',
     grabberScan: 'Scan page',
     grabberScanningBtn: 'Scanning…',
@@ -239,6 +240,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberDownloading: 'Downloading {count} clip(s)…',
     grabberDownloaded: 'Saved {count} clip(s) to the media folder.',
     grabberDownloadFailed: 'Download failed.',
+    grabberYtdownLink: 'Open YTDown (external)…',
   },
   sv: {
     appName: 'EZ Soundboard',
@@ -337,7 +339,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     soundGrabber: 'Ljudhämtare',
     grabberTitle: 'Ljudhämtare',
     grabberHint:
-      'Klistra in en sid-URL. EZ söker efter spelbara ljudlänkar (bäst på öppna bibliotek som Pixabay). Förhandslyssna, köa det du vill ha och spara till mediamappen.',
+      'Klistra in en sid-URL. EZ söker efter spelbara ljudlänkar (Pixabay, Myinstants och liknande öppna sidor). Förhandslyssna, köa det du vill ha och spara till mediamappen.',
     grabberUrl: 'Sid-URL',
     grabberScan: 'Skanna sida',
     grabberScanningBtn: 'Skannar…',
@@ -357,5 +359,6 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberDownloading: 'Laddar ner {count} klipp…',
     grabberDownloaded: 'Sparade {count} klipp till mediamappen.',
     grabberDownloadFailed: 'Nedladdningen misslyckades.',
+    grabberYtdownLink: 'Öppna YTDown (extern)…',
   },
 }

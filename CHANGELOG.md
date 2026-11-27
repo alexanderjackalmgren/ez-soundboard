@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.18.1] — 2026-11-27
+
+### Changed
+- Recognize Myinstants-style relative MP3 paths in Sound Grabber
+
 ## [0.18.0] — 2026-11-27
 
 ### Changed

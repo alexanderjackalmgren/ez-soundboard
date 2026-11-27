@@ -543,6 +543,27 @@ body {
   grid-template-rows: auto auto auto auto auto auto 1fr;
 }
 
+.grabber__ext {
+  margin: -0.35rem 0 0;
+}
+
+.grabber__ext-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #9ab4e0;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.grabber__ext-link:hover:not(:disabled),
+.grabber__ext-link:focus-visible {
+  color: #c5d6f5;
+  background: transparent;
+}
+
 .grabber__scan {
   display: grid;
   grid-template-columns: 1fr auto;

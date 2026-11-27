@@ -841,6 +841,19 @@ function isLikelyAudioUrl(url) {
 
 function grabberExtractInPage() {
   const found = new Map()
+
+  function nameFromUrl(clean) {
+    try {
+      const u = new URL(clean)
+      const raw =
+        u.searchParams.get('filename') ||
+        decodeURIComponent(u.pathname.split('/').pop() || 'clip')
+      return raw.replace(/\.(mp3|m4a|ogg|wav|aac|flac)$/i, '')
+    } catch {
+      return 'clip'
+    }
+  }
+
   function add(url, title, duration) {
     if (!url || typeof url !== 'string') return
     let absolute = url
@@ -855,25 +868,47 @@ function grabberExtractInPage() {
       /\.(mp3|m4a|ogg|wav|aac|flac)(\?|#|$)/i.test(clean) ||
       /\/(?:audio|sound|sounds|board_sounds|transcoding)\//i.test(clean)
     if (!looksAudio) return
-    if (found.has(clean)) return
+
+    const fallback = nameFromUrl(clean)
     let name = title && String(title).trim()
-    if (!name) {
-      try {
-        const u = new URL(clean)
-        name =
-          u.searchParams.get('filename') ||
-          decodeURIComponent(u.pathname.split('/').pop() || 'clip')
-        name = name.replace(/\.(mp3|m4a|ogg|wav|aac|flac)$/i, '')
-      } catch {
-        name = 'clip'
-      }
+    if (name) {
+      name = name
+        .replace(/^Play\s+/i, '')
+        .replace(/\s+sound$/i, '')
+        .trim()
     }
+    if (!name) name = fallback
+    name = name.replace(/[<>:"/\\|?*]/g, '_').trim() || 'clip'
+
+    const existing = found.get(clean)
+    if (existing) {
+      if (name !== fallback && existing.title === fallback) existing.title = name
+      if (typeof duration === 'number' && existing.duration == null) {
+        existing.duration = duration
+      }
+      return
+    }
+
     found.set(clean, {
       url: clean,
-      title: name.replace(/[<>:"/\\|?*]/g, '_').trim() || 'clip',
+      title: name,
       duration: typeof duration === 'number' ? duration : null,
     })
   }
+
+  // Myinstants-style buttons: play('/media/sounds/foo.mp3', ...)
+  document.querySelectorAll('button[onclick], a[onclick]').forEach((el) => {
+    const onclick = el.getAttribute('onclick') || ''
+    const playMatch = onclick.match(
+      /play\s*\(\s*['"]([^'"]+\.(?:mp3|m4a|ogg|wav|aac|flac)[^'"]*)['"]/i,
+    )
+    if (!playMatch) return
+    const label =
+      el.getAttribute('title') ||
+      el.getAttribute('aria-label') ||
+      el.textContent
+    add(playMatch[1], label)
+  })
 
   document.querySelectorAll('audio, video').forEach((el) => {
     add(el.currentSrc || el.src, el.getAttribute('title') || el.getAttribute('aria-label'))
@@ -881,9 +916,17 @@ function grabberExtractInPage() {
   })
 
   const html = document.documentElement.innerHTML
-  const re = /https?:\/\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:\?[^"'\\\s<>]*)?/gi
-  for (const match of html.matchAll(re)) {
+  const absoluteRe =
+    /https?:\/\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:\?[^"'\\\s<>]*)?/gi
+  for (const match of html.matchAll(absoluteRe)) {
     add(match[0].replace(/&amp;/g, '&'))
+  }
+
+  // Relative paths used by Myinstants and similar hosts
+  const relativeRe =
+    /(?:^|["'(=\s])(\/(?:media\/)?(?:sounds?|audio)\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:\?[^"'\\\s<>]*)?)/gi
+  for (const match of html.matchAll(relativeRe)) {
+    add(match[1].replace(/&amp;/g, '&'))
   }
 
   try {
