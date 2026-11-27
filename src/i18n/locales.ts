@@ -72,6 +72,12 @@ export type MessageKey =
   | 'mediaLibraryFilter'
   | 'mediaLibraryRefresh'
   | 'mediaLibraryEmpty'
+  | 'mediaLibraryRoot'
+  | 'mediaLibraryNewFolder'
+  | 'mediaLibraryNewFolderPrompt'
+  | 'mediaLibraryNewFolderDefault'
+  | 'mediaLibraryDelete'
+  | 'mediaLibraryDeleteConfirm'
   | 'outputDevice'
   | 'outputDeviceDefault'
   | 'outputDeviceHint'
@@ -232,10 +238,16 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     mediaFolderRequiredBody:
       'Before importing audio, choose a folder where EZ Soundboard should store clips and profiles.',
     mediaLibrary: 'Media library',
-    mediaLibraryHint: 'Drag a clip onto a pad to assign it.',
+    mediaLibraryHint: 'Folders + clips. Drag clips onto pads, or onto folders to move them.',
     mediaLibraryFilter: 'Filter clips…',
     mediaLibraryRefresh: 'Refresh',
     mediaLibraryEmpty: 'No audio files in the media folder yet.',
+    mediaLibraryRoot: 'media',
+    mediaLibraryNewFolder: 'New folder',
+    mediaLibraryNewFolderPrompt: 'Folder name:',
+    mediaLibraryNewFolderDefault: 'New folder',
+    mediaLibraryDelete: 'Delete',
+    mediaLibraryDeleteConfirm: 'Delete “{name}” from the media folder? This cannot be undone.',
     outputDevice: 'Audio output',
     outputDeviceDefault: 'System default',
     outputDeviceHint: 'Route pad and ambience playback to a specific device (e.g. Voicemeeter).',
@@ -396,10 +408,16 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     mediaFolderRequiredBody:
       'Innan du importerar ljud behöver du välja en mapp där EZ Soundboard sparar klipp och profiler.',
     mediaLibrary: 'Mediebibliotek',
-    mediaLibraryHint: 'Dra ett klipp till en pad för att tilldela det.',
+    mediaLibraryHint: 'Mappar + klipp. Dra klipp till pads, eller till mappar för att flytta dem.',
     mediaLibraryFilter: 'Filtrera klipp…',
     mediaLibraryRefresh: 'Uppdatera',
     mediaLibraryEmpty: 'Inga ljudfiler i mediamappen ännu.',
+    mediaLibraryRoot: 'media',
+    mediaLibraryNewFolder: 'Ny mapp',
+    mediaLibraryNewFolderPrompt: 'Mappnamn:',
+    mediaLibraryNewFolderDefault: 'Ny mapp',
+    mediaLibraryDelete: 'Ta bort',
+    mediaLibraryDeleteConfirm: 'Ta bort “{name}” från mediamappen? Detta går inte att ångra.',
     outputDevice: 'Ljudutgång',
     outputDeviceDefault: 'Systemets standard',
     outputDeviceHint: 'Skicka pad- och ambiensljud till en specifik enhet (t.ex. Voicemeeter).',

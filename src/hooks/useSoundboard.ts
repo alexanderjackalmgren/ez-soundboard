@@ -35,12 +35,61 @@ import {
   type ImportedClipPayload,
   type MediaLibraryItem,
   type MediaPathInfo,
+  type MediaPathMove,
+  type MediaTreeNode,
   type PadSlot,
   type PickedSource,
   type ProfileInfo,
   type QuitPromptState,
   type SoundboardState,
 } from '../types/soundboard'
+
+function applyMediaPathMoves(board: SoundboardState, moves: MediaPathMove[]): SoundboardState {
+  if (!moves.length) return board
+  const map = new Map(moves.map((m) => [m.fromPath, m]))
+  return {
+    ...board,
+    scenes: board.scenes.map((scene) => ({
+      ...scene,
+      pads: scene.pads.map((pad) => {
+        if (!pad.clip) return pad
+        const hit = map.get(pad.clip.filePath)
+        if (!hit) return pad
+        return {
+          ...pad,
+          clip: { ...pad.clip, filePath: hit.toPath, fileUrl: hit.fileUrl },
+        }
+      }),
+    })),
+    ambience: board.ambience.map((track) => {
+      const hit = map.get(track.filePath)
+      if (!hit) return track
+      return { ...track, filePath: hit.toPath, fileUrl: hit.fileUrl }
+    }),
+  }
+}
+
+function clearMediaPaths(board: SoundboardState, removedPaths: string[]): SoundboardState {
+  if (!removedPaths.length) return board
+  const removed = new Set(removedPaths)
+  return {
+    ...board,
+    scenes: board.scenes.map((scene) => ({
+      ...scene,
+      pads: scene.pads.map((pad) => {
+        if (!pad.clip || !removed.has(pad.clip.filePath)) return pad
+        unloadClip(pad.clip.fileUrl)
+        return { ...pad, clip: null }
+      }),
+    })),
+    ambience: board.ambience.filter((track) => {
+      if (!removed.has(track.filePath)) return true
+      unloadClip(track.fileUrl)
+      void stopAmbienceLoop(track.id, 0)
+      return false
+    }),
+  }
+}
 
 function quitLabelsFor(
   locale: Locale,
@@ -92,6 +141,7 @@ export function useSoundboard() {
   const [profiles, setProfiles] = useState<ProfileInfo[]>([])
   const [mediaInfo, setMediaInfo] = useState<MediaPathInfo | null>(null)
   const [mediaFiles, setMediaFiles] = useState<MediaLibraryItem[]>([])
+  const [mediaTree, setMediaTree] = useState<MediaTreeNode[]>([])
   const [mediaFilesLoading, setMediaFilesLoading] = useState(false)
   const [profileNamePrompt, setProfileNamePrompt] = useState<{
     title: string
@@ -125,15 +175,38 @@ export function useSoundboard() {
   }, [])
 
   const refreshMediaFiles = useCallback(async () => {
-    if (!window.ezApi?.listMediaFiles) {
+    if (!window.ezApi?.listMediaTree && !window.ezApi?.listMediaFiles) {
       setMediaFiles([])
+      setMediaTree([])
       return
     }
     setMediaFilesLoading(true)
     try {
-      setMediaFiles(await window.ezApi.listMediaFiles())
+      if (window.ezApi.listMediaTree) {
+        const tree = await window.ezApi.listMediaTree()
+        setMediaTree(tree)
+        if (window.ezApi.listMediaFiles) {
+          setMediaFiles(await window.ezApi.listMediaFiles())
+        } else {
+          setMediaFiles([])
+        }
+      } else {
+        const files = await window.ezApi.listMediaFiles()
+        setMediaFiles(files)
+        setMediaTree(
+          files.map((file) => ({
+            type: 'file' as const,
+            name: file.name,
+            fileName: file.fileName,
+            filePath: file.filePath,
+            fileUrl: file.fileUrl,
+            relativePath: file.relativePath || file.fileName,
+          })),
+        )
+      }
     } catch {
       setMediaFiles([])
+      setMediaTree([])
     } finally {
       setMediaFilesLoading(false)
     }
@@ -296,6 +369,85 @@ export function useSoundboard() {
       })
     },
     [persist],
+  )
+
+  const createMediaFolder = useCallback(
+    async (parentRelativePath: string, name: string) => {
+      if (!window.ezApi?.createMediaFolder) {
+        setError('needsDesktop')
+        return
+      }
+      try {
+        await window.ezApi.createMediaFolder({ parentRelativePath, name })
+        await refreshMediaFiles()
+        setError(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to create folder')
+      }
+    },
+    [refreshMediaFiles],
+  )
+
+  const deleteMediaEntry = useCallback(
+    async (relativePath: string) => {
+      if (!window.ezApi?.deleteMediaEntry) {
+        setError('needsDesktop')
+        return
+      }
+      try {
+        const result = await window.ezApi.deleteMediaEntry({ relativePath })
+        updateBoard((prev) => clearMediaPaths(prev, result.removedPaths || []))
+        setPlayingAmbience((prev) => {
+          const next = { ...prev }
+          for (const id of Object.keys(next)) {
+            if (!boardRef.current.ambience.some((t) => t.id === id)) delete next[id]
+          }
+          return next
+        })
+        await refreshMediaFiles()
+        setError(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to delete')
+      }
+    },
+    [refreshMediaFiles, updateBoard],
+  )
+
+  const moveMediaEntry = useCallback(
+    async (fromRelativePath: string, toFolderRelativePath: string) => {
+      if (!window.ezApi?.moveMediaEntry) {
+        setError('needsDesktop')
+        return
+      }
+      try {
+        const result = await window.ezApi.moveMediaEntry({
+          fromRelativePath,
+          toFolderRelativePath,
+        })
+        if (result.moves?.length) {
+          updateBoard((prev) => {
+            for (const move of result.moves) {
+              for (const scene of prev.scenes) {
+                for (const pad of scene.pads) {
+                  if (pad.clip?.filePath === move.fromPath) unloadClip(pad.clip.fileUrl)
+                }
+              }
+              for (const track of prev.ambience) {
+                if (track.filePath === move.fromPath) unloadClip(track.fileUrl)
+              }
+            }
+            const next = applyMediaPathMoves(prev, result.moves)
+            for (const move of result.moves) preloadClip(move.fileUrl)
+            return next
+          })
+        }
+        await refreshMediaFiles()
+        setError(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to move')
+      }
+    },
+    [refreshMediaFiles, updateBoard],
   )
 
   const pulseMeter = useCallback((level: number) => {
@@ -1010,7 +1162,11 @@ export function useSoundboard() {
     profiles,
     mediaInfo,
     mediaFiles,
+    mediaTree,
     mediaFilesLoading,
+    createMediaFolder,
+    deleteMediaEntry,
+    moveMediaEntry,
     setError,
     setEditMode,
     setOptionsOpen,

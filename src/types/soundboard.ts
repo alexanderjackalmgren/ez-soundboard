@@ -46,6 +46,37 @@ export interface MediaLibraryItem {
   fileName: string
   filePath: string
   fileUrl: string
+  relativePath?: string
+}
+
+export type MediaTreeNode =
+  | {
+      type: 'folder'
+      name: string
+      relativePath: string
+      children: MediaTreeNode[]
+    }
+  | {
+      type: 'file'
+      name: string
+      fileName: string
+      filePath: string
+      fileUrl: string
+      relativePath: string
+    }
+
+export interface MediaPathMove {
+  fromPath: string
+  toPath: string
+  fileUrl: string
+}
+
+export interface MediaMoveResult {
+  fromPath: string
+  toPath: string
+  fileUrl: string
+  relativePath: string
+  moves: MediaPathMove[]
 }
 
 export interface SoundboardState {
@@ -176,6 +207,18 @@ export interface EzApi {
   openExternal: (url: string) => Promise<void>
   getMediaPath: () => Promise<MediaPathInfo>
   listMediaFiles: () => Promise<MediaLibraryItem[]>
+  listMediaTree: () => Promise<MediaTreeNode[]>
+  createMediaFolder: (request: {
+    parentRelativePath?: string
+    name: string
+  }) => Promise<{ relativePath: string }>
+  deleteMediaEntry: (request: {
+    relativePath: string
+  }) => Promise<{ removedPaths: string[] }>
+  moveMediaEntry: (request: {
+    fromRelativePath: string
+    toFolderRelativePath?: string
+  }) => Promise<MediaMoveResult>
   openMediaFolder: () => Promise<string>
   pickMediaFolder: () => Promise<MediaPathInfo | null>
   ensureMediaConfigured: () => Promise<MediaPathInfo | null>

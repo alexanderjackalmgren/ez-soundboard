@@ -1414,28 +1414,214 @@ ipcMain.handle('clips:deleteFile', async (_event, filePath) => {
 })
 
 const MEDIA_AUDIO_EXTS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac', '.webm'])
+const MEDIA_TREE_SKIP = new Set(['profiles'])
 
-ipcMain.handle('media:listFiles', async () => {
-  ensureDir(mediaDir())
-  const root = mediaDir()
+function toPosixRel(rel) {
+  return String(rel || '').replace(/\\/g, '/')
+}
+
+function resolveMediaRelative(relativePath) {
+  const root = path.resolve(mediaDir())
+  const rel = toPosixRel(relativePath).replace(/^\/+/, '')
+  const resolved = path.resolve(root, rel || '.')
+  const check = path.relative(root, resolved)
+  if (check.startsWith('..') || path.isAbsolute(check)) {
+    throw new Error('Refusing path outside media folder')
+  }
+  // Never allow touching the profiles directory via media tree ops
+  if (check === 'profiles' || check.startsWith(`profiles${path.sep}`)) {
+    throw new Error('Profiles folder is reserved')
+  }
+  return resolved
+}
+
+function listMediaTree(dir, relativeBase = '') {
   let entries = []
   try {
-    entries = fs.readdirSync(root, { withFileTypes: true })
+    entries = fs.readdirSync(dir, { withFileTypes: true })
   } catch {
     return []
   }
-  return entries
-    .filter((entry) => entry.isFile() && MEDIA_AUDIO_EXTS.has(path.extname(entry.name).toLowerCase()))
-    .map((entry) => {
-      const filePath = path.join(root, entry.name)
-      return {
+
+  const folders = []
+  const files = []
+  for (const entry of entries) {
+    if (!entry.name || entry.name.startsWith('.')) continue
+    if (!relativeBase && MEDIA_TREE_SKIP.has(entry.name)) continue
+    const rel = toPosixRel(relativeBase ? `${relativeBase}/${entry.name}` : entry.name)
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      folders.push({
+        type: 'folder',
+        name: entry.name,
+        relativePath: rel,
+        children: listMediaTree(full, rel),
+      })
+    } else if (entry.isFile() && MEDIA_AUDIO_EXTS.has(path.extname(entry.name).toLowerCase())) {
+      files.push({
+        type: 'file',
         name: path.parse(entry.name).name,
         fileName: entry.name,
-        filePath,
-        fileUrl: mediaUrl(filePath),
-      }
-    })
-    .sort((a, b) => a.name.localeCompare(b.name))
+        filePath: full,
+        fileUrl: mediaUrl(full),
+        relativePath: rel,
+      })
+    }
+  }
+
+  folders.sort((a, b) => a.name.localeCompare(b.name))
+  files.sort((a, b) => a.name.localeCompare(b.name))
+  return [...folders, ...files]
+}
+
+function flattenMediaFiles(nodes, out = []) {
+  for (const node of nodes) {
+    if (node.type === 'file') {
+      out.push({
+        name: node.name,
+        fileName: node.fileName,
+        filePath: node.filePath,
+        fileUrl: node.fileUrl,
+        relativePath: node.relativePath,
+      })
+    } else if (node.type === 'folder') {
+      flattenMediaFiles(node.children || [], out)
+    }
+  }
+  return out
+}
+
+function collectAudioPathsUnder(dir, out = []) {
+  let entries = []
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return out
+  }
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) collectAudioPathsUnder(full, out)
+    else if (entry.isFile() && MEDIA_AUDIO_EXTS.has(path.extname(entry.name).toLowerCase())) {
+      out.push(full)
+    }
+  }
+  return out
+}
+
+function uniqueDestPath(dir, fileName) {
+  const parsed = path.parse(fileName)
+  let candidate = path.join(dir, fileName)
+  let i = 1
+  while (fs.existsSync(candidate)) {
+    candidate = path.join(dir, `${parsed.name}-${i}${parsed.ext}`)
+    i += 1
+  }
+  return candidate
+}
+
+ipcMain.handle('media:listTree', async () => {
+  ensureDir(mediaDir())
+  return listMediaTree(mediaDir())
+})
+
+ipcMain.handle('media:listFiles', async () => {
+  ensureDir(mediaDir())
+  return flattenMediaFiles(listMediaTree(mediaDir()))
+})
+
+ipcMain.handle('media:createFolder', async (_event, request) => {
+  const parentRel = toPosixRel(request?.parentRelativePath || '')
+  const rawName = String(request?.name || '')
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+    .trim()
+  if (!rawName) throw new Error('Folder name required')
+  if (rawName === 'profiles' && !parentRel) throw new Error('Reserved folder name')
+  const parent = resolveMediaRelative(parentRel)
+  ensureDir(parent)
+  const dest = path.join(parent, rawName)
+  if (fs.existsSync(dest)) throw new Error('Folder already exists')
+  fs.mkdirSync(dest, { recursive: false })
+  return {
+    relativePath: toPosixRel(parentRel ? `${parentRel}/${rawName}` : rawName),
+  }
+})
+
+ipcMain.handle('media:deleteEntry', async (_event, request) => {
+  const rel = toPosixRel(request?.relativePath || '')
+  if (!rel) throw new Error('Path required')
+  const target = resolveMediaRelative(rel)
+  if (!fs.existsSync(target)) return { removedPaths: [] }
+
+  const removedPaths = []
+  const stat = fs.statSync(target)
+  if (stat.isDirectory()) {
+    removedPaths.push(...collectAudioPathsUnder(target))
+    fs.rmSync(target, { recursive: true, force: true })
+  } else {
+    removedPaths.push(target)
+    fs.unlinkSync(target)
+  }
+  return { removedPaths }
+})
+
+ipcMain.handle('media:moveEntry', async (_event, request) => {
+  const fromRel = toPosixRel(request?.fromRelativePath || '')
+  const toFolderRel = toPosixRel(request?.toFolderRelativePath || '')
+  if (!fromRel) throw new Error('Source path required')
+
+  const fromPath = resolveMediaRelative(fromRel)
+  const toDir = resolveMediaRelative(toFolderRel)
+  if (!fs.existsSync(fromPath)) throw new Error('Source not found')
+  ensureDir(toDir)
+
+  const baseName = path.basename(fromPath)
+  // no-op if already in destination
+  if (path.resolve(path.dirname(fromPath)) === path.resolve(toDir)) {
+    return {
+      fromPath,
+      toPath: fromPath,
+      fileUrl: mediaUrl(fromPath),
+      relativePath: fromRel,
+      moves: [],
+    }
+  }
+
+  // Don't move a folder into itself / descendant
+  const relInto = path.relative(fromPath, toDir)
+  if (relInto === '' || (!relInto.startsWith('..') && !path.isAbsolute(relInto))) {
+    throw new Error('Cannot move a folder into itself')
+  }
+
+  const destPath = uniqueDestPath(toDir, baseName)
+  const stat = fs.statSync(fromPath)
+  /** @type {Array<{ fromPath: string, toPath: string, fileUrl: string }>} */
+  const moves = []
+
+  if (stat.isFile()) {
+    fs.renameSync(fromPath, destPath)
+    moves.push({ fromPath, toPath: destPath, fileUrl: mediaUrl(destPath) })
+  } else if (stat.isDirectory()) {
+    const audios = collectAudioPathsUnder(fromPath)
+    for (const oldFile of audios) {
+      const toFile = path.join(destPath, path.relative(fromPath, oldFile))
+      moves.push({ fromPath: oldFile, toPath: toFile, fileUrl: mediaUrl(toFile) })
+    }
+    fs.renameSync(fromPath, destPath)
+  } else {
+    throw new Error('Unsupported entry type')
+  }
+
+  const newRel = toPosixRel(
+    toFolderRel ? `${toFolderRel}/${path.basename(destPath)}` : path.basename(destPath),
+  )
+
+  return {
+    fromPath,
+    toPath: destPath,
+    fileUrl: mediaUrl(destPath),
+    relativePath: newRel,
+    moves,
+  }
 })
 
 ipcMain.handle('media:getPath', async () => {

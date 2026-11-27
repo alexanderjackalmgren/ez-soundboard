@@ -132,10 +132,13 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
       />
 
       <MediaLibraryPane
-        items={sb.mediaFiles}
+        tree={sb.mediaTree}
         loading={sb.mediaFilesLoading}
         onRefresh={() => void sb.refreshMediaFiles()}
         onOpenFolder={() => void sb.openMediaFolder()}
+        onCreateFolder={(parent, name) => void sb.createMediaFolder(parent, name)}
+        onDeleteEntry={(path) => void sb.deleteMediaEntry(path)}
+        onMoveEntry={(from, to) => void sb.moveMediaEntry(from, to)}
       />
 
       <PadGrid
