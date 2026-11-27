@@ -429,13 +429,17 @@ body {
 
 .pad__hotkey-badge {
   position: absolute;
-  top: 0.4rem;
-  right: 0.4rem;
-  font-size: 0.75rem;
+  top: 0.35rem;
+  right: 0.35rem;
+  max-width: calc(100% - 0.7rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
   color: var(--text-muted);
   border: 1px solid var(--border);
   border-radius: 4px;
-  padding: 0.1rem 0.35rem;
+  padding: 0.1rem 0.3rem;
   background: #1a1a1a;
 }
 

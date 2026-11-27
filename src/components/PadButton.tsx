@@ -1,4 +1,4 @@
-import { formatHotkey } from '../lib/hotkeys'
+import { formatCombo } from '../lib/hotkeys'
 import { useI18n } from '../i18n/I18nContext'
 import type { PadSlot } from '../types/soundboard'
 
@@ -56,7 +56,7 @@ export function PadButton({
         onClick={handleMainClick}
         title={editMode ? t('assignAudio') : hasClip ? pad.clip!.name : t('emptyPad')}
       >
-        <span className="pad__hotkey-badge">{formatHotkey(pad.hotkey)}</span>
+        <span className="pad__hotkey-badge">{formatCombo(pad.hotkey)}</span>
         <span className="pad__name-display">
           {binding
             ? t('pressKey')
@@ -109,7 +109,7 @@ export function PadButton({
             max={1}
             step={0.01}
             value={pad.clip!.volume}
-            aria-label={`${t('padVolume')} ${formatHotkey(pad.hotkey)}`}
+            aria-label={`${t('padVolume')} ${formatCombo(pad.hotkey)}`}
             onChange={(e) => onVolume(Number(e.target.value))}
             onClick={(e) => e.stopPropagation()}
           />

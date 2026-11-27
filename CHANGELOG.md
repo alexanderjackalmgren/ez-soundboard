@@ -7,6 +7,14 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.5.0] — 2026-11-27
+
+### Added
+- Pad binds accept modifier combos (`Ctrl`/`Alt`/`Shift` + key), e.g. `Ctrl+Num1`
+
+### Changed
+- Default pad keys remain plain numpad (`Num1`–`Num9`); bind capture stores the full combo string
+
 ## [0.4.0] — 2026-11-27
 
 ### Changed

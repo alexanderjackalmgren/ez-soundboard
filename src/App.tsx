@@ -5,7 +5,7 @@ import { PadGrid } from './components/PadGrid'
 import { SceneTabs } from './components/SceneTabs'
 import { SceneWidget } from './components/SceneWidget'
 import { Toolbar } from './components/Toolbar'
-import { useBindCapture, useComboCapture, usePadHotkeys } from './hooks/usePadHotkeys'
+import { useComboCapture, usePadHotkeys } from './hooks/usePadHotkeys'
 import { useSoundboard } from './hooks/useSoundboard'
 import { I18nProvider, useI18n } from './i18n/I18nContext'
 import type { MessageKey } from './i18n/locales'
@@ -26,8 +26,8 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   const { bindingPadId, bindingSceneCycle, setPadHotkey, setSceneCycleCombo, cancelBind } = sb
 
   const onPadBind = useCallback(
-    (code: string) => {
-      if (bindingPadId) setPadHotkey(bindingPadId, code)
+    (combo: string) => {
+      if (bindingPadId) setPadHotkey(bindingPadId, combo)
     },
     [bindingPadId, setPadHotkey],
   )
@@ -39,7 +39,7 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
     [bindingSceneCycle, setSceneCycleCombo],
   )
 
-  useBindCapture(Boolean(bindingPadId), onPadBind, cancelBind)
+  useComboCapture(Boolean(bindingPadId), onPadBind, cancelBind)
   useComboCapture(bindingSceneCycle, onSceneCycleBind, cancelBind)
 
   if (!sb.ready) {

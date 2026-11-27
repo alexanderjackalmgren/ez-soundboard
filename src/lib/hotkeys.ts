@@ -56,8 +56,13 @@ const BLOCKED_CODES = new Set([
 
 export function normalizeHotkey(raw: string | null | undefined): string | null {
   if (!raw) return null
-  if (LEGACY_NUMPAD[raw]) return LEGACY_NUMPAD[raw]
-  return raw
+  // Combo: "Ctrl+Alt+Numpad1" or legacy single "7"
+  const parts = raw.split('+').filter(Boolean)
+  if (!parts.length) return null
+  const keyPart = parts[parts.length - 1]
+  const mods = parts.slice(0, -1).filter((p) => p === 'Ctrl' || p === 'Alt' || p === 'Shift')
+  const key = LEGACY_NUMPAD[keyPart] ?? keyPart
+  return [...mods, key].join('+')
 }
 
 export function formatHotkey(code: string | null | undefined): string {

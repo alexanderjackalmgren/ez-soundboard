@@ -1,9 +1,13 @@
 import { useEffect } from 'react'
-import { comboFromEvent, keyCodeFromEvent } from '../lib/hotkeys'
+import { comboFromEvent } from '../lib/hotkeys'
 
+/**
+ * Global key handler: scene-cycle combos first, then pad combos
+ * (plain keys like Numpad1 and modified like Ctrl+Numpad1).
+ */
 export function usePadHotkeys(
-  onHotkey: (code: string) => boolean,
-  onCombo: (combo: string) => boolean,
+  onPadCombo: (combo: string) => boolean,
+  onSceneCombo: (combo: string) => boolean,
   enabled = true,
 ): void {
   useEffect(() => {
@@ -17,51 +21,24 @@ export function usePadHotkeys(
       }
 
       const combo = comboFromEvent(event)
-      if (combo && onCombo(combo)) {
+      if (!combo) return
+
+      if (onSceneCombo(combo)) {
         event.preventDefault()
         return
       }
 
-      const code = keyCodeFromEvent(event)
-      if (!code) return
-      // Skip plain key trigger when modifiers are held (combo territory)
-      if (event.altKey || event.ctrlKey || event.metaKey) return
-      const handled = onHotkey(code)
-      if (handled) event.preventDefault()
+      if (onPadCombo(combo)) {
+        event.preventDefault()
+      }
     }
 
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [onHotkey, onCombo, enabled])
+  }, [onPadCombo, onSceneCombo, enabled])
 }
 
-/** Listen for one key while binding a pad. Escape cancels. */
-export function useBindCapture(
-  active: boolean,
-  onBind: (code: string) => void,
-  onCancel: () => void,
-): void {
-  useEffect(() => {
-    if (!active) return
-
-    const handler = (event: KeyboardEvent) => {
-      event.preventDefault()
-      event.stopPropagation()
-      if (event.code === 'Escape') {
-        onCancel()
-        return
-      }
-      const code = keyCodeFromEvent(event)
-      if (!code) return
-      onBind(code)
-    }
-
-    window.addEventListener('keydown', handler, true)
-    return () => window.removeEventListener('keydown', handler, true)
-  }, [active, onBind, onCancel])
-}
-
-/** Capture a key combo (modifiers + key) for scene switching. */
+/** Capture a key or key combo for pad / scene binding. Escape cancels. */
 export function useComboCapture(
   active: boolean,
   onBind: (combo: string) => void,

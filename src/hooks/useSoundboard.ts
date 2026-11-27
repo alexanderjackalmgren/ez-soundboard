@@ -23,6 +23,7 @@ import {
   removeCol,
   removeRow,
 } from '../lib/board'
+import { normalizeHotkey } from '../lib/hotkeys'
 import { createId } from '../lib/id'
 import {
   MAX_SCENES,
@@ -165,10 +166,10 @@ export function useSoundboard() {
   )
 
   const triggerByHotkey = useCallback(
-    (code: string): boolean => {
+    (combo: string): boolean => {
       if (editMode || bindingPadId || bindingSceneCycle) return false
       const scene = getActiveScene(boardRef.current)
-      const pad = scene.pads.find((p) => p.hotkey === code)
+      const pad = scene.pads.find((p) => p.hotkey === combo)
       if (!pad) return false
       triggerPad(pad.id)
       return true
@@ -260,12 +261,13 @@ export function useSoundboard() {
 
   const setPadHotkey = useCallback(
     (padId: string, hotkey: string | null) => {
+      const normalized = normalizeHotkey(hotkey)
       updateBoard((prev) =>
         mapActiveScene(prev, (scene) => ({
           ...scene,
           pads: scene.pads.map((p) => {
-            if (p.id === padId) return { ...p, hotkey }
-            if (hotkey && p.hotkey === hotkey) return { ...p, hotkey: null }
+            if (p.id === padId) return { ...p, hotkey: normalized }
+            if (normalized && p.hotkey === normalized) return { ...p, hotkey: null }
             return p
           }),
         })),

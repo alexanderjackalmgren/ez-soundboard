@@ -14,7 +14,7 @@ export interface SoundClip {
 
 export interface PadSlot {
   id: string
-  /** KeyboardEvent.code or null if unbound */
+  /** Combo string: "Numpad1" or "Ctrl+Numpad1" / "Alt+Numpad1" / "Shift+Numpad1", or null */
   hotkey: string | null
   clip: SoundClip | null
 }
