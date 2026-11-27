@@ -109,10 +109,12 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         activeSceneId={sb.board.activeSceneId}
         sceneCycleCombo={sb.board.sceneCycleCombo}
         bindingSceneCycle={sb.bindingSceneCycle}
+        editMode={sb.editMode}
         onSelect={sb.setActiveScene}
         onAdd={sb.addScene}
         onRename={sb.renameScene}
         onRemove={sb.removeScene}
+        onColor={sb.setSceneColor}
         onStartCycleBind={sb.startSceneCycleBind}
         onClearCycleBind={() => sb.setSceneCycleCombo(null)}
       />
@@ -130,6 +132,7 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onVolume={sb.setPadVolume}
         onStartBind={sb.startBind}
         onClearBind={(id) => sb.setPadHotkey(id, null)}
+        onColor={sb.setPadColor}
         onToggleEdit={() => {
           sb.cancelBind()
           sb.setEditMode((v) => !v)

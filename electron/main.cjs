@@ -24,7 +24,7 @@ let widgetWindow = null
 /** @type {{ padCombos: string[], sceneCycleCombo: string | null } | null} */
 let hotkeyState = null
 
-/** @type {{ visible: boolean, extended: boolean, sceneName: string, sceneIndex: number, sceneCount: number, sceneNames: string[], cols: number, rows: number, pads: Array<{ id: string, name: string, empty: boolean }> }} */
+/** @type {{ visible: boolean, extended: boolean, sceneName: string, sceneIndex: number, sceneCount: number, sceneNames: string[], sceneCycleCombo: string | null, cols: number, rows: number, pads: Array<{ id: string, name: string, empty: boolean }> }} */
 let widgetInfo = {
   visible: true,
   extended: false,
@@ -32,6 +32,7 @@ let widgetInfo = {
   sceneIndex: 0,
   sceneCount: 1,
   sceneNames: ['Scene 1'],
+  sceneCycleCombo: null,
   cols: 3,
   rows: 3,
   pads: [],
@@ -768,6 +769,8 @@ ipcMain.handle('widget:update', async (_event, info) => {
     sceneNames: Array.isArray(info?.sceneNames)
       ? info.sceneNames.filter((n) => typeof n === 'string')
       : widgetInfo.sceneNames,
+    sceneCycleCombo:
+      typeof info?.sceneCycleCombo === 'string' ? info.sceneCycleCombo : null,
     cols: typeof info?.cols === 'number' ? info.cols : widgetInfo.cols,
     rows: typeof info?.rows === 'number' ? info.rows : widgetInfo.rows,
     pads: Array.isArray(info?.pads)

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type TransitionEvent } from 'react'
+import { formatCombo } from '../lib/hotkeys'
 import type { SceneWidgetInfo } from '../types/soundboard'
 
 const fallback: SceneWidgetInfo = {
@@ -8,6 +9,7 @@ const fallback: SceneWidgetInfo = {
   sceneIndex: 0,
   sceneCount: 1,
   sceneNames: ['Scene'],
+  sceneCycleCombo: null,
   cols: 3,
   rows: 1,
   pads: [],
@@ -139,6 +141,10 @@ export function SceneWidget() {
         <div className="scene-widget__nameplate" aria-live="polite">
           <div className={`scene-widget__name ${animClass}`}>{animName}</div>
         </div>
+
+        {info.sceneCycleCombo ? (
+          <span className="scene-widget__bind-pill">{formatCombo(info.sceneCycleCombo)}</span>
+        ) : null}
 
         {info.extended ? (
           <button

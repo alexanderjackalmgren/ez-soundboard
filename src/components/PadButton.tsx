@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react'
 import { formatCombo } from '../lib/hotkeys'
 import { useI18n } from '../i18n/I18nContext'
 import type { PadSlot } from '../types/soundboard'
+import { ColorSwatchPicker } from './ColorSwatchPicker'
 
 interface PadButtonProps {
   pad: PadSlot
@@ -13,6 +15,7 @@ interface PadButtonProps {
   onVolume: (volume: number) => void
   onStartBind: () => void
   onClearBind: () => void
+  onColor: (color: string | null) => void
 }
 
 export function PadButton({
@@ -26,9 +29,11 @@ export function PadButton({
   onVolume,
   onStartBind,
   onClearBind,
+  onColor,
 }: PadButtonProps) {
   const { t } = useI18n()
   const hasClip = Boolean(pad.clip)
+  const tint = pad.color || undefined
 
   function handleMainClick() {
     if (editMode) {
@@ -46,9 +51,11 @@ export function PadButton({
         editMode ? 'pad--edit' : '',
         binding ? 'pad--binding' : '',
         !hasClip ? 'pad--empty' : '',
+        tint ? 'pad--tinted' : '',
       ]
         .filter(Boolean)
         .join(' ')}
+      style={tint ? ({ '--pad-tint': tint } as CSSProperties) : undefined}
     >
       <button
         type="button"
@@ -70,6 +77,7 @@ export function PadButton({
 
       {editMode ? (
         <div className="pad__bind-row">
+          <ColorSwatchPicker color={pad.color} onChange={onColor} label={t('pickPadColor')} />
           <button
             type="button"
             className={`pad__bind ${binding ? 'pad__bind--active' : ''}`}

@@ -1,6 +1,7 @@
 import type { Locale } from '../i18n/locales'
 import { createId } from './id'
 import { DEFAULT_3X3_HOTKEYS, normalizeHotkey } from './hotkeys'
+import { isPastelColor } from './pastels'
 import {
   MAX_COLS,
   MAX_ROWS,
@@ -12,10 +13,10 @@ import {
   type SoundboardState,
 } from '../types/soundboard'
 
-export const BOARD_VERSION = 7
+export const BOARD_VERSION = 8
 
 export function emptyPad(hotkey: string | null = null): PadSlot {
-  return { id: createId(), hotkey, clip: null }
+  return { id: createId(), hotkey, clip: null, color: null }
 }
 
 export function createDefaultPads(): PadSlot[] {
@@ -28,6 +29,7 @@ export function createScene(name: string, withDefaultHotkeys = true): Scene {
     name,
     rows: 3,
     cols: 3,
+    color: null,
     pads: withDefaultHotkeys ? createDefaultPads() : Array.from({ length: 9 }, () => emptyPad()),
   }
 }
@@ -127,6 +129,7 @@ function migratePads(rawPads: unknown, rows: number, cols: number): PadSlot[] {
       id: existing?.id || createId(),
       hotkey: normalizeHotkey(existing?.hotkey ?? null),
       clip: existing?.clip ?? null,
+      color: isPastelColor(existing?.color) ? existing.color : null,
     })
   }
   return pads
@@ -153,6 +156,7 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
         id: existing?.id || createId(),
         hotkey,
         clip: existing?.clip ?? null,
+        color: isPastelColor(existing?.color) ? existing.color : null,
       }
     })
   } else if (Array.isArray(data.clips)) {
@@ -227,6 +231,7 @@ export function normalizeBoard(raw: unknown): SoundboardState {
         name: s.name || `Scene ${index + 1}`,
         rows,
         cols,
+        color: isPastelColor(s.color) ? s.color : null,
         pads: migratePads(s.pads, rows, cols),
       }
     })

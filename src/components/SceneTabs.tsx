@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { formatCombo } from '../lib/hotkeys'
 import { useI18n } from '../i18n/I18nContext'
 import type { Scene } from '../types/soundboard'
+import { ColorSwatchPicker } from './ColorSwatchPicker'
 
 interface SceneTabsProps {
   scenes: Scene[]
   activeSceneId: string
   sceneCycleCombo: string | null
   bindingSceneCycle: boolean
+  editMode: boolean
   onSelect: (id: string) => void
   onAdd: () => void
   onRename: (id: string, name: string) => void
   onRemove: (id: string) => void
+  onColor: (id: string, color: string | null) => void
   onStartCycleBind: () => void
   onClearCycleBind: () => void
 }
@@ -21,10 +24,12 @@ export function SceneTabs({
   activeSceneId,
   sceneCycleCombo,
   bindingSceneCycle,
+  editMode,
   onSelect,
   onAdd,
   onRename,
   onRemove,
+  onColor,
   onStartCycleBind,
   onClearCycleBind,
 }: SceneTabsProps) {
@@ -95,13 +100,29 @@ export function SceneTabs({
         {scenes.map((scene) => {
           const selected = scene.id === activeSceneId
           const editing = scene.id === editingId
+          const tint = scene.color || undefined
 
           return (
             <div
               key={scene.id}
-              className={`scenes__tab-wrap ${selected ? 'scenes__tab-wrap--active' : ''}`}
+              className={[
+                'scenes__tab-wrap',
+                selected ? 'scenes__tab-wrap--active' : '',
+                tint ? 'scenes__tab-wrap--tinted' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              style={tint ? ({ '--scene-tint': tint } as CSSProperties) : undefined}
               role="presentation"
             >
+              {editMode && !editing ? (
+                <ColorSwatchPicker
+                  color={scene.color}
+                  onChange={(color) => onColor(scene.id, color)}
+                  label={t('pickSceneColor')}
+                />
+              ) : null}
+
               {editing ? (
                 <input
                   ref={inputRef}

@@ -147,6 +147,7 @@ export function useSoundboard() {
       sceneIndex: Math.max(0, idx),
       sceneCount: next.scenes.length,
       sceneNames: next.scenes.map((s) => s.name),
+      sceneCycleCombo: next.sceneCycleCombo,
       cols: scene?.cols ?? 3,
       rows: scene?.rows ?? 1,
       pads: (scene?.pads ?? []).map((pad) => ({
@@ -365,6 +366,18 @@ export function useSoundboard() {
     [updateBoard],
   )
 
+  const setPadColor = useCallback(
+    (padId: string, color: string | null) => {
+      updateBoard((prev) =>
+        mapActiveScene(prev, (scene) => ({
+          ...scene,
+          pads: scene.pads.map((p) => (p.id === padId ? { ...p, color } : p)),
+        })),
+      )
+    },
+    [updateBoard],
+  )
+
   const startBind = useCallback((padId: string) => {
     setBindingSceneCycle(false)
     setBindingPadId(padId)
@@ -461,6 +474,16 @@ export function useSoundboard() {
       updateBoard((prev) => ({
         ...prev,
         scenes: prev.scenes.map((s) => (s.id === sceneId ? { ...s, name } : s)),
+      }))
+    },
+    [updateBoard],
+  )
+
+  const setSceneColor = useCallback(
+    (sceneId: string, color: string | null) => {
+      updateBoard((prev) => ({
+        ...prev,
+        scenes: prev.scenes.map((s) => (s.id === sceneId ? { ...s, color } : s)),
       }))
     },
     [updateBoard],
@@ -746,6 +769,7 @@ export function useSoundboard() {
     clearPad,
     setPadVolume,
     setPadHotkey,
+    setPadColor,
     startBind,
     startSceneCycleBind,
     cancelBind,
@@ -757,6 +781,7 @@ export function useSoundboard() {
     setActiveScene,
     addScene,
     renameScene,
+    setSceneColor,
     removeScene,
     setMasterVolume,
     setAmbienceVolume,

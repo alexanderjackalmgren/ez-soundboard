@@ -17,6 +17,8 @@ export interface PadSlot {
   /** Combo string: "Numpad1" or "Ctrl+Numpad1" / "Alt+Numpad1" / "Shift+Numpad1", or null */
   hotkey: string | null
   clip: SoundClip | null
+  /** Optional pastel tint for visual cueing */
+  color?: string | null
 }
 
 export interface Scene {
@@ -25,6 +27,8 @@ export interface Scene {
   rows: number
   cols: number
   pads: PadSlot[]
+  /** Optional pastel tint for the scene tab */
+  color?: string | null
 }
 
 export interface AmbienceTrack {
@@ -99,6 +103,7 @@ export interface SceneWidgetInfo {
   sceneIndex: number
   sceneCount: number
   sceneNames: string[]
+  sceneCycleCombo: string | null
   cols: number
   rows: number
   pads: SceneWidgetPad[]

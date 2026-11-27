@@ -15,6 +15,7 @@ interface PadGridProps {
   onVolume: (padId: string, volume: number) => void
   onStartBind: (padId: string) => void
   onClearBind: (padId: string) => void
+  onColor: (padId: string, color: string | null) => void
   onToggleEdit: () => void
   onAddRow: () => void
   onAddCol: () => void
@@ -35,6 +36,7 @@ export function PadGrid({
   onVolume,
   onStartBind,
   onClearBind,
+  onColor,
   onToggleEdit,
   onAddRow,
   onAddCol,
@@ -85,6 +87,7 @@ export function PadGrid({
               onVolume={(v) => onVolume(pad.id, v)}
               onStartBind={() => onStartBind(pad.id)}
               onClearBind={() => onClearBind(pad.id)}
+              onColor={(color) => onColor(pad.id, color)}
             />
           ))}
         </section>

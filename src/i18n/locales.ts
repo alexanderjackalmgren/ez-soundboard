@@ -82,6 +82,10 @@ export type MessageKey =
   | 'deleteProfile'
   | 'confirmDelete'
   | 'profilesEmpty'
+  | 'pickColor'
+  | 'pickPadColor'
+  | 'pickSceneColor'
+  | 'clearColor'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -162,6 +166,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     deleteProfile: 'Delete',
     confirmDelete: 'Confirm delete',
     profilesEmpty: 'No saved profiles yet.',
+    pickColor: 'Color',
+    pickPadColor: 'Pad color',
+    pickSceneColor: 'Scene color',
+    clearColor: 'None',
   },
   sv: {
     appName: 'EZ Soundboard',
@@ -241,5 +249,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     deleteProfile: 'Ta bort',
     confirmDelete: 'Bekräfta borttagning',
     profilesEmpty: 'Inga sparade profiler ännu.',
+    pickColor: 'Färg',
+    pickPadColor: 'Knappfärg',
+    pickSceneColor: 'Scenfärg',
+    clearColor: 'Ingen',
   },
 }
