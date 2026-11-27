@@ -217,21 +217,14 @@ function clearGlobalHotkeys() {
   }
 }
 
-/** When the main window is focused, the renderer keydown handler owns input (avoids double-fire). */
-function mainWindowOwnsHotkeys() {
-  return Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused())
-}
-
-function fireGlobalHotkey(payload) {
-  if (mainWindowOwnsHotkeys()) return
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('hotkeys:fire', payload)
-  }
-}
-
+/**
+ * Global shortcuts consume key events on Windows even if the callback no-ops.
+ * Only register them while the main window is unfocused so in-app keys still work.
+ */
 function applyGlobalHotkeys() {
   clearGlobalHotkeys()
   if (!hotkeyState || !mainWindow || mainWindow.isDestroyed()) return
+  if (mainWindow.isFocused()) return
 
   const seen = new Set()
 
@@ -241,7 +234,9 @@ function applyGlobalHotkeys() {
     seen.add(accel)
     try {
       globalShortcut.register(accel, () => {
-        fireGlobalHotkey({ type: 'pad', combo })
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('hotkeys:fire', { type: 'pad', combo })
+        }
       })
     } catch (err) {
       console.warn('Failed to register pad hotkey', accel, err)
@@ -254,7 +249,9 @@ function applyGlobalHotkeys() {
       const combo = hotkeyState.sceneCycleCombo
       try {
         globalShortcut.register(accel, () => {
-          fireGlobalHotkey({ type: 'scene', combo })
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('hotkeys:fire', { type: 'scene', combo })
+          }
         })
       } catch (err) {
         console.warn('Failed to register scene hotkey', accel, err)
@@ -294,6 +291,13 @@ function createWindow() {
   if (isDev) {
     mainWindow.webContents.openDevTools({ mode: 'detach' })
   }
+
+  mainWindow.on('blur', () => {
+    applyGlobalHotkeys()
+  })
+  mainWindow.on('focus', () => {
+    clearGlobalHotkeys()
+  })
 
   mainWindow.on('closed', () => {
     mainWindow = null
@@ -596,6 +600,46 @@ ipcMain.handle('media:pickFolder', async () => {
     defaultPath: mediaDir(),
   })
   if (result.canceled || !result.filePaths.length) return null
+  const next = setCustomMediaPath(result.filePaths[0])
+  return {
+    path: next,
+    isCustom: true,
+    defaultPath: defaultMediaDir(),
+  }
+})
+
+/** Prompt + folder picker with no React overlay (avoids blanking the main window). */
+ipcMain.handle('media:ensureConfigured', async () => {
+  ensureDir(mediaDir())
+  if (customMediaPath) {
+    return {
+      path: mediaDir(),
+      isCustom: true,
+      defaultPath: defaultMediaDir(),
+    }
+  }
+
+  const parent = mainWindow
+  const { response } = await dialog.showMessageBox(parent ?? undefined, {
+    type: 'info',
+    buttons: ['Choose folder…', 'Cancel'],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+    title: 'Choose a media folder',
+    message: 'Choose a media folder',
+    detail:
+      'Before importing audio, choose a folder where EZ Soundboard should store clips and profiles.',
+  })
+  if (response !== 0) return null
+
+  const result = await dialog.showOpenDialog(parent ?? undefined, {
+    title: 'Choose media folder',
+    properties: ['openDirectory', 'createDirectory'],
+    defaultPath: defaultMediaDir(),
+  })
+  if (result.canceled || !result.filePaths.length) return null
+
   const next = setCustomMediaPath(result.filePaths[0])
   return {
     path: next,

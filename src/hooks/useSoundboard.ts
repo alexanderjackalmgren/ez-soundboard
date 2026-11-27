@@ -61,13 +61,11 @@ export function useSoundboard() {
   const [meterLevel, setMeterLevel] = useState(0)
   const [playingAmbience, setPlayingAmbience] = useState<Record<string, boolean>>({})
   const [importPrompt, setImportPrompt] = useState<PickedSource | null>(null)
-  const [mediaFolderPromptOpen, setMediaFolderPromptOpen] = useState(false)
   const [profiles, setProfiles] = useState<ProfileInfo[]>([])
   const [mediaInfo, setMediaInfo] = useState<MediaPathInfo | null>(null)
   const saveTimer = useRef<number | null>(null)
   const meterTimer = useRef<number | null>(null)
   const importDefer = useRef<((value: ImportClipResult | null) => void) | null>(null)
-  const mediaFolderDefer = useRef<((value: boolean) => void) | null>(null)
   const boardRef = useRef(board)
   boardRef.current = board
 
@@ -102,37 +100,17 @@ export function useSoundboard() {
     setImportPrompt(null)
   }, [])
 
-  const askMediaFolderSetup = useCallback(() => {
-    return new Promise<boolean>((resolve) => {
-      mediaFolderDefer.current = resolve
-      setMediaFolderPromptOpen(true)
-    })
-  }, [])
-
-  const resolveMediaFolderPrompt = useCallback((proceed: boolean) => {
-    mediaFolderDefer.current?.(proceed)
-    mediaFolderDefer.current = null
-    setMediaFolderPromptOpen(false)
-  }, [])
-
   const ensureMediaFolderSet = useCallback(async (): Promise<boolean> => {
-    if (!window.ezApi?.getMediaPath || !window.ezApi.pickMediaFolder) {
+    if (!window.ezApi?.ensureMediaConfigured) {
       setError('needsDesktop')
       return false
     }
-    const current = await window.ezApi.getMediaPath()
-    setMediaInfo(current)
-    if (current.isCustom) return true
-
-    const wantsSetup = await askMediaFolderSetup()
-    if (!wantsSetup) return false
-
-    const picked = await window.ezApi.pickMediaFolder()
-    if (!picked) return false
-    setMediaInfo(picked)
+    const configured = await window.ezApi.ensureMediaConfigured()
+    if (!configured) return false
+    setMediaInfo(configured)
     await refreshProfiles()
     return true
-  }, [askMediaFolderSetup, refreshProfiles])
+  }, [refreshProfiles])
 
   const importClipsInteractive = useCallback(async (): Promise<ImportedClipPayload[]> => {
     if (!window.ezApi?.pickSources || !window.ezApi.importClip) {
@@ -756,7 +734,6 @@ export function useSoundboard() {
     meterLevel,
     playingAmbience,
     importPrompt,
-    mediaFolderPromptOpen,
     profiles,
     mediaInfo,
     setError,
@@ -794,7 +771,6 @@ export function useSoundboard() {
     stopAllSfx,
     stopAll,
     resolveImportPrompt,
-    resolveMediaFolderPrompt,
     saveProfile,
     loadProfile,
     deleteProfile,

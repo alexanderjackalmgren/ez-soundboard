@@ -112,7 +112,7 @@ export function SceneWidget() {
         <div className="scene-widget__dial" aria-live="polite">
           <div
             className="scene-widget__reel"
-            style={{ transform: `translateY(${-index * 100}%)` }}
+            style={{ transform: `translateY(${-index * 1.55}rem)` }}
           >
             {names.map((name, i) => (
               <div

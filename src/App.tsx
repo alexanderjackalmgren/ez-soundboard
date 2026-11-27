@@ -1,7 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { AmbiencePanel } from './components/AmbiencePanel'
 import { ImportClipDialog } from './components/ImportClipDialog'
-import { MediaFolderRequiredDialog } from './components/MediaFolderRequiredDialog'
 import { OptionsPanel } from './components/OptionsPanel'
 import { PadGrid } from './components/PadGrid'
 import { SceneTabs } from './components/SceneTabs'
@@ -20,12 +19,7 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   const { t } = useI18n()
 
   const hotkeysEnabled =
-    sb.ready &&
-    !sb.optionsOpen &&
-    !sb.bindingPadId &&
-    !sb.bindingSceneCycle &&
-    !sb.importPrompt &&
-    !sb.mediaFolderPromptOpen
+    sb.ready && !sb.optionsOpen && !sb.bindingPadId && !sb.bindingSceneCycle && !sb.importPrompt
 
   usePadHotkeys(sb.triggerByHotkey, sb.handleSceneCombo, hotkeysEnabled)
   useGlobalHotkeyBridge(sb.triggerByHotkey, sb.handleSceneCombo, hotkeysEnabled)
@@ -180,12 +174,6 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onResetMediaFolder={() => void sb.resetMediaFolder()}
         onDeleteProfile={(id) => void sb.deleteProfile(id)}
         onClose={() => sb.setOptionsOpen(false)}
-      />
-
-      <MediaFolderRequiredDialog
-        open={sb.mediaFolderPromptOpen}
-        onChoose={() => sb.resolveMediaFolderPrompt(true)}
-        onCancel={() => sb.resolveMediaFolderPrompt(false)}
       />
 
       <ImportClipDialog

@@ -127,6 +127,7 @@ export interface EzApi {
   getMediaPath: () => Promise<MediaPathInfo>
   openMediaFolder: () => Promise<string>
   pickMediaFolder: () => Promise<MediaPathInfo | null>
+  ensureMediaConfigured: () => Promise<MediaPathInfo | null>
   resetMediaFolder: () => Promise<MediaPathInfo>
   listProfiles: () => Promise<ProfileInfo[]>
   saveProfile: (name: string, board: SoundboardState) => Promise<ProfileInfo>
