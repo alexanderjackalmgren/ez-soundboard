@@ -777,7 +777,9 @@ function downloadFile(url, destPath) {
       Accept: '*/*',
     }
     try {
-      headers.Referer = `${new URL(url).origin}/`
+      const host = new URL(url).hostname
+      // Zedge serves files from dw.zobj.net but expects a zedge referer
+      headers.Referer = /zobj\.net$/i.test(host) ? 'https://www.zedge.net/' : `${new URL(url).origin}/`
     } catch {
       // ignore
     }
@@ -822,10 +824,10 @@ function downloadFile(url, destPath) {
 function guessAudioNameFromUrl(url) {
   try {
     const parsed = new URL(url)
+    const fileParam = parsed.searchParams.get('filename') || parsed.searchParams.get('f')
+    if (fileParam) return path.parse(fileParam).name
     const base = path.basename(parsed.pathname) || 'clip.mp3'
     const withoutExt = base.replace(/\.(mp3|m4a|ogg|wav|aac|flac)$/i, '')
-    const filenameParam = parsed.searchParams.get('filename')
-    if (filenameParam) return path.parse(filenameParam).name
     return decodeURIComponent(withoutExt).replace(/[<>:"/\\|?*]/g, '_').trim() || 'clip'
   } catch {
     return 'clip'
@@ -834,19 +836,29 @@ function guessAudioNameFromUrl(url) {
 
 function isLikelyAudioUrl(url) {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false
-  if (/\.(mp3|m4a|ogg|wav|aac|flac)(\?|#|$)/i.test(url)) return true
-  if (/\/(?:audio|sound|sounds|board_sounds|transcoding)\//i.test(url)) return true
+  if (/\.(mp3|m4a|ogg|wav|aac|flac)(\?|#|&|$)/i.test(url)) return true
+  if (/\/(?:audio|sound|sounds|board_sounds|transcoding|download)\//i.test(url)) return true
+  if (/dw\.zobj\.net\/download\//i.test(url)) return true
+  if (/[?&]f=[^&]+\.(?:mp3|m4a|ogg|wav|aac|flac)(?:&|$)/i.test(url)) return true
   return false
 }
 
 function grabberExtractInPage() {
   const found = new Map()
 
+  function normalizeCaptured(raw) {
+    return String(raw || '')
+      .replace(/\\u0026/gi, '&')
+      .replace(/\\\//g, '/')
+      .replace(/&amp;/g, '&')
+  }
+
   function nameFromUrl(clean) {
     try {
       const u = new URL(clean)
       const raw =
         u.searchParams.get('filename') ||
+        u.searchParams.get('f') ||
         decodeURIComponent(u.pathname.split('/').pop() || 'clip')
       return raw.replace(/\.(mp3|m4a|ogg|wav|aac|flac)$/i, '')
     } catch {
@@ -854,27 +866,35 @@ function grabberExtractInPage() {
     }
   }
 
+  function looksLikeAudio(clean) {
+    return (
+      /\.(mp3|m4a|ogg|wav|aac|flac)(\?|#|&|$)/i.test(clean) ||
+      /\/(?:audio|sound|sounds|board_sounds|transcoding|download)\//i.test(clean) ||
+      /dw\.zobj\.net\/download\//i.test(clean) ||
+      /[?&]f=[^&]+\.(?:mp3|m4a|ogg|wav|aac|flac)(?:&|$)/i.test(clean)
+    )
+  }
+
   function add(url, title, duration) {
     if (!url || typeof url !== 'string') return
-    let absolute = url
+    let absolute = normalizeCaptured(url)
     try {
-      absolute = new URL(url, location.href).href
+      absolute = new URL(absolute, location.href).href
     } catch {
       return
     }
     if (!/^https?:/i.test(absolute)) return
     const clean = absolute.split('#')[0]
-    const looksAudio =
-      /\.(mp3|m4a|ogg|wav|aac|flac)(\?|#|$)/i.test(clean) ||
-      /\/(?:audio|sound|sounds|board_sounds|transcoding)\//i.test(clean)
-    if (!looksAudio) return
+    if (!looksLikeAudio(clean)) return
 
     const fallback = nameFromUrl(clean)
     let name = title && String(title).trim()
     if (name) {
       name = name
         .replace(/^Play\s+/i, '')
+        .replace(/^Ringtone:\s*/i, '')
         .replace(/\s+sound$/i, '')
+        .replace(/\d+\s*s$/i, '')
         .trim()
     }
     if (!name) name = fallback
@@ -915,18 +935,25 @@ function grabberExtractInPage() {
     el.querySelectorAll('source').forEach((source) => add(source.src))
   })
 
-  const html = document.documentElement.innerHTML
+  const html = normalizeCaptured(document.documentElement.innerHTML)
+
+  // Zedge signed downloads: https://dw.zobj.net/download/v1/...?f=clip.mp3&special=...
+  const zedgeRe = /https:\/\/dw\.zobj\.net\/download\/v1\/[^"'\\\s<>]+/gi
+  for (const match of html.matchAll(zedgeRe)) {
+    add(match[0])
+  }
+
   const absoluteRe =
-    /https?:\/\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:\?[^"'\\\s<>]*)?/gi
+    /https?:\/\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:[?#&][^"'\\\s<>]*)?/gi
   for (const match of html.matchAll(absoluteRe)) {
-    add(match[0].replace(/&amp;/g, '&'))
+    add(match[0])
   }
 
   // Relative paths used by Myinstants and similar hosts
   const relativeRe =
     /(?:^|["'(=\s])(\/(?:media\/)?(?:sounds?|audio)\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:\?[^"'\\\s<>]*)?)/gi
   for (const match of html.matchAll(relativeRe)) {
-    add(match[1].replace(/&amp;/g, '&'))
+    add(match[1])
   }
 
   try {
@@ -1063,7 +1090,7 @@ async function downloadGrabberItem(item) {
   const preferred = String(item.title || guessAudioNameFromUrl(item.url))
     .replace(/[<>:"/\\|?*]/g, '_')
     .trim() || 'clip'
-  const extMatch = item.url.match(/\.(mp3|m4a|ogg|wav|aac|flac)(?=[?#]|$)/i)
+  const extMatch = item.url.match(/\.(mp3|m4a|ogg|wav|aac|flac)(?=[?#&]|$)/i)
   const ext = extMatch ? `.${extMatch[1].toLowerCase()}` : '.mp3'
   const dest = path.join(mediaDir(), `${Date.now()}-${preferred}${ext}`)
   await downloadFile(item.url, dest)

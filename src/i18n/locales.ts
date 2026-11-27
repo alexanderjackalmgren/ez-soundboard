@@ -220,7 +220,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     soundGrabber: 'Sound Grabber',
     grabberTitle: 'Sound Grabber',
     grabberHint:
-      'Paste a page URL. EZ scans for playable audio links (Pixabay, Myinstants, and similar open hosts). Preview clips, queue what you want, and save them into your media folder.',
+      'Paste a page URL. EZ scans for playable audio links (Pixabay, Myinstants, Zedge, and similar hosts). Preview clips, queue what you want, and save them into your media folder.',
     grabberUrl: 'Page URL',
     grabberScan: 'Scan page',
     grabberScanningBtn: 'Scanning…',
@@ -339,7 +339,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     soundGrabber: 'Ljudhämtare',
     grabberTitle: 'Ljudhämtare',
     grabberHint:
-      'Klistra in en sid-URL. EZ söker efter spelbara ljudlänkar (Pixabay, Myinstants och liknande öppna sidor). Förhandslyssna, köa det du vill ha och spara till mediamappen.',
+      'Klistra in en sid-URL. EZ söker efter spelbara ljudlänkar (Pixabay, Myinstants, Zedge och liknande sidor). Förhandslyssna, köa det du vill ha och spara till mediamappen.',
     grabberUrl: 'Sid-URL',
     grabberScan: 'Skanna sida',
     grabberScanningBtn: 'Skannar…',
