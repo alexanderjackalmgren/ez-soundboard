@@ -336,6 +336,33 @@ export function MediaLibraryPane({
             {t('openMediaFolder')}
           </button>
         </div>
+        {creating ? (
+          <div className="media-library__create">
+            <input
+              type="text"
+              value={newFolderName}
+              autoFocus
+              aria-label={t('mediaLibraryNewFolderPrompt')}
+              onChange={(e) => setNewFolderName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void commitNewFolder()
+                }
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setCreating(false)
+                }
+              }}
+            />
+            <button type="button" onClick={() => void commitNewFolder()}>
+              {t('mediaLibraryNewFolder')}
+            </button>
+            <button type="button" onClick={() => setCreating(false)}>
+              {t('cancel')}
+            </button>
+          </div>
+        ) : null}
       </header>
 
       <label className="media-library__filter">
@@ -347,34 +374,6 @@ export function MediaLibraryPane({
           onChange={(e) => setFilter(e.target.value)}
         />
       </label>
-
-      {creating ? (
-        <div className="media-library__create">
-          <input
-            type="text"
-            value={newFolderName}
-            autoFocus
-            aria-label={t('mediaLibraryNewFolderPrompt')}
-            onChange={(e) => setNewFolderName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                void commitNewFolder()
-              }
-              if (e.key === 'Escape') {
-                e.preventDefault()
-                setCreating(false)
-              }
-            }}
-          />
-          <button type="button" onClick={() => void commitNewFolder()}>
-            {t('mediaLibraryNewFolder')}
-          </button>
-          <button type="button" onClick={() => setCreating(false)}>
-            {t('cancel')}
-          </button>
-        </div>
-      ) : null}
 
       <div
         className={`media-tree ${rootDrop ? 'media-tree--drop' : ''}`}

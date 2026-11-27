@@ -1546,27 +1546,45 @@ ipcMain.handle('media:createFolder', async (_event, request) => {
   }
 })
 
+async function removePathWithRetry(target) {
+  let lastErr = null
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      await fs.promises.rm(target, { recursive: true, force: true, maxRetries: 3, retryDelay: 80 })
+      if (!fs.existsSync(target)) return
+      lastErr = new Error('Path still exists after delete')
+    } catch (err) {
+      lastErr = err
+    }
+    await new Promise((resolve) => setTimeout(resolve, 80 * (attempt + 1)))
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Failed to delete')
+}
+
 ipcMain.handle('media:deleteEntry', async (_event, request) => {
   const rel = toPosixRel(request?.relativePath || '')
   if (!rel) throw new Error('Path required')
   const target = resolveMediaRelative(rel)
-  if (!fs.existsSync(target)) return { removedPaths: [] }
+  if (!fs.existsSync(target)) {
+    throw new Error(`Nothing to delete at “${rel}”`)
+  }
 
   const removedPaths = []
   const stat = fs.statSync(target)
   if (stat.isDirectory()) {
     removedPaths.push(...collectAudioPathsUnder(target))
-    fs.rmSync(target, { recursive: true, force: true })
   } else {
     removedPaths.push(target)
-    try {
-      fs.unlinkSync(target)
-    } catch (err) {
-      // Retry once after a short delay (Windows file locks)
-      await new Promise((resolve) => setTimeout(resolve, 120))
-      fs.unlinkSync(target)
-    }
   }
+
+  await removePathWithRetry(target)
+
+  if (fs.existsSync(target)) {
+    throw new Error(
+      `Could not delete “${rel}”. Close File Explorer windows on that folder and try again.`,
+    )
+  }
+
   return { removedPaths }
 })
 
