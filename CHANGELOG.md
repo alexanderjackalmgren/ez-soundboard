@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.12.1] — 2026-11-27
+
+### Changed
+- Add subtle text shadow on scene widget mini pad labels
+
 ## [0.12.0] — 2026-11-27
 
 ### Changed
