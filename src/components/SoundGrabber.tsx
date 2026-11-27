@@ -488,15 +488,6 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
                 onUse={handleUseSite}
               />
 
-              <SiteList
-                title={t('grabberBrowseSources')}
-                hint={t('grabberBrowseSourcesHint')}
-                sources={browseSources}
-                query={query}
-                busy={busy}
-                onUse={handleUseSite}
-              />
-
               <form className="grabber__scan" onSubmit={(e) => void scan(e)}>
                 <label className="modal__field grabber__url-field">
                   <span>{t('grabberUrl')}</span>
@@ -512,6 +503,15 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
                   {scanning ? t('grabberScanningBtn') : t('grabberScan')}
                 </button>
               </form>
+
+              <SiteList
+                title={t('grabberBrowseSources')}
+                hint={t('grabberBrowseSourcesHint')}
+                sources={browseSources}
+                query={query}
+                busy={busy}
+                onUse={handleUseSite}
+              />
             </section>
           </div>
 
