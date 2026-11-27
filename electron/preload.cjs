@@ -40,6 +40,12 @@ contextBridge.exposeInMainWorld('ezApi', {
     ipcRenderer.on('widget:position', listener)
     return () => ipcRenderer.removeListener('widget:position', listener)
   },
+  setWindowSize: (size) => ipcRenderer.invoke('window:setSize', size),
+  onWindowSize: (cb) => {
+    const listener = (_event, size) => cb(size)
+    ipcRenderer.on('window:size', listener)
+    return () => ipcRenderer.removeListener('window:size', listener)
+  },
   onGlobalHotkey: (cb) => {
     const listener = (_event, payload) => cb(payload)
     ipcRenderer.on('hotkeys:fire', listener)

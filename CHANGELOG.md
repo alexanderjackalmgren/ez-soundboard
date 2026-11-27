@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.13.0] — 2026-11-27
+
+### Changed
+- Remember main window size per profile
+
 ## [0.12.1] — 2026-11-27
 
 ### Changed

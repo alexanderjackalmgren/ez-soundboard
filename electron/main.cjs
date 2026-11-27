@@ -50,6 +50,17 @@ let widgetPosition = null
 /** @type {ReturnType<typeof setTimeout> | null} */
 let widgetPositionTimer = null
 
+const DEFAULT_WINDOW_WIDTH = 1100
+const DEFAULT_WINDOW_HEIGHT = 780
+const MIN_WINDOW_WIDTH = 800
+const MIN_WINDOW_HEIGHT = 560
+
+/** @type {{ width: number, height: number } | null} */
+let windowSize = null
+
+/** @type {ReturnType<typeof setTimeout> | null} */
+let windowSizeTimer = null
+
 /** @type {string | null} */
 let customMediaPath = null
 
@@ -281,12 +292,98 @@ function loadAppUrl(win, hash) {
   }
 }
 
+function normalizeWindowSize(value) {
+  if (!value || typeof value !== 'object') return null
+  if (typeof value.width !== 'number' || typeof value.height !== 'number') return null
+  if (Number.isNaN(value.width) || Number.isNaN(value.height)) return null
+  return {
+    width: Math.max(MIN_WINDOW_WIDTH, Math.round(value.width)),
+    height: Math.max(MIN_WINDOW_HEIGHT, Math.round(value.height)),
+  }
+}
+
+function readSavedWindowSize() {
+  try {
+    const boardPath = getUserDataPath('board.json')
+    if (!fs.existsSync(boardPath)) return null
+    const raw = JSON.parse(fs.readFileSync(boardPath, 'utf8'))
+    return normalizeWindowSize(raw?.windowSize)
+  } catch {
+    return null
+  }
+}
+
+function persistWindowSizeToBoard(size) {
+  const next = normalizeWindowSize(size)
+  if (!next) return
+  windowSize = next
+  try {
+    const boardPath = getUserDataPath('board.json')
+    let board = {}
+    if (fs.existsSync(boardPath)) {
+      board = JSON.parse(fs.readFileSync(boardPath, 'utf8'))
+    }
+    board.windowSize = next
+    fs.writeFileSync(boardPath, JSON.stringify(board, null, 2), 'utf8')
+  } catch (err) {
+    console.warn('Failed to persist window size', err)
+  }
+}
+
+function currentMainWindowSize() {
+  if (!mainWindow || mainWindow.isDestroyed()) return null
+  const bounds = typeof mainWindow.getNormalBounds === 'function'
+    ? mainWindow.getNormalBounds()
+    : mainWindow.getBounds()
+  return normalizeWindowSize({ width: bounds.width, height: bounds.height })
+}
+
+function emitWindowSize(immediate = false) {
+  const size = currentMainWindowSize()
+  if (!size) return
+  windowSize = size
+  const send = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('window:size', size)
+    }
+  }
+  if (immediate) {
+    if (windowSizeTimer) {
+      clearTimeout(windowSizeTimer)
+      windowSizeTimer = null
+    }
+    send()
+    return
+  }
+  if (windowSizeTimer) clearTimeout(windowSizeTimer)
+  windowSizeTimer = setTimeout(() => {
+    windowSizeTimer = null
+    send()
+  }, 150)
+}
+
+function applyWindowSize(size, { animate = false } = {}) {
+  const next = normalizeWindowSize(size)
+  if (!next || !mainWindow || mainWindow.isDestroyed()) return
+  windowSize = next
+  if (mainWindow.isMaximized()) return
+  const bounds = mainWindow.getBounds()
+  if (bounds.width === next.width && bounds.height === next.height) return
+  mainWindow.setSize(next.width, next.height, animate)
+}
+
 function createWindow() {
+  if (!windowSize) windowSize = readSavedWindowSize()
+  const size = windowSize || {
+    width: DEFAULT_WINDOW_WIDTH,
+    height: DEFAULT_WINDOW_HEIGHT,
+  }
+
   mainWindow = new BrowserWindow({
-    width: 1100,
-    height: 780,
-    minWidth: 800,
-    minHeight: 560,
+    width: size.width,
+    height: size.height,
+    minWidth: MIN_WINDOW_WIDTH,
+    minHeight: MIN_WINDOW_HEIGHT,
     title: 'EZ Soundboard',
     backgroundColor: '#1a1a1a',
     webPreferences: {
@@ -307,6 +404,19 @@ function createWindow() {
   })
   mainWindow.on('focus', () => {
     clearGlobalHotkeys()
+  })
+
+  mainWindow.on('resize', () => {
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isMaximized()) return
+    emitWindowSize(false)
+  })
+
+  mainWindow.on('close', () => {
+    const size = currentMainWindowSize()
+    if (size) {
+      emitWindowSize(true)
+      persistWindowSizeToBoard(size)
+    }
   })
 
   mainWindow.on('closed', () => {
@@ -757,8 +867,14 @@ ipcMain.handle('board:load', async () => {
 
 ipcMain.handle('board:save', async (_event, board) => {
   const boardPath = getUserDataPath('board.json')
+  const nextSize = normalizeWindowSize(board?.windowSize)
+  if (nextSize) windowSize = nextSize
   fs.writeFileSync(boardPath, JSON.stringify(board, null, 2), 'utf8')
   return true
+})
+
+ipcMain.handle('window:setSize', async (_event, size) => {
+  applyWindowSize(size)
 })
 
 ipcMain.handle('profiles:list', async () => {

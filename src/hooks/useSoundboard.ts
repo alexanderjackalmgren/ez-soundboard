@@ -161,6 +161,11 @@ export function useSoundboard() {
     })
   }, [])
 
+  const syncWindowSize = useCallback((next: SoundboardState) => {
+    if (!window.ezApi?.setWindowSize) return
+    void window.ezApi.setWindowSize(next.windowSize)
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     async function boot() {
@@ -182,12 +187,14 @@ export function useSoundboard() {
             })
             next.ambience.forEach((t) => preloadClip(t.fileUrl))
             syncWidget(next)
+            syncWindowSize(next)
             if (next.sceneWidgetVisible) {
               void window.ezApi.setSceneWidgetVisible(true)
             }
           } else {
             const next = emptyBoard()
             syncWidget(next)
+            syncWindowSize(next)
             if (next.sceneWidgetVisible) {
               void window.ezApi.setSceneWidgetVisible(true)
             }
@@ -205,18 +212,19 @@ export function useSoundboard() {
     return () => {
       cancelled = true
     }
-  }, [syncWidget, refreshProfiles, refreshMediaInfo])
+  }, [syncWidget, syncWindowSize, refreshProfiles, refreshMediaInfo])
 
   const persist = useCallback(
     (next: SoundboardState) => {
       syncWidget(next)
+      syncWindowSize(next)
       if (!window.ezApi) return
       if (saveTimer.current) window.clearTimeout(saveTimer.current)
       saveTimer.current = window.setTimeout(() => {
         void window.ezApi?.saveBoard(next)
       }, 250)
     },
-    [syncWidget],
+    [syncWidget, syncWindowSize],
   )
 
   const updateBoard = useCallback(
@@ -691,6 +699,17 @@ export function useSoundboard() {
         const cur = prev.sceneWidgetPosition
         if (cur && cur.x === position.x && cur.y === position.y) return prev
         return { ...prev, sceneWidgetPosition: position }
+      })
+    })
+  }, [updateBoard])
+
+  useEffect(() => {
+    if (!window.ezApi?.onWindowSize) return
+    return window.ezApi.onWindowSize((size) => {
+      updateBoard((prev) => {
+        const cur = prev.windowSize
+        if (cur && cur.width === size.width && cur.height === size.height) return prev
+        return { ...prev, windowSize: size }
       })
     })
   }, [updateBoard])

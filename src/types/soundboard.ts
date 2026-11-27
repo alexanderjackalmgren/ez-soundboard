@@ -56,6 +56,8 @@ export interface SoundboardState {
   sceneWidgetExtended: boolean
   /** Compact widget top-left; null uses OS default placement */
   sceneWidgetPosition: { x: number; y: number } | null
+  /** Main window size; null uses default 1100×780 */
+  windowSize: { width: number; height: number } | null
   activeProfileId?: string | null
   activeProfileName?: string | null
 }
@@ -102,6 +104,11 @@ export interface SceneWidgetPad {
 export interface SceneWidgetPosition {
   x: number
   y: number
+}
+
+export interface WindowSize {
+  width: number
+  height: number
 }
 
 export interface SceneWidgetInfo {
@@ -156,6 +163,8 @@ export interface EzApi {
   setWidgetExpanded: (expanded: boolean) => Promise<void>
   onWidgetPad: (cb: (padId: string) => void) => () => void
   onWidgetPosition: (cb: (position: SceneWidgetPosition) => void) => () => void
+  setWindowSize: (size: WindowSize | null) => Promise<void>
+  onWindowSize: (cb: (size: WindowSize) => void) => () => void
   onGlobalHotkey: (cb: (payload: GlobalHotkeyPayload) => void) => () => void
 }
 

@@ -13,7 +13,7 @@ import {
   type SoundboardState,
 } from '../types/soundboard'
 
-export const BOARD_VERSION = 9
+export const BOARD_VERSION = 10
 
 export function emptyPad(hotkey: string | null = null): PadSlot {
   return { id: createId(), hotkey, clip: null, color: null }
@@ -48,6 +48,7 @@ export function emptyBoard(): SoundboardState {
     sceneWidgetVisible: true,
     sceneWidgetExtended: false,
     sceneWidgetPosition: null,
+    windowSize: null,
   }
 }
 
@@ -57,6 +58,20 @@ function migrateWidgetPosition(value: unknown): { x: number; y: number } | null 
   if (typeof raw.x !== 'number' || typeof raw.y !== 'number') return null
   if (Number.isNaN(raw.x) || Number.isNaN(raw.y)) return null
   return { x: Math.round(raw.x), y: Math.round(raw.y) }
+}
+
+const MIN_WINDOW_WIDTH = 800
+const MIN_WINDOW_HEIGHT = 560
+
+function migrateWindowSize(value: unknown): { width: number; height: number } | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as { width?: unknown; height?: unknown }
+  if (typeof raw.width !== 'number' || typeof raw.height !== 'number') return null
+  if (Number.isNaN(raw.width) || Number.isNaN(raw.height)) return null
+  return {
+    width: Math.max(MIN_WINDOW_WIDTH, Math.round(raw.width)),
+    height: Math.max(MIN_WINDOW_HEIGHT, Math.round(raw.height)),
+  }
 }
 
 export function getActiveScene(board: SoundboardState): Scene {
@@ -220,6 +235,7 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
     sceneWidgetVisible: true,
     sceneWidgetExtended: false,
     sceneWidgetPosition: null,
+    windowSize: null,
   }
 }
 
@@ -291,6 +307,7 @@ export function normalizeBoard(raw: unknown): SoundboardState {
       sceneWidgetVisible,
       sceneWidgetExtended: Boolean(data.sceneWidgetExtended),
       sceneWidgetPosition: migrateWidgetPosition(data.sceneWidgetPosition),
+      windowSize: migrateWindowSize(data.windowSize),
       activeProfileId:
         typeof data.activeProfileId === 'string' ? data.activeProfileId : null,
       activeProfileName:
