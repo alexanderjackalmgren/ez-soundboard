@@ -30,30 +30,30 @@ export function SceneTabs({
 
   return (
     <div className="scenes">
-      <div className="scenes__tabs" role="tablist" aria-label={t('scenes')}>
-        {active ? (
-          <>
+      {active ? (
+        <div className="scenes__bind-row">
+          <button
+            type="button"
+            className={`scenes__bind ${bindingSceneId === active.id ? 'scenes__bind--active' : ''}`}
+            onClick={() => onStartBind(active.id)}
+            title={t('bindScene')}
+          >
+            ⌨ {bindingSceneId === active.id ? t('pressCombo') : t('bindScene')}
+          </button>
+          {active.switchCombo ? (
             <button
               type="button"
-              className={`scenes__bind ${bindingSceneId === active.id ? 'scenes__bind--active' : ''}`}
-              onClick={() => onStartBind(active.id)}
-              title={t('bindScene')}
+              className="scenes__unbind"
+              onClick={() => onClearBind(active.id)}
+              title={`${t('clearBind')} (${formatCombo(active.switchCombo)})`}
             >
-              ⌨ {bindingSceneId === active.id ? t('pressCombo') : t('bindScene')}
+              {formatCombo(active.switchCombo)} ×
             </button>
-            {active.switchCombo ? (
-              <button
-                type="button"
-                className="scenes__unbind"
-                onClick={() => onClearBind(active.id)}
-                title={`${t('clearBind')} (${formatCombo(active.switchCombo)})`}
-              >
-                {formatCombo(active.switchCombo)} ×
-              </button>
-            ) : null}
-          </>
-        ) : null}
+          ) : null}
+        </div>
+      ) : null}
 
+      <div className="scenes__tabs" role="tablist" aria-label={t('scenes')}>
         {scenes.map((scene) => (
           <button
             key={scene.id}

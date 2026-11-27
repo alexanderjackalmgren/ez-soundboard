@@ -529,6 +529,13 @@ body {
   gap: 0.55rem;
 }
 
+.scenes__bind-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
 .scenes__tabs {
   display: flex;
   flex-wrap: wrap;

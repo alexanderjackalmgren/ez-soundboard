@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.3.3] — 2026-11-27
+
+### Changed
+- Move scene bind switch to its own row above scene tabs
+
 ## [0.3.2] — 2026-11-27
 
 ### Changed
