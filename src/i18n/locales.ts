@@ -62,8 +62,14 @@ export type MessageKey =
   | 'cancel'
   | 'mediaFolder'
   | 'openMediaFolder'
+  | 'chooseMediaFolder'
+  | 'resetMediaFolder'
+  | 'mediaFolderCustom'
+  | 'mediaFolderDefault'
   | 'profiles'
   | 'profilesHint'
+  | 'profilesManageHint'
+  | 'profileSelect'
   | 'activeProfile'
   | 'profileName'
   | 'profileNamePlaceholder'
@@ -71,6 +77,7 @@ export type MessageKey =
   | 'saveProfileAs'
   | 'loadProfile'
   | 'deleteProfile'
+  | 'confirmDelete'
   | 'profilesEmpty'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
@@ -130,9 +137,15 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     importConfirm: 'Import',
     cancel: 'Cancel',
     mediaFolder: 'Media folder',
-    openMediaFolder: 'Open media folder',
+    openMediaFolder: 'Open folder',
+    chooseMediaFolder: 'Choose folder…',
+    resetMediaFolder: 'Use default',
+    mediaFolderCustom: 'Using a custom media folder.',
+    mediaFolderDefault: 'Using the default media folder next to the app.',
     profiles: 'Profiles',
     profilesHint: 'Save board layouts for different DnD scenarios.',
+    profilesManageHint: 'Save and load from the toolbar. Delete unused profiles here.',
+    profileSelect: 'Select profile…',
     activeProfile: 'Active',
     profileName: 'Profile name',
     profileNamePlaceholder: 'Tavern night',
@@ -140,6 +153,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     saveProfileAs: 'Save as new',
     loadProfile: 'Load',
     deleteProfile: 'Delete',
+    confirmDelete: 'Confirm delete',
     profilesEmpty: 'No saved profiles yet.',
   },
   sv: {
@@ -198,9 +212,15 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     importConfirm: 'Importera',
     cancel: 'Avbryt',
     mediaFolder: 'Mediamapp',
-    openMediaFolder: 'Öppna mediamapp',
+    openMediaFolder: 'Öppna mapp',
+    chooseMediaFolder: 'Välj mapp…',
+    resetMediaFolder: 'Använd standard',
+    mediaFolderCustom: 'Använder en anpassad mediamapp.',
+    mediaFolderDefault: 'Använder standardmappen bredvid appen.',
     profiles: 'Profiler',
     profilesHint: 'Spara layouter för olika DnD-scenarion.',
+    profilesManageHint: 'Spara och ladda från verktygsfältet. Ta bort profiler här.',
+    profileSelect: 'Välj profil…',
     activeProfile: 'Aktiv',
     profileName: 'Profilnamn',
     profileNamePlaceholder: 'Taverna',
@@ -208,6 +228,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     saveProfileAs: 'Spara som ny',
     loadProfile: 'Ladda',
     deleteProfile: 'Ta bort',
+    confirmDelete: 'Bekräfta borttagning',
     profilesEmpty: 'Inga sparade profiler ännu.',
   },
 }

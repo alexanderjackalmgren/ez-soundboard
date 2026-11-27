@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('ezApi', {
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
   getMediaPath: () => ipcRenderer.invoke('media:getPath'),
   openMediaFolder: () => ipcRenderer.invoke('media:openFolder'),
+  pickMediaFolder: () => ipcRenderer.invoke('media:pickFolder'),
+  resetMediaFolder: () => ipcRenderer.invoke('media:resetFolder'),
   listProfiles: () => ipcRenderer.invoke('profiles:list'),
   saveProfile: (name, board) => ipcRenderer.invoke('profiles:save', name, board),
   loadProfile: (id) => ipcRenderer.invoke('profiles:load', id),

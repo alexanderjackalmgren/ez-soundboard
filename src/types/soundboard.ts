@@ -78,11 +78,18 @@ export interface ProfileInfo {
   updatedAt: string
 }
 
+export interface MediaPathInfo {
+  path: string
+  isCustom: boolean
+  defaultPath: string
+}
+
 export interface SceneWidgetInfo {
   visible: boolean
   sceneName: string
   sceneIndex: number
   sceneCount: number
+  sceneNames: string[]
 }
 
 export interface GlobalHotkeyPayload {
@@ -105,8 +112,10 @@ export interface EzApi {
   loadBoard: () => Promise<SoundboardState | null>
   saveBoard: (board: SoundboardState) => Promise<boolean>
   openExternal: (url: string) => Promise<void>
-  getMediaPath: () => Promise<string>
+  getMediaPath: () => Promise<MediaPathInfo>
   openMediaFolder: () => Promise<string>
+  pickMediaFolder: () => Promise<MediaPathInfo | null>
+  resetMediaFolder: () => Promise<MediaPathInfo>
   listProfiles: () => Promise<ProfileInfo[]>
   saveProfile: (name: string, board: SoundboardState) => Promise<ProfileInfo>
   loadProfile: (id: string) => Promise<SoundboardState>

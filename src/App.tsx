@@ -79,9 +79,14 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         masterVolume={sb.board.masterVolume}
         meterLevel={sb.meterLevel}
         appVersion={sb.appVersion}
+        profiles={sb.profiles}
+        activeProfileId={sb.board.activeProfileId}
+        activeProfileName={sb.board.activeProfileName}
         onMasterVolume={sb.setMasterVolume}
         onStopAll={sb.stopAllSfx}
         onOpenOptions={() => sb.setOptionsOpen(true)}
+        onSaveProfile={(name) => void sb.saveProfile(name, false)}
+        onLoadProfile={(id) => void sb.loadProfile(id)}
       />
 
       {errorText ? (
@@ -152,13 +157,13 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         rows={scene.rows}
         cols={scene.cols}
         sceneWidgetVisible={sb.board.sceneWidgetVisible}
-        activeProfileName={sb.board.activeProfileName}
+        mediaInfo={sb.mediaInfo}
         profiles={sb.profiles}
         onLocale={sb.setLocale}
         onSceneWidgetVisible={sb.setSceneWidgetVisible}
         onOpenMediaFolder={() => void sb.openMediaFolder()}
-        onSaveProfile={(name, asNew) => void sb.saveProfile(name, asNew)}
-        onLoadProfile={(id) => void sb.loadProfile(id)}
+        onPickMediaFolder={() => void sb.pickMediaFolder()}
+        onResetMediaFolder={() => void sb.resetMediaFolder()}
         onDeleteProfile={(id) => void sb.deleteProfile(id)}
         onClose={() => sb.setOptionsOpen(false)}
       />

@@ -12,7 +12,7 @@ import {
   type SoundboardState,
 } from '../types/soundboard'
 
-export const BOARD_VERSION = 5
+export const BOARD_VERSION = 6
 
 export function emptyPad(hotkey: string | null = null): PadSlot {
   return { id: createId(), hotkey, clip: null }
@@ -43,7 +43,7 @@ export function emptyBoard(): SoundboardState {
     scenes: [scene],
     sceneCycleCombo: null,
     ambience: [],
-    sceneWidgetVisible: false,
+    sceneWidgetVisible: true,
   }
 }
 
@@ -193,7 +193,7 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
     scenes: [scene],
     sceneCycleCombo: null,
     ambience: [],
-    sceneWidgetVisible: false,
+    sceneWidgetVisible: true,
   }
 }
 
@@ -209,7 +209,11 @@ export function normalizeBoard(raw: unknown): SoundboardState {
       ? Math.min(1, Math.max(0, data.ambienceVolume))
       : base.ambienceVolume
   const locale: Locale = data.locale === 'sv' ? 'sv' : 'en'
-  const sceneWidgetVisible = Boolean(data.sceneWidgetVisible)
+  const rawVersion = typeof data.version === 'number' ? data.version : 0
+  // v6+: scene widget on by default (including upgrade from older boards)
+  let sceneWidgetVisible =
+    typeof data.sceneWidgetVisible === 'boolean' ? data.sceneWidgetVisible : true
+  if (rawVersion < 6) sceneWidgetVisible = true
 
   if (Array.isArray(data.scenes) && data.scenes.length > 0) {
     const rawScenes = data.scenes as Array<Scene & { switchCombo?: string | null }>

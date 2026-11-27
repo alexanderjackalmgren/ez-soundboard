@@ -7,6 +7,16 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.8.0] — 2026-11-27
+
+### Added
+- Choose / reset media folder from Options
+- Save / Load profile controls on the toolbar next to Options
+- Scene widget help (?) tooltip and dial-style scene scroll animation
+
+### Changed
+- Scene widget is visible by default
+
 ## [0.7.1] — 2026-11-27
 
 ### Fixed

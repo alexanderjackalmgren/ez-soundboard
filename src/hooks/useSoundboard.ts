@@ -29,6 +29,7 @@ import type { ImportClipResult } from '../components/ImportClipDialog'
 import {
   MAX_SCENES,
   type ImportedClipPayload,
+  type MediaPathInfo,
   type PadSlot,
   type PickedSource,
   type ProfileInfo,
@@ -61,6 +62,7 @@ export function useSoundboard() {
   const [playingAmbience, setPlayingAmbience] = useState<Record<string, boolean>>({})
   const [importPrompt, setImportPrompt] = useState<PickedSource | null>(null)
   const [profiles, setProfiles] = useState<ProfileInfo[]>([])
+  const [mediaInfo, setMediaInfo] = useState<MediaPathInfo | null>(null)
   const saveTimer = useRef<number | null>(null)
   const meterTimer = useRef<number | null>(null)
   const importDefer = useRef<((value: ImportClipResult | null) => void) | null>(null)
@@ -73,6 +75,15 @@ export function useSoundboard() {
       setProfiles(await window.ezApi.listProfiles())
     } catch {
       setProfiles([])
+    }
+  }, [])
+
+  const refreshMediaInfo = useCallback(async () => {
+    if (!window.ezApi?.getMediaPath) return
+    try {
+      setMediaInfo(await window.ezApi.getMediaPath())
+    } catch {
+      setMediaInfo(null)
     }
   }, [])
 
@@ -119,6 +130,7 @@ export function useSoundboard() {
       sceneName: scene?.name ?? 'Scene',
       sceneIndex: Math.max(0, idx),
       sceneCount: next.scenes.length,
+      sceneNames: next.scenes.map((s) => s.name),
     })
   }, [])
 
@@ -146,8 +158,15 @@ export function useSoundboard() {
             if (next.sceneWidgetVisible) {
               void window.ezApi.setSceneWidgetVisible(true)
             }
+          } else {
+            const next = emptyBoard()
+            syncWidget(next)
+            if (next.sceneWidgetVisible) {
+              void window.ezApi.setSceneWidgetVisible(true)
+            }
           }
           void refreshProfiles()
+          void refreshMediaInfo()
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load board')
@@ -159,7 +178,7 @@ export function useSoundboard() {
     return () => {
       cancelled = true
     }
-  }, [syncWidget, refreshProfiles])
+  }, [syncWidget, refreshProfiles, refreshMediaInfo])
 
   const persist = useCallback(
     (next: SoundboardState) => {
@@ -575,9 +594,33 @@ export function useSoundboard() {
     await window.ezApi.openMediaFolder()
   }, [])
 
+  const pickMediaFolder = useCallback(async () => {
+    if (!window.ezApi?.pickMediaFolder) {
+      setError('needsDesktop')
+      return
+    }
+    const next = await window.ezApi.pickMediaFolder()
+    if (next) {
+      setMediaInfo(next)
+      await refreshProfiles()
+    }
+  }, [refreshProfiles])
+
+  const resetMediaFolder = useCallback(async () => {
+    if (!window.ezApi?.resetMediaFolder) {
+      setError('needsDesktop')
+      return
+    }
+    setMediaInfo(await window.ezApi.resetMediaFolder())
+    await refreshProfiles()
+  }, [refreshProfiles])
+
   useEffect(() => {
-    if (optionsOpen) void refreshProfiles()
-  }, [optionsOpen, refreshProfiles])
+    if (optionsOpen) {
+      void refreshProfiles()
+      void refreshMediaInfo()
+    }
+  }, [optionsOpen, refreshProfiles, refreshMediaInfo])
 
   const removeAmbience = useCallback(
     async (id: string) => {
@@ -657,6 +700,7 @@ export function useSoundboard() {
     playingAmbience,
     importPrompt,
     profiles,
+    mediaInfo,
     setError,
     setEditMode,
     setOptionsOpen,
@@ -695,6 +739,8 @@ export function useSoundboard() {
     loadProfile,
     deleteProfile,
     openMediaFolder,
+    pickMediaFolder,
+    resetMediaFolder,
     refreshProfiles,
   }
 }

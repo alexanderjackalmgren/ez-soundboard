@@ -24,13 +24,17 @@ let widgetWindow = null
 /** @type {{ padCombos: string[], sceneCycleCombo: string | null } | null} */
 let hotkeyState = null
 
-/** @type {{ visible: boolean, sceneName: string, sceneIndex: number, sceneCount: number }} */
+/** @type {{ visible: boolean, sceneName: string, sceneIndex: number, sceneCount: number, sceneNames: string[] }} */
 let widgetInfo = {
-  visible: false,
+  visible: true,
   sceneName: 'Scene 1',
   sceneIndex: 0,
   sceneCount: 1,
+  sceneNames: ['Scene 1'],
 }
+
+/** @type {string | null} */
+let customMediaPath = null
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -51,11 +55,56 @@ function getUserDataPath(...segments) {
   return path.join(app.getPath('userData'), ...segments)
 }
 
-function mediaDir() {
+function mediaConfigPath() {
+  return getUserDataPath('media-config.json')
+}
+
+function defaultMediaDir() {
   if (app.isPackaged) {
     return path.join(path.dirname(app.getPath('exe')), 'media')
   }
   return path.join(process.cwd(), 'media')
+}
+
+function loadCustomMediaPath() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(mediaConfigPath(), 'utf8'))
+    if (raw && typeof raw.mediaPath === 'string' && raw.mediaPath.trim()) {
+      return path.resolve(raw.mediaPath)
+    }
+  } catch {
+    // ignore
+  }
+  return null
+}
+
+function mediaDir() {
+  return customMediaPath || defaultMediaDir()
+}
+
+function setCustomMediaPath(dir) {
+  const resolved = path.resolve(dir)
+  ensureDir(resolved)
+  customMediaPath = resolved
+  fs.writeFileSync(
+    mediaConfigPath(),
+    JSON.stringify({ mediaPath: resolved }, null, 2),
+    'utf8',
+  )
+  ensureDir(profilesDir())
+  return resolved
+}
+
+function clearCustomMediaPath() {
+  customMediaPath = null
+  try {
+    if (fs.existsSync(mediaConfigPath())) fs.unlinkSync(mediaConfigPath())
+  } catch {
+    // ignore
+  }
+  ensureDir(mediaDir())
+  ensureDir(profilesDir())
+  return mediaDir()
 }
 
 function profilesDir() {
@@ -255,8 +304,8 @@ function createWidgetWindow() {
   }
 
   widgetWindow = new BrowserWindow({
-    width: 220,
-    height: 72,
+    width: 280,
+    height: 80,
     resizable: false,
     maximizable: false,
     minimizable: false,
@@ -368,6 +417,7 @@ function importSourceFile(sourcePath, preferredName, move) {
 }
 
 app.whenReady().then(() => {
+  customMediaPath = loadCustomMediaPath()
   ensureDir(mediaDir())
   ensureDir(legacyClipsDir())
   ensureDir(profilesDir())
@@ -478,12 +528,41 @@ ipcMain.handle('clips:deleteFile', async (_event, filePath) => {
 
 ipcMain.handle('media:getPath', async () => {
   ensureDir(mediaDir())
-  return mediaDir()
+  return {
+    path: mediaDir(),
+    isCustom: Boolean(customMediaPath),
+    defaultPath: defaultMediaDir(),
+  }
 })
 
 ipcMain.handle('media:openFolder', async () => {
   ensureDir(mediaDir())
   return shell.openPath(mediaDir())
+})
+
+ipcMain.handle('media:pickFolder', async () => {
+  const parent = BrowserWindow.getFocusedWindow() || mainWindow
+  const result = await dialog.showOpenDialog(parent ?? undefined, {
+    title: 'Choose media folder',
+    properties: ['openDirectory', 'createDirectory'],
+    defaultPath: mediaDir(),
+  })
+  if (result.canceled || !result.filePaths.length) return null
+  const next = setCustomMediaPath(result.filePaths[0])
+  return {
+    path: next,
+    isCustom: true,
+    defaultPath: defaultMediaDir(),
+  }
+})
+
+ipcMain.handle('media:resetFolder', async () => {
+  const next = clearCustomMediaPath()
+  return {
+    path: next,
+    isCustom: false,
+    defaultPath: defaultMediaDir(),
+  }
 })
 
 ipcMain.handle('board:load', async () => {
@@ -592,6 +671,9 @@ ipcMain.handle('widget:update', async (_event, info) => {
     sceneName: typeof info?.sceneName === 'string' ? info.sceneName : widgetInfo.sceneName,
     sceneIndex: typeof info?.sceneIndex === 'number' ? info.sceneIndex : widgetInfo.sceneIndex,
     sceneCount: typeof info?.sceneCount === 'number' ? info.sceneCount : widgetInfo.sceneCount,
+    sceneNames: Array.isArray(info?.sceneNames)
+      ? info.sceneNames.filter((n) => typeof n === 'string')
+      : widgetInfo.sceneNames,
   }
   if (!widgetInfo.visible) {
     if (widgetWindow && !widgetWindow.isDestroyed()) {

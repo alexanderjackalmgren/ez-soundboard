@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LOCALES, type Locale } from '../i18n/locales'
 import { useI18n } from '../i18n/I18nContext'
-import type { ProfileInfo } from '../types/soundboard'
+import type { MediaPathInfo, ProfileInfo } from '../types/soundboard'
 
 interface OptionsPanelProps {
   open: boolean
@@ -10,13 +10,13 @@ interface OptionsPanelProps {
   rows: number
   cols: number
   sceneWidgetVisible: boolean
-  activeProfileName?: string | null
+  mediaInfo: MediaPathInfo | null
   profiles: ProfileInfo[]
   onLocale: (locale: Locale) => void
   onSceneWidgetVisible: (visible: boolean) => void
   onOpenMediaFolder: () => void
-  onSaveProfile: (name: string, asNew?: boolean) => void
-  onLoadProfile: (id: string) => void
+  onPickMediaFolder: () => void
+  onResetMediaFolder: () => void
   onDeleteProfile: (id: string) => void
   onClose: () => void
 }
@@ -28,22 +28,22 @@ export function OptionsPanel({
   rows,
   cols,
   sceneWidgetVisible,
-  activeProfileName,
+  mediaInfo,
   profiles,
   onLocale,
   onSceneWidgetVisible,
   onOpenMediaFolder,
-  onSaveProfile,
-  onLoadProfile,
+  onPickMediaFolder,
+  onResetMediaFolder,
   onDeleteProfile,
   onClose,
 }: OptionsPanelProps) {
   const { t } = useI18n()
-  const [profileName, setProfileName] = useState(activeProfileName || '')
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
   useEffect(() => {
-    if (open) setProfileName(activeProfileName || '')
-  }, [open, activeProfileName])
+    if (!open) setConfirmDeleteId(null)
+  }, [open])
 
   if (!open) return null
 
@@ -86,49 +86,34 @@ export function OptionsPanel({
         </label>
         <p className="modal__meta">{t('sceneWidgetHint')}</p>
 
-        <div className="modal__field">
-          <span>{t('mediaFolder')}</span>
-          <button type="button" className="modal__btn" onClick={onOpenMediaFolder}>
-            {t('openMediaFolder')}
-          </button>
+        <div className="modal__section">
+          <h3>{t('mediaFolder')}</h3>
+          <p className="modal__path" title={mediaInfo?.path}>
+            {mediaInfo?.path ?? '…'}
+          </p>
+          {mediaInfo?.isCustom ? (
+            <p className="modal__meta">{t('mediaFolderCustom')}</p>
+          ) : (
+            <p className="modal__meta">{t('mediaFolderDefault')}</p>
+          )}
+          <div className="modal__actions">
+            <button type="button" className="modal__btn" onClick={onPickMediaFolder}>
+              {t('chooseMediaFolder')}
+            </button>
+            <button type="button" className="modal__btn" onClick={onOpenMediaFolder}>
+              {t('openMediaFolder')}
+            </button>
+            {mediaInfo?.isCustom ? (
+              <button type="button" className="modal__btn" onClick={onResetMediaFolder}>
+                {t('resetMediaFolder')}
+              </button>
+            ) : null}
+          </div>
         </div>
 
         <div className="modal__section">
           <h3>{t('profiles')}</h3>
-          <p className="modal__meta">{t('profilesHint')}</p>
-          {activeProfileName ? (
-            <p className="modal__meta">
-              {t('activeProfile')}: {activeProfileName}
-            </p>
-          ) : null}
-
-          <label className="modal__field">
-            <span>{t('profileName')}</span>
-            <input
-              type="text"
-              value={profileName}
-              placeholder={t('profileNamePlaceholder')}
-              onChange={(e) => setProfileName(e.target.value)}
-            />
-          </label>
-
-          <div className="modal__actions">
-            <button
-              type="button"
-              className="modal__btn"
-              onClick={() => onSaveProfile(profileName.trim() || t('profileNamePlaceholder'), false)}
-            >
-              {t('saveProfile')}
-            </button>
-            <button
-              type="button"
-              className="modal__btn"
-              onClick={() => onSaveProfile(profileName.trim() || t('profileNamePlaceholder'), true)}
-            >
-              {t('saveProfileAs')}
-            </button>
-          </div>
-
+          <p className="modal__meta">{t('profilesManageHint')}</p>
           {profiles.length ? (
             <ul className="profile-list">
               {profiles.map((profile) => (
@@ -142,12 +127,26 @@ export function OptionsPanel({
                     ) : null}
                   </div>
                   <div className="profile-list__actions">
-                    <button type="button" onClick={() => onLoadProfile(profile.id)}>
-                      {t('loadProfile')}
-                    </button>
-                    <button type="button" onClick={() => onDeleteProfile(profile.id)}>
-                      {t('deleteProfile')}
-                    </button>
+                    {confirmDeleteId === profile.id ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteProfile(profile.id)
+                            setConfirmDeleteId(null)
+                          }}
+                        >
+                          {t('confirmDelete')}
+                        </button>
+                        <button type="button" onClick={() => setConfirmDeleteId(null)}>
+                          {t('cancel')}
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" onClick={() => setConfirmDeleteId(profile.id)}>
+                        {t('deleteProfile')}
+                      </button>
+                    )}
                   </div>
                 </li>
               ))}
