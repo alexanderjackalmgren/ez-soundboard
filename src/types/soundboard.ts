@@ -162,6 +162,7 @@ export interface EzApi {
   listProfiles: () => Promise<ProfileInfo[]>
   saveProfile: (name: string, board: SoundboardState) => Promise<ProfileInfo>
   loadProfile: (id: string) => Promise<SoundboardState>
+  renameProfile: (id: string, name: string) => Promise<ProfileInfo>
   deleteProfile: (id: string) => Promise<boolean>
   syncGlobalHotkeys: (payload: HotkeySyncPayload) => Promise<void>
   setSceneWidgetVisible: (visible: boolean) => Promise<boolean>

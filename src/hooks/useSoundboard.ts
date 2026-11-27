@@ -674,17 +674,52 @@ export function useSoundboard() {
     [persist],
   )
 
+  const renameProfile = useCallback(
+    async (id: string, name: string) => {
+      if (!window.ezApi?.renameProfile) {
+        setError('needsDesktop')
+        return
+      }
+      const trimmed = name.trim()
+      if (!trimmed) return
+      try {
+        const info = await window.ezApi.renameProfile(id, trimmed)
+        if (boardRef.current.activeProfileId === id) {
+          updateBoard((prev) => ({
+            ...prev,
+            activeProfileId: info.id,
+            activeProfileName: info.name,
+          }))
+        }
+        await refreshProfiles()
+        setError(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to rename profile')
+      }
+    },
+    [refreshProfiles, updateBoard],
+  )
+
   const deleteProfile = useCallback(
     async (id: string) => {
       if (!window.ezApi?.deleteProfile) return
       try {
         await window.ezApi.deleteProfile(id)
+        if (boardRef.current.activeProfileId === id) {
+          updateBoard((prev) => ({
+            ...prev,
+            activeProfileId: null,
+            activeProfileName: null,
+          }))
+          lastProfileFingerprintRef.current = null
+        }
         await refreshProfiles()
+        setError(null)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to delete profile')
       }
     },
-    [refreshProfiles],
+    [refreshProfiles, updateBoard],
   )
 
   const openMediaFolder = useCallback(async () => {
@@ -931,6 +966,7 @@ export function useSoundboard() {
     resolveImportPrompt,
     saveProfile,
     loadProfile,
+    renameProfile,
     deleteProfile,
     openMediaFolder,
     pickMediaFolder,

@@ -1098,6 +1098,30 @@ ipcMain.handle('profiles:load', async (_event, id) => {
   return board
 })
 
+ipcMain.handle('profiles:rename', async (_event, id, name) => {
+  const file = path.join(profilesDir(), `${id}.json`)
+  if (!fs.existsSync(file)) throw new Error('Profile not found')
+  const nextName = String(name || '').trim()
+  if (!nextName) throw new Error('Profile name required')
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const updatedAt = new Date().toISOString()
+  const payload = {
+    ...raw,
+    id: raw.id || id,
+    name: nextName,
+    updatedAt,
+    board: raw.board
+      ? {
+          ...raw.board,
+          activeProfileId: raw.id || id,
+          activeProfileName: nextName,
+        }
+      : raw.board,
+  }
+  fs.writeFileSync(file, JSON.stringify(payload, null, 2), 'utf8')
+  return { id: payload.id, name: payload.name, updatedAt }
+})
+
 ipcMain.handle('profiles:delete', async (_event, id) => {
   const file = path.join(profilesDir(), `${id}.json`)
   if (fs.existsSync(file)) {

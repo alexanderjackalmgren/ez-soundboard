@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.17.0] — 2026-11-27
+
+### Changed
+- Add profile editor with rename and remove
+
 ## [0.16.0] — 2026-11-27
 
 ### Changed

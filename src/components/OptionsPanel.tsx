@@ -12,11 +12,13 @@ interface OptionsPanelProps {
   sceneWidgetVisible: boolean
   mediaInfo: MediaPathInfo | null
   profiles: ProfileInfo[]
+  activeProfileId?: string | null
   onLocale: (locale: Locale) => void
   onSceneWidgetVisible: (visible: boolean) => void
   onOpenMediaFolder: () => void
   onPickMediaFolder: () => void
   onResetMediaFolder: () => void
+  onRenameProfile: (id: string, name: string) => void
   onDeleteProfile: (id: string) => void
   onClose: () => void
 }
@@ -30,22 +32,50 @@ export function OptionsPanel({
   sceneWidgetVisible,
   mediaInfo,
   profiles,
+  activeProfileId,
   onLocale,
   onSceneWidgetVisible,
   onOpenMediaFolder,
   onPickMediaFolder,
   onResetMediaFolder,
+  onRenameProfile,
   onDeleteProfile,
   onClose,
 }: OptionsPanelProps) {
   const { t } = useI18n()
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
 
   useEffect(() => {
-    if (!open) setConfirmDeleteId(null)
+    if (!open) {
+      setConfirmDeleteId(null)
+      setEditingId(null)
+      setEditName('')
+    }
   }, [open])
 
   if (!open) return null
+
+  function startRename(profile: ProfileInfo) {
+    setConfirmDeleteId(null)
+    setEditingId(profile.id)
+    setEditName(profile.name)
+  }
+
+  function commitRename() {
+    if (!editingId) return
+    const name = editName.trim()
+    if (!name) return
+    onRenameProfile(editingId, name)
+    setEditingId(null)
+    setEditName('')
+  }
+
+  function cancelRename() {
+    setEditingId(null)
+    setEditName('')
+  }
 
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="options-title">
@@ -112,44 +142,94 @@ export function OptionsPanel({
         </div>
 
         <div className="modal__section">
-          <h3>{t('profiles')}</h3>
-          <p className="modal__meta">{t('profilesManageHint')}</p>
+          <h3>{t('profilesEditor')}</h3>
+          <p className="modal__meta">{t('profilesEditorHint')}</p>
           {profiles.length ? (
             <ul className="profile-list">
-              {profiles.map((profile) => (
-                <li key={profile.id} className="profile-list__item">
-                  <div>
-                    <strong>{profile.name}</strong>
-                    {profile.updatedAt ? (
-                      <span className="modal__meta">
-                        {new Date(profile.updatedAt).toLocaleString()}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="profile-list__actions">
-                    {confirmDeleteId === profile.id ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onDeleteProfile(profile.id)
-                            setConfirmDeleteId(null)
+              {profiles.map((profile) => {
+                const isActive = activeProfileId === profile.id
+                const isEditing = editingId === profile.id
+                return (
+                  <li key={profile.id} className="profile-list__item">
+                    <div className="profile-list__meta">
+                      {isEditing ? (
+                        <input
+                          className="profile-list__name-input"
+                          type="text"
+                          value={editName}
+                          aria-label={t('profileName')}
+                          autoFocus
+                          onChange={(e) => setEditName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              commitRename()
+                            }
+                            if (e.key === 'Escape') {
+                              e.preventDefault()
+                              cancelRename()
+                            }
                           }}
-                        >
-                          {t('confirmDelete')}
-                        </button>
-                        <button type="button" onClick={() => setConfirmDeleteId(null)}>
-                          {t('cancel')}
-                        </button>
-                      </>
-                    ) : (
-                      <button type="button" onClick={() => setConfirmDeleteId(profile.id)}>
-                        {t('deleteProfile')}
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
+                        />
+                      ) : (
+                        <div className="profile-list__title-row">
+                          <strong>{profile.name}</strong>
+                          {isActive ? (
+                            <span className="profile-list__badge">{t('activeBadge')}</span>
+                          ) : null}
+                        </div>
+                      )}
+                      {profile.updatedAt && !isEditing ? (
+                        <span className="modal__meta">
+                          {new Date(profile.updatedAt).toLocaleString()}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="profile-list__actions">
+                      {isEditing ? (
+                        <>
+                          <button type="button" onClick={commitRename} disabled={!editName.trim()}>
+                            {t('saveProfile')}
+                          </button>
+                          <button type="button" onClick={cancelRename}>
+                            {t('cancel')}
+                          </button>
+                        </>
+                      ) : confirmDeleteId === profile.id ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteProfile(profile.id)
+                              setConfirmDeleteId(null)
+                            }}
+                          >
+                            {t('confirmDelete')}
+                          </button>
+                          <button type="button" onClick={() => setConfirmDeleteId(null)}>
+                            {t('cancel')}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button type="button" onClick={() => startRename(profile)}>
+                            {t('renameProfile')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingId(null)
+                              setConfirmDeleteId(profile.id)
+                            }}
+                          >
+                            {t('deleteProfile')}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           ) : (
             <p className="modal__meta">{t('profilesEmpty')}</p>

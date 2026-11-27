@@ -70,6 +70,8 @@ export type MessageKey =
   | 'profiles'
   | 'profilesHint'
   | 'profilesManageHint'
+  | 'profilesEditor'
+  | 'profilesEditorHint'
   | 'profileSelect'
   | 'activeProfile'
   | 'profileName'
@@ -77,9 +79,11 @@ export type MessageKey =
   | 'saveProfile'
   | 'saveProfileAs'
   | 'loadProfile'
+  | 'renameProfile'
   | 'deleteProfile'
   | 'confirmDelete'
   | 'profilesEmpty'
+  | 'activeBadge'
   | 'pickColor'
   | 'pickPadColor'
   | 'pickSceneColor'
@@ -160,7 +164,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
       'Before importing audio, choose a folder where EZ Soundboard should store clips and profiles.',
     profiles: 'Profiles',
     profilesHint: 'Save board layouts for different DnD scenarios.',
-    profilesManageHint: 'Save and load from the toolbar. Delete unused profiles here.',
+    profilesManageHint: 'Save and load from the toolbar. Edit names or remove profiles here.',
+    profilesEditor: 'Profile editor',
+    profilesEditorHint: 'Rename or remove saved profiles. Load and save from the toolbar.',
     profileSelect: 'Select profile…',
     activeProfile: 'Active',
     profileName: 'Profile name',
@@ -168,9 +174,11 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     saveProfile: 'Save',
     saveProfileAs: 'Save as new',
     loadProfile: 'Load',
-    deleteProfile: 'Delete',
-    confirmDelete: 'Confirm delete',
+    renameProfile: 'Rename',
+    deleteProfile: 'Remove',
+    confirmDelete: 'Confirm remove',
     profilesEmpty: 'No saved profiles yet.',
+    activeBadge: 'Active',
     pickColor: 'Color',
     pickPadColor: 'Pad color',
     pickSceneColor: 'Scene color',
@@ -250,7 +258,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
       'Innan du importerar ljud behöver du välja en mapp där EZ Soundboard sparar klipp och profiler.',
     profiles: 'Profiler',
     profilesHint: 'Spara layouter för olika DnD-scenarion.',
-    profilesManageHint: 'Spara och ladda från verktygsfältet. Ta bort profiler här.',
+    profilesManageHint: 'Spara och ladda från verktygsfältet. Byt namn eller ta bort profiler här.',
+    profilesEditor: 'Profilredigerare',
+    profilesEditorHint: 'Byt namn på eller ta bort sparade profiler. Ladda och spara från verktygsfältet.',
     profileSelect: 'Välj profil…',
     activeProfile: 'Aktiv',
     profileName: 'Profilnamn',
@@ -258,9 +268,11 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     saveProfile: 'Spara',
     saveProfileAs: 'Spara som ny',
     loadProfile: 'Ladda',
+    renameProfile: 'Byt namn',
     deleteProfile: 'Ta bort',
     confirmDelete: 'Bekräfta borttagning',
     profilesEmpty: 'Inga sparade profiler ännu.',
+    activeBadge: 'Aktiv',
     pickColor: 'Färg',
     pickPadColor: 'Knappfärg',
     pickSceneColor: 'Scenfärg',

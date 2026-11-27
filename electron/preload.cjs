@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('ezApi', {
   listProfiles: () => ipcRenderer.invoke('profiles:list'),
   saveProfile: (name, board) => ipcRenderer.invoke('profiles:save', name, board),
   loadProfile: (id) => ipcRenderer.invoke('profiles:load', id),
+  renameProfile: (id, name) => ipcRenderer.invoke('profiles:rename', id, name),
   deleteProfile: (id) => ipcRenderer.invoke('profiles:delete', id),
   syncGlobalHotkeys: (payload) => ipcRenderer.invoke('hotkeys:sync', payload),
   setSceneWidgetVisible: (visible) => ipcRenderer.invoke('widget:setVisible', visible),

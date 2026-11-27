@@ -164,11 +164,13 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         sceneWidgetVisible={sb.board.sceneWidgetVisible}
         mediaInfo={sb.mediaInfo}
         profiles={sb.profiles}
+        activeProfileId={sb.board.activeProfileId}
         onLocale={sb.setLocale}
         onSceneWidgetVisible={sb.setSceneWidgetVisible}
         onOpenMediaFolder={() => void sb.openMediaFolder()}
         onPickMediaFolder={() => void sb.pickMediaFolder()}
         onResetMediaFolder={() => void sb.resetMediaFolder()}
+        onRenameProfile={(id, name) => void sb.renameProfile(id, name)}
         onDeleteProfile={(id) => void sb.deleteProfile(id)}
         onClose={() => sb.setOptionsOpen(false)}
       />
