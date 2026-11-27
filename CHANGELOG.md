@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [1.0.0] — 2026-11-27
+
+### Changed
+- First stable release for desktop handoff
+
 ## [0.22.9] — 2026-11-27
 
 ### Changed
