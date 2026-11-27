@@ -544,6 +544,10 @@ body {
   grid-template-rows: none;
 }
 
+.grabber__query input {
+  font-size: 0.95rem;
+}
+
 .grabber__sites {
   display: grid;
   gap: 0.45rem;

@@ -17,139 +17,185 @@ type GrabberNoteKey =
 
 interface GrabberSource {
   label: string
-  url: string
   mode: 'scan' | 'browse'
   noteKey: GrabberNoteKey
+  /** Default page when the search box is empty */
+  homeUrl: string
+  /**
+   * Optional search URL. Placeholders:
+   * `{q}` = encodeURIComponent(query)
+   * `{slug}` = lowercase hyphenated query
+   */
+  searchTemplate?: string
 }
 
 const GRABBER_SOURCES: GrabberSource[] = [
   {
     label: 'Pixabay',
-    url: 'https://pixabay.com/sound-effects/',
+    homeUrl: 'https://pixabay.com/sound-effects/',
+    searchTemplate: 'https://pixabay.com/sound-effects/search/{slug}/',
     mode: 'scan',
     noteKey: 'grabberNoteFull',
   },
   {
     label: 'Myinstants',
-    url: 'https://www.myinstants.com/en/search/?name=dnd',
+    homeUrl: 'https://www.myinstants.com/',
+    searchTemplate: 'https://www.myinstants.com/en/search/?name={q}',
     mode: 'scan',
     noteKey: 'grabberNoteFull',
   },
   {
     label: 'Sonilo',
-    url: 'https://sonilo.com/royalty-free-sound-effects/soundboard/meme',
+    homeUrl: 'https://sonilo.com/royalty-free-sound-effects/',
+    searchTemplate: 'https://sonilo.com/royalty-free-sound-effects/?q={q}',
     mode: 'scan',
     noteKey: 'grabberNoteFull',
   },
   {
     label: 'Notification Sounds',
-    url: 'https://notificationsounds.com/notification-sounds',
+    homeUrl: 'https://notificationsounds.com/notification-sounds',
+    searchTemplate: 'https://notificationsounds.com/notification-sounds?s={q}',
     mode: 'scan',
     noteKey: 'grabberNoteFull',
   },
   {
     label: 'SoundBible',
-    url: 'https://soundbible.com/',
+    homeUrl: 'https://soundbible.com/',
+    searchTemplate: 'https://soundbible.com/search.php?q={q}',
     mode: 'scan',
     noteKey: 'grabberNoteFull',
   },
   {
     label: 'PacDV',
-    url: 'https://www.pacdv.com/sounds/miscellaneous_sounds.html',
+    homeUrl: 'https://www.pacdv.com/sounds/',
     mode: 'scan',
     noteKey: 'grabberNoteFull',
   },
   {
     label: 'Mixkit',
-    url: 'https://mixkit.co/free-sound-effects/',
+    homeUrl: 'https://mixkit.co/free-sound-effects/',
+    searchTemplate: 'https://mixkit.co/free-sound-effects/discover/{slug}/',
     mode: 'scan',
     noteKey: 'grabberNotePreview',
   },
   {
     label: 'Freesound',
-    url: 'https://freesound.org/search/?q=door',
+    homeUrl: 'https://freesound.org/',
+    searchTemplate: 'https://freesound.org/search/?q={q}',
     mode: 'scan',
     noteKey: 'grabberNotePreview',
   },
   {
     label: 'BBC Sound Effects',
-    url: 'https://sound-effects.bbcrewind.co.uk/search?q=door',
+    homeUrl: 'https://sound-effects.bbcrewind.co.uk/',
+    searchTemplate: 'https://sound-effects.bbcrewind.co.uk/search?q={q}',
     mode: 'scan',
     noteKey: 'grabberNoteFull',
   },
   {
     label: 'Zedge',
-    url: 'https://www.zedge.net/category/notification-sounds/dnd',
+    homeUrl: 'https://www.zedge.net/ringtones-and-sounds',
+    searchTemplate: 'https://www.zedge.net/find/{slug}',
     mode: 'scan',
     noteKey: 'grabberNoteSigned',
   },
   {
     label: '101 Soundboards',
-    url: 'https://www.101soundboards.com/boards/1012800-tiktok-goofy-ahh-sounds-2-soundboard',
+    homeUrl: 'https://www.101soundboards.com/',
+    searchTemplate: 'https://www.101soundboards.com/search?q={q}',
     mode: 'scan',
     noteKey: 'grabberNoteSigned',
   },
   {
     label: 'Tones7',
-    url: 'https://www.tones7.com/',
+    homeUrl: 'https://www.tones7.com/',
+    searchTemplate: 'https://www.tones7.com/search/?q={q}',
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
   {
     label: 'MobCup',
-    url: 'https://mobcup.net/',
+    homeUrl: 'https://mobcup.net/',
+    searchTemplate: 'https://mobcup.net/search?q={q}',
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
   {
     label: 'Freetone',
-    url: 'https://freetone.org/',
+    homeUrl: 'https://freetone.org/',
+    searchTemplate: 'https://freetone.org/search?q={q}',
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
   {
     label: 'Mobiles24',
-    url: 'https://www.mobiles24.co/downloads/free-mp3-ringtones',
+    homeUrl: 'https://www.mobiles24.co/downloads/free-mp3-ringtones',
+    searchTemplate: 'https://www.mobiles24.co/search?q={q}',
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
   {
     label: 'BigSoundBank',
-    url: 'https://bigsoundbank.com/',
+    homeUrl: 'https://bigsoundbank.com/',
+    searchTemplate: 'https://bigsoundbank.com/?s={q}',
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
   {
     label: 'Sonniss GDC',
-    url: 'https://sonniss.com/gameaudiogdc',
+    homeUrl: 'https://sonniss.com/gameaudiogdc',
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
   {
     label: 'MovieWavs',
-    url: 'https://www.moviewavs.com/',
+    homeUrl: 'https://www.moviewavs.com/',
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
   {
     label: 'WAVSource',
-    url: 'https://www.wavsource.com/',
+    homeUrl: 'https://www.wavsource.com/',
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
   {
     label: 'Kenney Audio',
-    url: 'https://kenney.nl/assets/category:Audio',
+    homeUrl: 'https://kenney.nl/assets/category:Audio',
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
   {
     label: '101 Boards index',
-    url: 'https://www.101soundboards.com/boards',
+    homeUrl: 'https://www.101soundboards.com/boards',
+    searchTemplate: 'https://www.101soundboards.com/search?q={q}',
+    mode: 'browse',
+    noteKey: 'grabberNoteBrowse',
+  },
+  {
+    label: 'YTDown',
+    homeUrl: 'https://app.ytdown.to/en38/',
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
 ]
+
+function toSlug(query: string): string {
+  return query
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+function buildSourceUrl(source: GrabberSource, query: string): string {
+  const trimmed = query.trim()
+  if (!trimmed || !source.searchTemplate) return source.homeUrl
+  const slug = toSlug(trimmed) || encodeURIComponent(trimmed)
+  return source.searchTemplate
+    .replaceAll('{q}', encodeURIComponent(trimmed))
+    .replaceAll('{slug}', slug)
+}
 
 function formatDuration(seconds: number | null): string {
   if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return '—'
@@ -163,14 +209,16 @@ function SiteList({
   title,
   hint,
   sources,
+  query,
   busy,
   onUse,
 }: {
   title: string
   hint: string
   sources: GrabberSource[]
+  query: string
   busy: boolean
-  onUse: (url: string) => void
+  onUse: (source: GrabberSource, url: string) => void
 }) {
   const { t } = useI18n()
   if (!sources.length) return null
@@ -182,28 +230,35 @@ function SiteList({
         <p className="modal__meta">{hint}</p>
       </div>
       <ul className="grabber__site-list">
-        {sources.map((source) => (
-          <li key={source.url} className="grabber__site">
-            <div className="grabber__site-meta">
-              <strong>{source.label}</strong>
-              <span>{t(source.noteKey as MessageKey)}</span>
-            </div>
-            <div className="grabber__site-actions">
-              {source.mode === 'scan' ? (
-                <button type="button" disabled={busy} onClick={() => onUse(source.url)}>
-                  {t('grabberUseSite')}
+        {sources.map((source) => {
+          const url = buildSourceUrl(source, query)
+          const canSearch = Boolean(source.searchTemplate)
+          return (
+            <li key={source.homeUrl} className="grabber__site">
+              <div className="grabber__site-meta">
+                <strong>{source.label}</strong>
+                <span>
+                  {t(source.noteKey as MessageKey)}
+                  {!canSearch ? ` · ${t('grabberNoSiteSearch')}` : ''}
+                </span>
+              </div>
+              <div className="grabber__site-actions">
+                {source.mode === 'scan' ? (
+                  <button type="button" disabled={busy} onClick={() => onUse(source, url)}>
+                    {query.trim() && canSearch ? t('grabberSearchSite') : t('grabberUseSite')}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void window.ezApi?.openExternal(url)}
+                >
+                  {t('grabberOpenSite')}
                 </button>
-              ) : null}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void window.ezApi?.openExternal(source.url)}
-              >
-                {t('grabberOpenSite')}
-              </button>
-            </div>
-          </li>
-        ))}
+              </div>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )
@@ -211,6 +266,7 @@ function SiteList({
 
 export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps) {
   const { t } = useI18n()
+  const [query, setQuery] = useState('')
   const [pageUrl, setPageUrl] = useState('https://pixabay.com/sound-effects/')
   const [items, setItems] = useState<GrabberAudioItem[]>([])
   const [queued, setQueued] = useState<Set<string>>(() => new Set())
@@ -283,19 +339,19 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
     setQueued(new Set())
   }
 
-  async function scan(event: FormEvent) {
-    event.preventDefault()
+  async function runScan(targetUrl: string) {
     if (!window.ezApi?.scanPageForAudio) {
       setError(t('needsDesktop'))
       return
     }
-    const trimmed = pageUrl.trim()
+    const trimmed = targetUrl.trim()
     if (!/^https?:\/\//i.test(trimmed)) {
       setError(t('grabberBadUrl'))
       return
     }
 
     stopPreview()
+    setPageUrl(trimmed)
     setScanning(true)
     setError(null)
     setStatus(t('grabberScanning'))
@@ -316,6 +372,15 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
     } finally {
       setScanning(false)
     }
+  }
+
+  async function scan(event: FormEvent) {
+    event.preventDefault()
+    await runScan(pageUrl)
+  }
+
+  function handleUseSite(_source: GrabberSource, url: string) {
+    void runScan(url)
   }
 
   async function downloadQueued() {
@@ -363,32 +428,35 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
 
         <p className="modal__meta">{t('grabberHint')}</p>
 
+        <label className="modal__field grabber__query">
+          <span>{t('grabberQuery')}</span>
+          <input
+            type="search"
+            value={query}
+            disabled={busy}
+            placeholder={t('grabberQueryPlaceholder')}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <span className="modal__meta">{t('grabberQueryHint')}</span>
+        </label>
+
         <SiteList
           title={t('grabberSources')}
           hint={t('grabberSourcesHint')}
           sources={scanSources}
+          query={query}
           busy={busy}
-          onUse={setPageUrl}
+          onUse={handleUseSite}
         />
 
         <SiteList
           title={t('grabberBrowseSources')}
           hint={t('grabberBrowseSourcesHint')}
           sources={browseSources}
+          query={query}
           busy={busy}
-          onUse={setPageUrl}
+          onUse={handleUseSite}
         />
-
-        <p className="grabber__ext">
-          <button
-            type="button"
-            className="grabber__ext-link"
-            disabled={busy}
-            onClick={() => void window.ezApi?.openExternal('https://app.ytdown.to/en38/')}
-          >
-            {t('grabberYtdownLink')}
-          </button>
-        </p>
 
         <form className="grabber__scan" onSubmit={(e) => void scan(e)}>
           <label className="modal__field grabber__url-field">

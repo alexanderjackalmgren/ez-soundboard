@@ -131,6 +131,11 @@ export type MessageKey =
   | 'grabberNoteBrowse'
   | 'grabberBrowseSources'
   | 'grabberBrowseSourcesHint'
+  | 'grabberQuery'
+  | 'grabberQueryPlaceholder'
+  | 'grabberQueryHint'
+  | 'grabberSearchSite'
+  | 'grabberNoSiteSearch'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -230,18 +235,24 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     soundGrabber: 'Sound Grabber',
     grabberTitle: 'Sound Grabber',
     grabberHint:
-      'Pick a supported site below or paste any page URL. Scan lists the audio EZ can find, then preview, queue, and save into your media folder.',
+      'Type a search phrase, then Search a supported site (or Open a browse site). You can still paste any page URL and scan it directly.',
     grabberSources: 'Supported sites',
-    grabberSourcesHint: 'Sites Sound Grabber can scan for downloadable audio. Use fills the URL box; Open launches the page in your browser.',
+    grabberSourcesHint:
+      'Search builds that site’s results URL from your phrase and scans it. Open launches the same page in your browser.',
     grabberUseSite: 'Use',
+    grabberSearchSite: 'Search',
     grabberOpenSite: 'Open',
+    grabberNoSiteSearch: 'no site search — opens the library home',
     grabberNoteFull: 'Direct MP3 downloads',
     grabberNotePreview: 'Preview-quality MP3s from listing pages',
     grabberNoteSigned: 'Signed links — download soon after scanning',
     grabberNoteBrowse: 'Browse in browser — grab files manually',
     grabberBrowseSources: 'Also check out',
     grabberBrowseSourcesHint:
-      'Useful ringtone and pack sites that don’t expose clean scan links. Open them in your browser and import files into EZ afterward.',
+      'Useful ringtone and pack sites that don’t expose clean scan links. Open applies your search when the site supports it.',
+    grabberQuery: 'Search phrase',
+    grabberQueryPlaceholder: 'door knock, vine boom, tavern…',
+    grabberQueryHint: 'Applied to Search / Open for each site that supports search.',
     grabberUrl: 'Page URL',
     grabberScan: 'Scan page',
     grabberScanningBtn: 'Scanning…',
@@ -360,19 +371,24 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     soundGrabber: 'Ljudhämtare',
     grabberTitle: 'Ljudhämtare',
     grabberHint:
-      'Välj en stödd webbplats nedan eller klistra in en sid-URL. Skanna listar ljud EZ hittar; förhandslyssna, köa och spara till mediamappen.',
+      'Skriv en sökfras och välj Sök på en stödd webbplats (eller Öppna en bläddringssida). Du kan fortfarande klistra in valfri sid-URL och skanna den.',
     grabberSources: 'Stödda webbplatser',
     grabberSourcesHint:
-      'Webbplatser Sound Grabber kan skanna efter nedladdningsbart ljud. Använd fyller URL-fältet; Öppna startar sidan i webbläsaren.',
+      'Sök bygger webbplatsens resultatsida från din fras och skannar den. Öppna startar samma sida i webbläsaren.',
     grabberUseSite: 'Använd',
+    grabberSearchSite: 'Sök',
     grabberOpenSite: 'Öppna',
+    grabberNoSiteSearch: 'ingen sajtsökning — öppnar bibliotekets startsida',
     grabberNoteFull: 'Direkta MP3-nedladdningar',
     grabberNotePreview: 'Förhands-MP3:er från listningssidor',
     grabberNoteSigned: 'Signerade länkar — ladda ner snart efter skanning',
     grabberNoteBrowse: 'Öppna i webbläsaren — hämta filer manuellt',
     grabberBrowseSources: 'Kolla också',
     grabberBrowseSourcesHint:
-      'Användbara ringtone- och packsidor utan rena skanningslänkar. Öppna dem i webbläsaren och importera filerna till EZ efteråt.',
+      'Användbara ringtone- och packsidor utan rena skanningslänkar. Öppna använder din sökning när webbplatsen stödjer det.',
+    grabberQuery: 'Sökfras',
+    grabberQueryPlaceholder: 'dörrknackning, vine boom, taverna…',
+    grabberQueryHint: 'Används för Sök / Öppna på varje webbplats som stödjer sökning.',
     grabberUrl: 'Sid-URL',
     grabberScan: 'Skanna sida',
     grabberScanningBtn: 'Skannar…',
