@@ -120,6 +120,7 @@ function TreeNodeRow({
             aria-label={open ? 'Collapse' : 'Expand'}
             onClick={(e) => {
               e.stopPropagation()
+              onSelect(pathKey)
               onToggle(pathKey)
             }}
           >

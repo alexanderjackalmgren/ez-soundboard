@@ -1559,7 +1559,13 @@ ipcMain.handle('media:deleteEntry', async (_event, request) => {
     fs.rmSync(target, { recursive: true, force: true })
   } else {
     removedPaths.push(target)
-    fs.unlinkSync(target)
+    try {
+      fs.unlinkSync(target)
+    } catch (err) {
+      // Retry once after a short delay (Windows file locks)
+      await new Promise((resolve) => setTimeout(resolve, 120))
+      fs.unlinkSync(target)
+    }
   }
   return { removedPaths }
 })
@@ -1629,11 +1635,15 @@ ipcMain.handle('dialog:confirm', async (_event, request) => {
   const { response } = await dialog.showMessageBox(parent ?? undefined, {
     type: 'warning',
     buttons: ['Delete', 'Cancel'],
-    defaultId: 1,
+    defaultId: 0,
     cancelId: 1,
     noLink: true,
     title: typeof request?.title === 'string' ? request.title : 'Confirm',
     message: typeof request?.message === 'string' ? request.message : 'Are you sure?',
+    detail:
+      typeof request?.detail === 'string'
+        ? request.detail
+        : 'This removes the file or folder from your media library on disk.',
   })
   return response === 0
 })

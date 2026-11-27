@@ -395,10 +395,36 @@ export function useSoundboard() {
         return
       }
       try {
+        // Release file locks before deleting on disk (Windows EBUSY otherwise)
+        stopAllSfx()
+        const root = (mediaInfo?.path || '').replace(/\\/g, '/').replace(/\/$/, '').toLowerCase()
+        const needle = relativePath.replace(/\\/g, '/').toLowerCase()
+        const matches = (filePath: string) => {
+          const norm = filePath.replace(/\\/g, '/').toLowerCase()
+          if (!root) {
+            return norm.endsWith(`/${needle}`) || norm.endsWith(needle)
+          }
+          const expected = `${root}/${needle}`
+          return norm === expected || norm.startsWith(`${expected}/`)
+        }
+
+        const prev = boardRef.current
+        for (const scene of prev.scenes) {
+          for (const pad of scene.pads) {
+            if (pad.clip && matches(pad.clip.filePath)) unloadClip(pad.clip.fileUrl)
+          }
+        }
+        for (const track of prev.ambience) {
+          if (matches(track.filePath)) {
+            unloadClip(track.fileUrl)
+            void stopAmbienceLoop(track.id, 0)
+          }
+        }
+
         const result = await window.ezApi.deleteMediaEntry({ relativePath })
-        updateBoard((prev) => clearMediaPaths(prev, result.removedPaths || []))
-        setPlayingAmbience((prev) => {
-          const next = { ...prev }
+        updateBoard((board) => clearMediaPaths(board, result.removedPaths || []))
+        setPlayingAmbience((playing) => {
+          const next = { ...playing }
           for (const id of Object.keys(next)) {
             if (!boardRef.current.ambience.some((t) => t.id === id)) delete next[id]
           }
@@ -410,7 +436,7 @@ export function useSoundboard() {
         setError(err instanceof Error ? err.message : 'Failed to delete')
       }
     },
-    [refreshMediaFiles, updateBoard],
+    [refreshMediaFiles, updateBoard, mediaInfo?.path],
   )
 
   const moveMediaEntry = useCallback(
