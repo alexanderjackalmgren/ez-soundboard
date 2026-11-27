@@ -175,7 +175,9 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         playing={sb.playingAmbience}
         onAdd={() => void sb.addAmbience()}
         onRemove={(id) => void sb.removeAmbience(id)}
-        onToggle={sb.toggleAmbience}
+        onPlay={(id) => void sb.playAmbience(id)}
+        onPause={sb.pauseAmbience}
+        onStop={(id) => void sb.stopAmbienceTrack(id)}
         onTrackVolume={sb.setAmbienceTrackVolume}
         onMasterVolume={sb.setAmbienceVolume}
         onStopAll={sb.stopAmbience}

@@ -52,6 +52,7 @@ export type MessageKey =
   | 'stopAmbience'
   | 'ambienceEmpty'
   | 'play'
+  | 'pause'
   | 'stop'
   | 'importTitle'
   | 'clipName'
@@ -227,6 +228,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     stopAmbience: 'Stop ambience',
     ambienceEmpty: 'No ambience loops yet. Add a long audio file to layer under your SFX.',
     play: 'Play',
+    pause: 'Pause',
     stop: 'Stop',
     importTitle: 'Import clip',
     clipName: 'Button / clip name',
@@ -403,6 +405,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     stopAmbience: 'Stoppa atmosfär',
     ambienceEmpty: 'Inga atmosfärloopar ännu. Lägg till en lång ljudfil under dina ljudeffekter.',
     play: 'Spela',
+    pause: 'Paus',
     stop: 'Stoppa',
     importTitle: 'Importera klipp',
     clipName: 'Knapp- / klippnamn',

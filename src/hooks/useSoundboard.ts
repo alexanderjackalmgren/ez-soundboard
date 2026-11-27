@@ -2,10 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Locale } from '../i18n/locales'
 import { messages } from '../i18n/locales'
 import {
+  hasAmbiencePlayer,
+  isAmbiencePaused,
   isAmbiencePlaying,
+  pauseAmbienceLoop,
   playAmbienceLoop,
   playClip,
   preloadClip,
+  resumeAmbienceLoop,
   setAmbienceLoopVolume,
   setOutputDevice,
   stopAll,
@@ -816,7 +820,7 @@ export function useSoundboard() {
     (ambienceVolume: number) => {
       updateBoard((prev) => {
         prev.ambience.forEach((track) => {
-          if (isAmbiencePlaying(track.id)) {
+          if (hasAmbiencePlayer(track.id)) {
             setAmbienceLoopVolume(track.id, track.volume, ambienceVolume)
           }
         })
@@ -1083,7 +1087,7 @@ export function useSoundboard() {
       updateBoard((prev) => {
         const ambience = prev.ambience.map((t) => (t.id === id ? { ...t, volume } : t))
         const track = ambience.find((t) => t.id === id)
-        if (track && isAmbiencePlaying(id)) {
+        if (track && hasAmbiencePlayer(id)) {
           setAmbienceLoopVolume(id, volume, prev.ambienceVolume)
         }
         return { ...prev, ambience }
@@ -1092,12 +1096,14 @@ export function useSoundboard() {
     [updateBoard],
   )
 
-  const toggleAmbience = useCallback(async (id: string) => {
+  const playAmbience = useCallback(async (id: string) => {
     const track = boardRef.current.ambience.find((t) => t.id === id)
     if (!track) return
-    if (isAmbiencePlaying(id)) {
-      setPlayingAmbience((prev) => ({ ...prev, [id]: false }))
-      await stopAmbienceLoop(id)
+    if (isAmbiencePlaying(id)) return
+    if (isAmbiencePaused(id)) {
+      const ok = await resumeAmbienceLoop(id)
+      setPlayingAmbience((prev) => ({ ...prev, [id]: ok }))
+      if (!ok) setError('playbackFailed')
       return
     }
     const ok = await playAmbienceLoop(
@@ -1109,6 +1115,28 @@ export function useSoundboard() {
     setPlayingAmbience((prev) => ({ ...prev, [id]: ok }))
     if (!ok) setError('playbackFailed')
   }, [])
+
+  const pauseAmbience = useCallback((id: string) => {
+    if (!isAmbiencePlaying(id)) return
+    pauseAmbienceLoop(id)
+    setPlayingAmbience((prev) => ({ ...prev, [id]: false }))
+  }, [])
+
+  const stopAmbienceTrack = useCallback(async (id: string) => {
+    setPlayingAmbience((prev) => ({ ...prev, [id]: false }))
+    await stopAmbienceLoop(id)
+  }, [])
+
+  const toggleAmbience = useCallback(
+    async (id: string) => {
+      if (isAmbiencePlaying(id)) {
+        pauseAmbience(id)
+        return
+      }
+      await playAmbience(id)
+    },
+    [pauseAmbience, playAmbience],
+  )
 
   const stopAmbience = useCallback(() => {
     setPlayingAmbience({})
@@ -1243,6 +1271,9 @@ export function useSoundboard() {
     addAmbience,
     removeAmbience,
     setAmbienceTrackVolume,
+    playAmbience,
+    pauseAmbience,
+    stopAmbienceTrack,
     toggleAmbience,
     stopAmbience,
     stopAllSfx,

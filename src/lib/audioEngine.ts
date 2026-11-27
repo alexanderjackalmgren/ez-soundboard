@@ -328,6 +328,28 @@ export function setAmbienceLoopVolume(
   if (player.fadeTimer == null) applyLoopEnvelope(player)
 }
 
+export function pauseAmbienceLoop(id: string): void {
+  const player = loopPlayers.get(id)
+  if (!player || player.audio.paused) return
+  clearFade(player)
+  applyLoopEnvelope(player)
+  player.audio.pause()
+}
+
+export async function resumeAmbienceLoop(id: string): Promise<boolean> {
+  const player = loopPlayers.get(id)
+  if (!player) return false
+  if (!player.audio.paused) return true
+  try {
+    await player.audio.play()
+    fadeAmbienceTo(player, player.targetGain, Math.min(320, AMBIENCE_FADE_MS))
+    return true
+  } catch (err) {
+    console.error('Ambience resume failed', err)
+    return false
+  }
+}
+
 export function stopAmbienceLoop(id: string, fadeMs = AMBIENCE_FADE_MS): Promise<void> {
   const player = loopPlayers.get(id)
   if (!player) return Promise.resolve()
@@ -354,9 +376,40 @@ export async function stopAllAmbience(fadeMs = AMBIENCE_FADE_MS): Promise<void> 
   await Promise.all([...loopPlayers.keys()].map((id) => stopAmbienceLoop(id, fadeMs)))
 }
 
+export function hasAmbiencePlayer(id: string): boolean {
+  return loopPlayers.has(id)
+}
+
 export function isAmbiencePlaying(id: string): boolean {
   const player = loopPlayers.get(id)
   return Boolean(player && !player.audio.paused)
+}
+
+export function isAmbiencePaused(id: string): boolean {
+  const player = loopPlayers.get(id)
+  return Boolean(player && player.audio.paused)
+}
+
+export interface AmbienceTransport {
+  active: boolean
+  playing: boolean
+  paused: boolean
+  currentTime: number
+  duration: number
+}
+
+export function getAmbienceTransport(id: string): AmbienceTransport | null {
+  const player = loopPlayers.get(id)
+  if (!player) return null
+  const { audio } = player
+  const duration = Number.isFinite(audio.duration) ? Math.max(0, audio.duration) : 0
+  return {
+    active: true,
+    playing: !audio.paused,
+    paused: audio.paused,
+    currentTime: Number.isFinite(audio.currentTime) ? Math.max(0, audio.currentTime) : 0,
+    duration,
+  }
 }
 
 export function stopAll(): void {

@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.22.6] — 2026-11-27
+
+### Changed
+- Add play/pause/stop and time counter to ambience tracks
+
 ## [0.22.5] — 2026-11-27
 
 ### Changed

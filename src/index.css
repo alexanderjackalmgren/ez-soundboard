@@ -1609,14 +1609,32 @@ body {
   border-color: #4a6a4a;
 }
 
-.ambience__play {
-  min-width: 3.25rem;
-  padding: 0.25rem 0.45rem;
-  font-size: 0.8rem;
+.ambience__item--paused {
+  border-color: #6a5a3a;
+}
+
+.ambience__controls {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.ambience__ctrl {
+  min-width: 2.85rem;
+  padding: 0.22rem 0.4rem;
+  font-size: 0.74rem;
+}
+
+.ambience__ctrl--stop {
+  border-color: #5a3a3a;
+  color: #e8c8c8;
 }
 
 .ambience__info {
   min-width: 0;
+  display: grid;
+  gap: 0.12rem;
 }
 
 .ambience__name {
@@ -1626,6 +1644,14 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ambience__time {
+  display: block;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
 }
 
 .ambience__vol {
@@ -1642,7 +1668,11 @@ body {
 
 @media (max-width: 720px) {
   .ambience__item {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ambience__controls {
+    grid-column: 1 / -1;
   }
 
   .ambience__vol {
