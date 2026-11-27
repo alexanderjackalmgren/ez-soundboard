@@ -165,7 +165,33 @@ export interface EzApi {
   onWidgetPosition: (cb: (position: SceneWidgetPosition) => void) => () => void
   setWindowSize: (size: WindowSize | null) => Promise<void>
   onWindowSize: (cb: (size: WindowSize) => void) => () => void
+  onQuitPrompt: (handler: () => QuitPromptState | Promise<QuitPromptState>) => () => void
+  onQuitAskProfileName: (
+    handler: (labels: { prompt?: string; defaultName?: string }) => string | null | Promise<string | null>,
+  ) => () => void
+  onQuitSaveProfile: (
+    handler: (payload: { name?: string; asNew?: boolean }) => void | Promise<void>,
+  ) => () => void
   onGlobalHotkey: (cb: (payload: GlobalHotkeyPayload) => void) => () => void
+}
+
+export interface QuitPromptLabels {
+  title: string
+  message: string
+  detail: string
+  update: string
+  saveAs: string
+  dontSave: string
+  cancel: string
+  saveAsPrompt: string
+  defaultName: string
+}
+
+export interface QuitPromptState {
+  shouldPrompt: boolean
+  hasActiveProfile: boolean
+  profileName: string | null
+  labels: QuitPromptLabels
 }
 
 declare global {

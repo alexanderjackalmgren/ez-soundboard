@@ -58,6 +58,11 @@ const MIN_WINDOW_HEIGHT = 560
 /** @type {{ width: number, height: number } | null} */
 let windowSize = null
 
+/** Set true only after the quit-profile prompt finishes (or is skipped). */
+let allowMainClose = false
+/** Prevent re-entrant quit prompts while an async dialog is open. */
+let quitPromptInFlight = false
+
 /** @type {ReturnType<typeof setTimeout> | null} */
 let windowSizeTimer = null
 
@@ -372,6 +377,142 @@ function applyWindowSize(size, { animate = false } = {}) {
   mainWindow.setSize(next.width, next.height, animate)
 }
 
+function persistMainWindowSizeNow() {
+  const size = currentMainWindowSize()
+  if (!size) return
+  emitWindowSize(true)
+  persistWindowSizeToBoard(size)
+}
+
+/**
+ * Ask the renderer for a one-shot reply on `replyChannel`.
+ * @template T
+ * @param {string} requestChannel
+ * @param {string} replyChannel
+ * @param {unknown} [payload]
+ * @param {number} [timeoutMs]
+ * @returns {Promise<T | null>}
+ */
+function askRenderer(requestChannel, replyChannel, payload, timeoutMs = 20000) {
+  return new Promise((resolve) => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      resolve(null)
+      return
+    }
+    const target = mainWindow.webContents
+    const timer = setTimeout(() => {
+      ipcMain.removeListener(replyChannel, onReply)
+      resolve(null)
+    }, timeoutMs)
+    /** @param {Electron.IpcMainEvent} event */
+    function onReply(event, result) {
+      if (event.sender !== target) return
+      clearTimeout(timer)
+      ipcMain.removeListener(replyChannel, onReply)
+      resolve(result ?? null)
+    }
+    ipcMain.on(replyChannel, onReply)
+    target.send(requestChannel, payload)
+  })
+}
+
+async function finishMainClose() {
+  allowMainClose = true
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.destroy()
+  }
+}
+
+async function handleMainWindowClosePrompt() {
+  if (quitPromptInFlight) return
+  quitPromptInFlight = true
+  try {
+    persistMainWindowSizeNow()
+
+    /** @type {{ shouldPrompt?: boolean, hasActiveProfile?: boolean, profileName?: string | null, labels?: Record<string, string> } | null} */
+    const state = await askRenderer('app:quit-prompt', 'app:quit-prompt-result')
+    if (!state?.shouldPrompt) {
+      await finishMainClose()
+      return
+    }
+
+    const labels = state.labels || {}
+    const hasActive = Boolean(state.hasActiveProfile)
+    const buttons = hasActive
+      ? [labels.update || 'Update', labels.dontSave || "Don't save", labels.cancel || 'Cancel']
+      : [labels.saveAs || 'Save as…', labels.dontSave || "Don't save", labels.cancel || 'Cancel']
+
+    const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined
+    const { response } = await dialog.showMessageBox(parent, {
+      type: 'question',
+      buttons,
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+      title: labels.title || 'Save profile?',
+      message: labels.message || 'Save your profile before quitting?',
+      detail: labels.detail || '',
+    })
+
+    if (response === 2) {
+      // Cancel — abort quit
+      return
+    }
+
+    if (response === 0) {
+      let name =
+        typeof state.profileName === 'string' && state.profileName.trim()
+          ? state.profileName.trim()
+          : ''
+      let asNew = !hasActive
+
+      if (!hasActive) {
+        const nameResult = await askRenderer(
+          'app:quit-ask-name',
+          'app:quit-name-result',
+          {
+            prompt: labels.saveAsPrompt || 'Profile name:',
+            defaultName: labels.defaultName || 'Profile',
+          },
+        )
+        const entered =
+          nameResult && typeof nameResult.name === 'string' ? nameResult.name.trim() : ''
+        if (!entered) {
+          // Empty / cancelled name entry aborts quit
+          return
+        }
+        name = entered
+        asNew = true
+      } else if (!name) {
+        name = labels.defaultName || 'Profile'
+      }
+
+      const saveResult = await askRenderer('app:quit-save-profile', 'app:quit-save-result', {
+        name,
+        asNew,
+      })
+      if (!saveResult?.ok) {
+        // Stay open so the user can fix / retry
+        if (parent && saveResult?.error) {
+          await dialog.showMessageBox(parent, {
+            type: 'error',
+            buttons: [labels.cancel || 'OK'],
+            defaultId: 0,
+            noLink: true,
+            title: labels.title || 'Save profile?',
+            message: String(saveResult.error),
+          })
+        }
+        return
+      }
+    }
+
+    await finishMainClose()
+  } finally {
+    quitPromptInFlight = false
+  }
+}
+
 function createWindow() {
   if (!windowSize) windowSize = readSavedWindowSize()
   const size = windowSize || {
@@ -411,16 +552,18 @@ function createWindow() {
     emitWindowSize(false)
   })
 
-  mainWindow.on('close', () => {
-    const size = currentMainWindowSize()
-    if (size) {
-      emitWindowSize(true)
-      persistWindowSizeToBoard(size)
+  mainWindow.on('close', (event) => {
+    if (allowMainClose) {
+      persistMainWindowSizeNow()
+      return
     }
+    event.preventDefault()
+    void handleMainWindowClosePrompt()
   })
 
   mainWindow.on('closed', () => {
     mainWindow = null
+    allowMainClose = false
     clearGlobalHotkeys()
     closeWidgetWindow()
   })

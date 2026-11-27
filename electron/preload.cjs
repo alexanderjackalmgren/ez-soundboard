@@ -46,6 +46,45 @@ contextBridge.exposeInMainWorld('ezApi', {
     ipcRenderer.on('window:size', listener)
     return () => ipcRenderer.removeListener('window:size', listener)
   },
+  onQuitPrompt: (handler) => {
+    const listener = async () => {
+      try {
+        const result = await handler()
+        ipcRenderer.send('app:quit-prompt-result', result)
+      } catch {
+        ipcRenderer.send('app:quit-prompt-result', { shouldPrompt: false })
+      }
+    }
+    ipcRenderer.on('app:quit-prompt', listener)
+    return () => ipcRenderer.removeListener('app:quit-prompt', listener)
+  },
+  onQuitAskProfileName: (handler) => {
+    const listener = async (_event, labels) => {
+      try {
+        const name = await handler(labels || {})
+        ipcRenderer.send('app:quit-name-result', { name: name ?? null })
+      } catch {
+        ipcRenderer.send('app:quit-name-result', { name: null })
+      }
+    }
+    ipcRenderer.on('app:quit-ask-name', listener)
+    return () => ipcRenderer.removeListener('app:quit-ask-name', listener)
+  },
+  onQuitSaveProfile: (handler) => {
+    const listener = async (_event, payload) => {
+      try {
+        await handler(payload || {})
+        ipcRenderer.send('app:quit-save-result', { ok: true })
+      } catch (err) {
+        ipcRenderer.send('app:quit-save-result', {
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }
+    }
+    ipcRenderer.on('app:quit-save-profile', listener)
+    return () => ipcRenderer.removeListener('app:quit-save-profile', listener)
+  },
   onGlobalHotkey: (cb) => {
     const listener = (_event, payload) => cb(payload)
     ipcRenderer.on('hotkeys:fire', listener)

@@ -317,3 +317,28 @@ export function normalizeBoard(raw: unknown): SoundboardState {
 
   return sceneFromLegacyFlat(data, locale, masterVolume)
 }
+
+/** Content worth offering to save as a named profile (clips, ambience, or extra scenes). */
+export function boardHasSavableContent(board: SoundboardState): boolean {
+  if (board.ambience.length > 0) return true
+  if (board.scenes.length > 1) return true
+  return board.scenes.some((scene) => scene.pads.some((pad) => Boolean(pad.clip)))
+}
+
+/**
+ * Fingerprint of profile-relevant board state.
+ * Omits window size / widget position so resize/drag alone does not dirty the profile.
+ */
+export function profileFingerprint(board: SoundboardState): string {
+  return JSON.stringify({
+    masterVolume: board.masterVolume,
+    ambienceVolume: board.ambienceVolume,
+    locale: board.locale,
+    activeSceneId: board.activeSceneId,
+    scenes: board.scenes,
+    sceneCycleCombo: board.sceneCycleCombo,
+    ambience: board.ambience,
+    sceneWidgetVisible: board.sceneWidgetVisible,
+    sceneWidgetExtended: board.sceneWidgetExtended,
+  })
+}

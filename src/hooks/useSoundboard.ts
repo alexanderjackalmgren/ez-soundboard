@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Locale } from '../i18n/locales'
+import { messages } from '../i18n/locales'
 import {
   isAmbiencePlaying,
   playAmbienceLoop,
@@ -15,11 +16,13 @@ import {
 import {
   addCol,
   addRow,
+  boardHasSavableContent,
   createScene,
   emptyBoard,
   getActiveScene,
   mapActiveScene,
   normalizeBoard,
+  profileFingerprint,
   removeCol,
   removeRow,
 } from '../lib/board'
@@ -33,8 +36,31 @@ import {
   type PadSlot,
   type PickedSource,
   type ProfileInfo,
+  type QuitPromptState,
   type SoundboardState,
 } from '../types/soundboard'
+
+function quitLabelsFor(
+  locale: Locale,
+  hasActiveProfile: boolean,
+  profileName: string | null,
+): QuitPromptState['labels'] {
+  const t = messages[locale] ?? messages.en
+  const name = (profileName && profileName.trim()) || t.profileNamePlaceholder
+  return {
+    title: t.quitSaveTitle,
+    message: hasActiveProfile
+      ? t.quitSaveMessageUpdate.replace('{name}', name)
+      : t.quitSaveMessageNew,
+    detail: hasActiveProfile ? t.quitSaveDetailUpdate : t.quitSaveDetailNew,
+    update: t.quitSaveUpdate,
+    saveAs: t.quitSaveAs,
+    dontSave: t.quitDontSave,
+    cancel: t.cancel,
+    saveAsPrompt: t.quitSaveAsPrompt,
+    defaultName: t.profileNamePlaceholder,
+  }
+}
 
 function toClip(payload: ImportedClipPayload, volume = 1) {
   return {
@@ -68,6 +94,8 @@ export function useSoundboard() {
   const importDefer = useRef<((value: ImportClipResult | null) => void) | null>(null)
   const boardRef = useRef(board)
   boardRef.current = board
+  /** Fingerprint after last profile save/load (or boot with active profile). */
+  const lastProfileFingerprintRef = useRef<string | null>(null)
 
   const refreshProfiles = useCallback(async () => {
     if (!window.ezApi?.listProfiles) return
@@ -180,6 +208,9 @@ export function useSoundboard() {
           if (saved) {
             const next = normalizeBoard(saved)
             setBoard(next)
+            lastProfileFingerprintRef.current = next.activeProfileId
+              ? profileFingerprint(next)
+              : null
             next.scenes.forEach((scene) => {
               scene.pads.forEach((p) => {
                 if (p.clip) preloadClip(p.clip.fileUrl)
@@ -193,6 +224,7 @@ export function useSoundboard() {
             }
           } else {
             const next = emptyBoard()
+            lastProfileFingerprintRef.current = null
             syncWidget(next)
             syncWindowSize(next)
             if (next.sceneWidgetVisible) {
@@ -592,16 +624,22 @@ export function useSoundboard() {
   }, [updateBoard, importClipsInteractive])
 
   const saveProfile = useCallback(
-    async (name: string, asNew = false) => {
+    async (name: string, asNew = false): Promise<boolean> => {
       if (!window.ezApi?.saveProfile) {
         setError('needsDesktop')
-        return
+        return false
       }
       try {
         const boardToSave = asNew
           ? { ...boardRef.current, activeProfileId: null, activeProfileName: null }
           : boardRef.current
         const info = await window.ezApi.saveProfile(name, boardToSave)
+        const marked = {
+          ...boardToSave,
+          activeProfileId: info.id,
+          activeProfileName: info.name,
+        }
+        lastProfileFingerprintRef.current = profileFingerprint(marked)
         updateBoard((prev) => ({
           ...prev,
           activeProfileId: info.id,
@@ -609,8 +647,10 @@ export function useSoundboard() {
         }))
         await refreshProfiles()
         setError(null)
+        return true
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to save profile')
+        return false
       }
     },
     [updateBoard, refreshProfiles],
@@ -628,6 +668,7 @@ export function useSoundboard() {
         setPlayingAmbience({})
         const next = await window.ezApi.loadProfile(id)
         setBoard(next)
+        lastProfileFingerprintRef.current = profileFingerprint(next)
         persist(next)
         next.scenes.forEach((scene) => {
           scene.pads.forEach((p) => {
@@ -713,6 +754,65 @@ export function useSoundboard() {
       })
     })
   }, [updateBoard])
+
+  useEffect(() => {
+    if (!window.ezApi?.onQuitPrompt) return
+    return window.ezApi.onQuitPrompt(() => {
+      const board = boardRef.current
+      const hasActiveProfile = Boolean(board.activeProfileId)
+      const fingerprint = profileFingerprint(board)
+      const dirty =
+        lastProfileFingerprintRef.current === null
+          ? true
+          : fingerprint !== lastProfileFingerprintRef.current
+      const shouldPrompt = hasActiveProfile
+        ? dirty
+        : boardHasSavableContent(board)
+      return {
+        shouldPrompt,
+        hasActiveProfile,
+        profileName: board.activeProfileName ?? null,
+        labels: quitLabelsFor(board.locale, hasActiveProfile, board.activeProfileName ?? null),
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!window.ezApi?.onQuitAskProfileName) return
+    return window.ezApi.onQuitAskProfileName((labels) => {
+      const entered = window.prompt(
+        labels.prompt || messages.en.quitSaveAsPrompt,
+        labels.defaultName || messages.en.profileNamePlaceholder,
+      )
+      if (entered === null) return null
+      const trimmed = entered.trim()
+      return trimmed || null
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!window.ezApi?.onQuitSaveProfile) return
+    return window.ezApi.onQuitSaveProfile(async (payload) => {
+      const name =
+        typeof payload.name === 'string' && payload.name.trim()
+          ? payload.name.trim()
+          : messages[boardRef.current.locale]?.profileNamePlaceholder ||
+            messages.en.profileNamePlaceholder
+      if (saveTimer.current) {
+        window.clearTimeout(saveTimer.current)
+        saveTimer.current = null
+        void window.ezApi?.saveBoard(boardRef.current)
+      }
+      const ok = await saveProfile(name, Boolean(payload.asNew))
+      if (!ok) {
+        throw new Error(
+          boardRef.current.locale === 'sv'
+            ? 'Kunde inte spara profilen'
+            : 'Failed to save profile',
+        )
+      }
+    })
+  }, [saveProfile])
 
   const removeAmbience = useCallback(
     async (id: string) => {

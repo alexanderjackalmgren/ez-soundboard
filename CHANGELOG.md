@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.14.0] — 2026-11-27
+
+### Added
+- Prompt to save or update profile on app quit
+
 ## [0.13.0] — 2026-11-27
 
 ### Changed

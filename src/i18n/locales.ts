@@ -86,6 +86,15 @@ export type MessageKey =
   | 'pickPadColor'
   | 'pickSceneColor'
   | 'clearColor'
+  | 'quitSaveTitle'
+  | 'quitSaveMessageUpdate'
+  | 'quitSaveMessageNew'
+  | 'quitSaveDetailUpdate'
+  | 'quitSaveDetailNew'
+  | 'quitSaveUpdate'
+  | 'quitSaveAs'
+  | 'quitDontSave'
+  | 'quitSaveAsPrompt'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -170,6 +179,15 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     pickPadColor: 'Pad color',
     pickSceneColor: 'Scene color',
     clearColor: 'None',
+    quitSaveTitle: 'Save profile?',
+    quitSaveMessageUpdate: 'Update profile “{name}” before quitting?',
+    quitSaveMessageNew: 'Save this board as a profile before quitting?',
+    quitSaveDetailUpdate: 'Your board autosaves, but the named profile is only updated when you choose Update.',
+    quitSaveDetailNew: 'Board autosave keeps your session, but a named profile lets you reload this layout later.',
+    quitSaveUpdate: 'Update',
+    quitSaveAs: 'Save as…',
+    quitDontSave: "Don't save",
+    quitSaveAsPrompt: 'Profile name:',
   },
   sv: {
     appName: 'EZ Soundboard',
@@ -253,5 +271,14 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     pickPadColor: 'Knappfärg',
     pickSceneColor: 'Scenfärg',
     clearColor: 'Ingen',
+    quitSaveTitle: 'Spara profil?',
+    quitSaveMessageUpdate: 'Uppdatera profilen “{name}” innan du avslutar?',
+    quitSaveMessageNew: 'Spara den här layouten som en profil innan du avslutar?',
+    quitSaveDetailUpdate: 'Brädan autosparas, men den namngivna profilen uppdateras bara om du väljer Uppdatera.',
+    quitSaveDetailNew: 'Autosparning behåller sessionen, men en namngiven profil låter dig ladda layouten igen senare.',
+    quitSaveUpdate: 'Uppdatera',
+    quitSaveAs: 'Spara som…',
+    quitDontSave: 'Spara inte',
+    quitSaveAsPrompt: 'Profilnamn:',
   },
 }
