@@ -490,7 +490,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberBrowseSources: 'Endast bläddring',
     grabberBrowseSourcesHint: 'Öppna i webbläsaren och lägg sedan filerna i mediamappen.',
     grabberQuery: 'Sökfras',
-    grabberQueryPlaceholder: 'dörrknackning, vine boom, taverna…',
+    // Keep English — site search queries work poorly when localized.
+    grabberQueryPlaceholder: 'door knock, vine boom, tavern…',
     grabberQueryHint: 'Används för Sök / Öppna på varje webbplats som stödjer sökning.',
     grabberUrl: 'Eller klistra in en sid-URL',
     grabberScan: 'Skanna sida',

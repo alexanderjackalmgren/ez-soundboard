@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.22.7] — 2026-11-27
+
+### Changed
+- Keep Sound Grabber search examples in English
+
 ## [0.22.6] — 2026-11-27
 
 ### Changed
