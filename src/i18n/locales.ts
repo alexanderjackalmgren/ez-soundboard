@@ -39,6 +39,7 @@ export type MessageKey =
   | 'addScene'
   | 'removeScene'
   | 'sceneName'
+  | 'renameScene'
   | 'bindScene'
   | 'pressCombo'
   | 'sceneWidget'
@@ -87,6 +88,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     addScene: 'Add scene',
     removeScene: 'Remove scene',
     sceneName: 'Scene name',
+    renameScene: 'Rename scene',
     bindScene: 'Bind switch',
     pressCombo: 'Press combo…',
     sceneWidget: 'Always-on-top scene indicator',
@@ -134,6 +136,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     addScene: 'Lägg till scen',
     removeScene: 'Ta bort scen',
     sceneName: 'Scennamn',
+    renameScene: 'Byt namn på scen',
     bindScene: 'Binda byte',
     pressCombo: 'Tryck kombination…',
     sceneWidget: 'Scenindikator alltid överst',

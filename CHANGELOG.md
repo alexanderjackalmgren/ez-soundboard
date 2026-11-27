@@ -7,6 +7,12 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.3.5] — 2026-11-27
+
+### Changed
+- Scene tabs include a ✎ pen for inline rename (Enter/blur saves, Esc cancels); removed the separate scene-name field
+- Active scene shows a compact × to remove it when more than one scene exists
+
 ## [0.3.4] — 2026-11-27
 
 ### Changed
