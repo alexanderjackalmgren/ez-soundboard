@@ -14,6 +14,7 @@ interface PadGridProps {
   onAssignMedia: (padId: string, item: MediaLibraryItem) => void
   onClear: (padId: string) => void
   onVolume: (padId: string, volume: number) => void
+  onRename: (padId: string, name: string) => void
   onStartBind: (padId: string) => void
   onClearBind: (padId: string) => void
   onColor: (padId: string, color: string | null) => void
@@ -37,6 +38,7 @@ export function PadGrid({
   onAssignMedia,
   onClear,
   onVolume,
+  onRename,
   onStartBind,
   onClearBind,
   onColor,
@@ -98,6 +100,7 @@ export function PadGrid({
               onAssignMedia={(item) => onAssignMedia(pad.id, item)}
               onClear={() => void onClear(pad.id)}
               onVolume={(v) => onVolume(pad.id, v)}
+              onRename={(name) => onRename(pad.id, name)}
               onStartBind={() => onStartBind(pad.id)}
               onClearBind={() => onClearBind(pad.id)}
               onColor={(color) => onColor(pad.id, color)}

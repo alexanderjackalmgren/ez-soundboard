@@ -1,4 +1,12 @@
-import { useRef, useState, type CSSProperties, type DragEvent, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 import { formatCombo } from '../lib/hotkeys'
 import { PAD_HOLD_REPEAT_MS } from '../lib/audioEngine'
 import { MEDIA_DRAG_MIME, readMediaDragData } from '../lib/mediaDrag'
@@ -16,6 +24,7 @@ interface PadButtonProps {
   onAssignMedia: (item: MediaLibraryItem) => void
   onClear: () => void
   onVolume: (volume: number) => void
+  onRename: (name: string) => void
   onStartBind: () => void
   onClearBind: () => void
   onColor: (color: string | null) => void
@@ -31,6 +40,7 @@ export function PadButton({
   onAssignMedia,
   onClear,
   onVolume,
+  onRename,
   onStartBind,
   onClearBind,
   onColor,
@@ -39,7 +49,20 @@ export function PadButton({
   const hasClip = Boolean(pad.clip)
   const tint = pad.color || undefined
   const holdTimer = useRef<number | null>(null)
+  const renameRef = useRef<HTMLInputElement>(null)
   const [dropArmed, setDropArmed] = useState(false)
+  const [renaming, setRenaming] = useState(false)
+  const [draft, setDraft] = useState('')
+
+  useEffect(() => {
+    if (!editMode) setRenaming(false)
+  }, [editMode])
+
+  useEffect(() => {
+    if (!renaming) return
+    renameRef.current?.focus()
+    renameRef.current?.select()
+  }, [renaming])
 
   function clearHold() {
     if (holdTimer.current != null) {
@@ -49,7 +72,7 @@ export function PadButton({
   }
 
   function handlePointerDown(event: PointerEvent<HTMLButtonElement>) {
-    if (editMode) return
+    if (editMode || renaming) return
     if (!hasClip) return
     if (event.button !== 0) return
     event.preventDefault()
@@ -69,8 +92,37 @@ export function PadButton({
   }
 
   function handleMainClick() {
+    if (renaming) return
     if (editMode) {
       void onAssign()
+    }
+  }
+
+  function startRename() {
+    if (!pad.clip) return
+    setDraft(pad.clip.name)
+    setRenaming(true)
+  }
+
+  function commitRename() {
+    if (!renaming) return
+    const next = draft.trim()
+    if (next && next !== pad.clip?.name) onRename(next)
+    setRenaming(false)
+  }
+
+  function cancelRename() {
+    setRenaming(false)
+  }
+
+  function onRenameKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      commitRename()
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      cancelRename()
     }
   }
 
@@ -92,6 +144,14 @@ export function PadButton({
     if (item) onAssignMedia(item)
   }
 
+  const label = binding
+    ? t('pressKey')
+    : hasClip
+      ? pad.clip!.name
+      : editMode
+        ? t('assignAudio')
+        : t('emptyPad')
+
   return (
     <article
       className={[
@@ -102,6 +162,7 @@ export function PadButton({
         !hasClip ? 'pad--empty' : '',
         tint ? 'pad--tinted' : '',
         dropArmed ? 'pad--drop' : '',
+        renaming ? 'pad--renaming' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -110,33 +171,57 @@ export function PadButton({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <button
-        type="button"
-        className="pad__trigger"
-        onClick={handleMainClick}
-        onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-        onPointerLeave={handlePointerEnd}
-        title={
-          editMode
-            ? t('assignAudio')
-            : hasClip
-              ? `${pad.clip!.name} — ${t('padHoldHint')}`
-              : t('emptyPad')
-        }
-      >
-        <span className="pad__hotkey-badge">{formatCombo(pad.hotkey)}</span>
-        <span className="pad__name-display">
-          {binding
-            ? t('pressKey')
-            : hasClip
-              ? pad.clip!.name
-              : editMode
+      {renaming && hasClip ? (
+        <div className="pad__rename-wrap">
+          <span className="pad__hotkey-badge">{formatCombo(pad.hotkey)}</span>
+          <input
+            ref={renameRef}
+            className="pad__rename-input"
+            value={draft}
+            aria-label={t('renamePad')}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commitRename}
+            onKeyDown={onRenameKey}
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      ) : (
+        <div className="pad__label">
+          <button
+            type="button"
+            className="pad__trigger"
+            onClick={handleMainClick}
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+            onPointerLeave={handlePointerEnd}
+            title={
+              editMode
                 ? t('assignAudio')
-                : t('emptyPad')}
-        </span>
-      </button>
+                : hasClip
+                  ? `${pad.clip!.name} — ${t('padHoldHint')}`
+                  : t('emptyPad')
+            }
+          >
+            <span className="pad__hotkey-badge">{formatCombo(pad.hotkey)}</span>
+            <span className="pad__name-display">{label}</span>
+          </button>
+          {editMode && hasClip ? (
+            <button
+              type="button"
+              className="pad__pen"
+              title={t('renamePad')}
+              aria-label={t('renamePad')}
+              onClick={(e) => {
+                e.stopPropagation()
+                startRename()
+              }}
+            >
+              ✎
+            </button>
+          ) : null}
+        </div>
+      )}
 
       {editMode ? (
         <div className="pad__bind-row">

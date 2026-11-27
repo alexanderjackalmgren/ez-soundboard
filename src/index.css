@@ -765,10 +765,18 @@ body {
   background: color-mix(in srgb, var(--pad-tint) 18%, rgba(0, 0, 0, 0.28));
 }
 
+.pad__label {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  height: 100%;
+}
+
 .pad__trigger {
   display: grid;
   place-items: center;
   min-height: 0;
+  height: 100%;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -787,6 +795,53 @@ body {
   text-align: center;
   word-break: break-word;
   padding-inline: 0.35rem;
+}
+
+.pad__pen {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #1a1a1a;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  transform: translateY(-50%);
+}
+
+.pad--edit .pad__name-display {
+  padding-inline: 1.7rem 1.9rem;
+}
+
+.pad__pen:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+
+.pad__rename-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  height: 100%;
+  padding: 0.75rem 0.5rem;
+}
+
+.pad__rename-input {
+  width: min(100%, 11rem);
+  border: 1px solid var(--edit);
+  background: #111;
+  border-radius: 4px;
+  padding: 0.35rem 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
 }
 
 .pad__hotkey-badge {

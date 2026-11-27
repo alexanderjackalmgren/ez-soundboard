@@ -155,6 +155,7 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onAssignMedia={sb.assignMediaToPad}
         onClear={sb.clearPad}
         onVolume={sb.setPadVolume}
+        onRename={sb.renamePad}
         onStartBind={sb.startBind}
         onClearBind={(id) => sb.setPadHotkey(id, null)}
         onColor={sb.setPadColor}

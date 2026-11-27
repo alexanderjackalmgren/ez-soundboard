@@ -640,6 +640,22 @@ export function useSoundboard() {
     [updateBoard],
   )
 
+  const renamePad = useCallback(
+    (padId: string, name: string) => {
+      const trimmed = name.trim()
+      if (!trimmed) return
+      updateBoard((prev) =>
+        mapActiveScene(prev, (scene) => ({
+          ...scene,
+          pads: scene.pads.map((p) =>
+            p.id === padId && p.clip ? { ...p, clip: { ...p.clip, name: trimmed } } : p,
+          ),
+        })),
+      )
+    },
+    [updateBoard],
+  )
+
   const setPadHotkey = useCallback(
     (padId: string, hotkey: string | null) => {
       const normalized = normalizeHotkey(hotkey)
@@ -1247,6 +1263,7 @@ export function useSoundboard() {
     setOutputDeviceId,
     clearPad,
     setPadVolume,
+    renamePad,
     setPadHotkey,
     setPadColor,
     randomizeActiveScenePadColors,

@@ -51,6 +51,7 @@ export type MessageKey =
   | 'removeScene'
   | 'sceneName'
   | 'renameScene'
+  | 'renamePad'
   | 'bindScene'
   | 'pressCombo'
   | 'cycleHint'
@@ -231,6 +232,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     removeScene: 'Remove scene',
     sceneName: 'Scene name',
     renameScene: 'Rename scene',
+    renamePad: 'Rename pad',
     bindScene: 'Bind key',
     pressCombo: 'Press combo…',
     cycleHint: 'Cycles scenes first → last',
@@ -409,6 +411,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     removeScene: 'Ta bort scen',
     sceneName: 'Scennamn',
     renameScene: 'Byt namn på scen',
+    renamePad: 'Byt namn på knapp',
     bindScene: 'Bind tangent',
     pressCombo: 'Tryck kombination…',
     cycleHint: 'Cyklar scener första → sista',
@@ -587,6 +590,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     removeScene: 'Szene entfernen',
     sceneName: 'Szenenname',
     renameScene: 'Szene umbenennen',
+    renamePad: 'Pad umbenennen',
     bindScene: 'Taste binden',
     pressCombo: 'Kombi drücken…',
     cycleHint: 'Wechselt Szenen von erster → letzter',
@@ -765,6 +769,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     removeScene: 'Scène verwijderen',
     sceneName: 'Scènenaam',
     renameScene: 'Scène hernoemen',
+    renamePad: 'Pad hernoemen',
     bindScene: 'Toets binden',
     pressCombo: 'Druk op combo…',
     cycleHint: 'Wisselt scènes eerste → laatste',
@@ -943,6 +948,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     removeScene: 'Supprimer la scène',
     sceneName: 'Nom de scène',
     renameScene: 'Renommer la scène',
+    renamePad: 'Renommer le pad',
     bindScene: 'Lier une touche',
     pressCombo: 'Appuyez sur une combo…',
     cycleHint: 'Parcourt les scènes première → dernière',
@@ -1121,6 +1127,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     removeScene: 'Quitar escena',
     sceneName: 'Nombre de escena',
     renameScene: 'Renombrar escena',
+    renamePad: 'Renombrar pad',
     bindScene: 'Asignar tecla',
     pressCombo: 'Pulsa un combo…',
     cycleHint: 'Cicla escenas de la primera → la última',
@@ -1299,6 +1306,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     removeScene: 'Rimuovi scena',
     sceneName: 'Nome scena',
     renameScene: 'Rinomina scena',
+    renamePad: 'Rinomina pad',
     bindScene: 'Associa tasto',
     pressCombo: 'Premi combo…',
     cycleHint: 'Cicla le scene dalla prima → all’ultima',
