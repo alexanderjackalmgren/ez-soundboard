@@ -755,65 +755,6 @@ export function useSoundboard() {
     })
   }, [updateBoard])
 
-  useEffect(() => {
-    if (!window.ezApi?.onQuitPrompt) return
-    return window.ezApi.onQuitPrompt(() => {
-      const board = boardRef.current
-      const hasActiveProfile = Boolean(board.activeProfileId)
-      const fingerprint = profileFingerprint(board)
-      const dirty =
-        lastProfileFingerprintRef.current === null
-          ? true
-          : fingerprint !== lastProfileFingerprintRef.current
-      const shouldPrompt = hasActiveProfile
-        ? dirty
-        : boardHasSavableContent(board)
-      return {
-        shouldPrompt,
-        hasActiveProfile,
-        profileName: board.activeProfileName ?? null,
-        labels: quitLabelsFor(board.locale, hasActiveProfile, board.activeProfileName ?? null),
-      }
-    })
-  }, [])
-
-  useEffect(() => {
-    if (!window.ezApi?.onQuitAskProfileName) return
-    return window.ezApi.onQuitAskProfileName((labels) => {
-      const entered = window.prompt(
-        labels.prompt || messages.en.quitSaveAsPrompt,
-        labels.defaultName || messages.en.profileNamePlaceholder,
-      )
-      if (entered === null) return null
-      const trimmed = entered.trim()
-      return trimmed || null
-    })
-  }, [])
-
-  useEffect(() => {
-    if (!window.ezApi?.onQuitSaveProfile) return
-    return window.ezApi.onQuitSaveProfile(async (payload) => {
-      const name =
-        typeof payload.name === 'string' && payload.name.trim()
-          ? payload.name.trim()
-          : messages[boardRef.current.locale]?.profileNamePlaceholder ||
-            messages.en.profileNamePlaceholder
-      if (saveTimer.current) {
-        window.clearTimeout(saveTimer.current)
-        saveTimer.current = null
-        void window.ezApi?.saveBoard(boardRef.current)
-      }
-      const ok = await saveProfile(name, Boolean(payload.asNew))
-      if (!ok) {
-        throw new Error(
-          boardRef.current.locale === 'sv'
-            ? 'Kunde inte spara profilen'
-            : 'Failed to save profile',
-        )
-      }
-    })
-  }, [saveProfile])
-
   const removeAmbience = useCallback(
     async (id: string) => {
       const track = boardRef.current.ambience.find((t) => t.id === id)
@@ -876,6 +817,65 @@ export function useSoundboard() {
     stopAllAmbience()
     setPlayingAmbience({})
   }, [])
+
+  useEffect(() => {
+    if (!window.ezApi?.onQuitPrompt) return
+    return window.ezApi.onQuitPrompt(() => {
+      const board = boardRef.current
+      const hasActiveProfile = Boolean(board.activeProfileId)
+      const fingerprint = profileFingerprint(board)
+      const dirty =
+        lastProfileFingerprintRef.current === null
+          ? true
+          : fingerprint !== lastProfileFingerprintRef.current
+      const shouldPrompt = hasActiveProfile
+        ? dirty
+        : boardHasSavableContent(board)
+      return {
+        shouldPrompt,
+        hasActiveProfile,
+        profileName: board.activeProfileName ?? null,
+        labels: quitLabelsFor(board.locale, hasActiveProfile, board.activeProfileName ?? null),
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!window.ezApi?.onQuitAskProfileName) return
+    return window.ezApi.onQuitAskProfileName((labels) => {
+      const entered = window.prompt(
+        labels.prompt || messages.en.quitSaveAsPrompt,
+        labels.defaultName || messages.en.profileNamePlaceholder,
+      )
+      if (entered === null) return null
+      const trimmed = entered.trim()
+      return trimmed || null
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!window.ezApi?.onQuitSaveProfile) return
+    return window.ezApi.onQuitSaveProfile(async (payload) => {
+      const name =
+        typeof payload.name === 'string' && payload.name.trim()
+          ? payload.name.trim()
+          : messages[boardRef.current.locale]?.profileNamePlaceholder ||
+            messages.en.profileNamePlaceholder
+      if (saveTimer.current) {
+        window.clearTimeout(saveTimer.current)
+        saveTimer.current = null
+        void window.ezApi?.saveBoard(boardRef.current)
+      }
+      const ok = await saveProfile(name, Boolean(payload.asNew))
+      if (!ok) {
+        throw new Error(
+          boardRef.current.locale === 'sv'
+            ? 'Kunde inte spara profilen'
+            : 'Failed to save profile',
+        )
+      }
+    })
+  }, [saveProfile])
 
   return {
     board,
