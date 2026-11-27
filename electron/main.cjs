@@ -1394,6 +1394,31 @@ ipcMain.handle('clips:deleteFile', async (_event, filePath) => {
   return false
 })
 
+const MEDIA_AUDIO_EXTS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac', '.webm'])
+
+ipcMain.handle('media:listFiles', async () => {
+  ensureDir(mediaDir())
+  const root = mediaDir()
+  let entries = []
+  try {
+    entries = fs.readdirSync(root, { withFileTypes: true })
+  } catch {
+    return []
+  }
+  return entries
+    .filter((entry) => entry.isFile() && MEDIA_AUDIO_EXTS.has(path.extname(entry.name).toLowerCase()))
+    .map((entry) => {
+      const filePath = path.join(root, entry.name)
+      return {
+        name: path.parse(entry.name).name,
+        fileName: entry.name,
+        filePath,
+        fileUrl: mediaUrl(filePath),
+      }
+    })
+    .sort((a, b) => a.name.localeCompare(b.name))
+})
+
 ipcMain.handle('media:getPath', async () => {
   ensureDir(mediaDir())
   return {

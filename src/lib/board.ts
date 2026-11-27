@@ -16,7 +16,7 @@ import {
   type WidgetZoom,
 } from '../types/soundboard'
 
-export const BOARD_VERSION = 11
+export const BOARD_VERSION = 12
 
 export function emptyPad(hotkey: string | null = null): PadSlot {
   return { id: createId(), hotkey, clip: null, color: null }
@@ -53,6 +53,7 @@ export function emptyBoard(): SoundboardState {
     sceneWidgetPosition: null,
     sceneWidgetZoom: DEFAULT_WIDGET_ZOOM,
     windowSize: null,
+    outputDeviceId: null,
   }
 }
 
@@ -248,6 +249,7 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
     sceneWidgetPosition: null,
     sceneWidgetZoom: DEFAULT_WIDGET_ZOOM,
     windowSize: null,
+    outputDeviceId: null,
   }
 }
 
@@ -322,6 +324,10 @@ export function normalizeBoard(raw: unknown): SoundboardState {
       sceneWidgetPosition: migrateWidgetPosition(data.sceneWidgetPosition),
       sceneWidgetZoom: migrateWidgetZoom(data.sceneWidgetZoom),
       windowSize: migrateWindowSize(data.windowSize),
+      outputDeviceId:
+        typeof data.outputDeviceId === 'string' && data.outputDeviceId
+          ? data.outputDeviceId
+          : null,
       activeProfileId:
         typeof data.activeProfileId === 'string' ? data.activeProfileId : null,
       activeProfileName:
@@ -355,5 +361,6 @@ export function profileFingerprint(board: SoundboardState): string {
     sceneWidgetVisible: board.sceneWidgetVisible,
     sceneWidgetExtended: board.sceneWidgetExtended,
     sceneWidgetZoom: board.sceneWidgetZoom,
+    outputDeviceId: board.outputDeviceId ?? null,
   })
 }

@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n/I18nContext'
-import { MAX_COLS, MAX_ROWS, type PadSlot } from '../types/soundboard'
+import { MAX_COLS, MAX_ROWS, type MediaLibraryItem, type PadSlot } from '../types/soundboard'
 import { PadButton } from './PadButton'
 
 interface PadGridProps {
@@ -11,6 +11,7 @@ interface PadGridProps {
   bindingPadId: string | null
   onPlay: (padId: string) => void
   onAssign: (padId: string) => void
+  onAssignMedia: (padId: string, item: MediaLibraryItem) => void
   onClear: (padId: string) => void
   onVolume: (padId: string, volume: number) => void
   onStartBind: (padId: string) => void
@@ -32,6 +33,7 @@ export function PadGrid({
   bindingPadId,
   onPlay,
   onAssign,
+  onAssignMedia,
   onClear,
   onVolume,
   onStartBind,
@@ -83,6 +85,7 @@ export function PadGrid({
               binding={bindingPadId === pad.id}
               onPlay={() => onPlay(pad.id)}
               onAssign={() => void onAssign(pad.id)}
+              onAssignMedia={(item) => onAssignMedia(pad.id, item)}
               onClear={() => void onClear(pad.id)}
               onVolume={(v) => onVolume(pad.id, v)}
               onStartBind={() => onStartBind(pad.id)}

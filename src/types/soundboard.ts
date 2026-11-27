@@ -41,6 +41,13 @@ export interface AmbienceTrack {
   volume: number
 }
 
+export interface MediaLibraryItem {
+  name: string
+  fileName: string
+  filePath: string
+  fileUrl: string
+}
+
 export interface SoundboardState {
   version: number
   masterVolume: number
@@ -60,6 +67,8 @@ export interface SoundboardState {
   sceneWidgetZoom: WidgetZoom
   /** Main window size; null uses default 1100×780 */
   windowSize: { width: number; height: number } | null
+  /** HTMLAudio / WebAudio output device id; empty/null = system default */
+  outputDeviceId?: string | null
   activeProfileId?: string | null
   activeProfileName?: string | null
 }
@@ -163,6 +172,7 @@ export interface EzApi {
   saveBoard: (board: SoundboardState) => Promise<boolean>
   openExternal: (url: string) => Promise<void>
   getMediaPath: () => Promise<MediaPathInfo>
+  listMediaFiles: () => Promise<MediaLibraryItem[]>
   openMediaFolder: () => Promise<string>
   pickMediaFolder: () => Promise<MediaPathInfo | null>
   ensureMediaConfigured: () => Promise<MediaPathInfo | null>

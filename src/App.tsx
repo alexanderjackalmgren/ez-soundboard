@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AmbiencePanel } from './components/AmbiencePanel'
 import { ImportClipDialog } from './components/ImportClipDialog'
+import { MediaLibraryPane } from './components/MediaLibraryPane'
 import { OptionsPanel } from './components/OptionsPanel'
 import { PadGrid } from './components/PadGrid'
 import { ProfileNameDialog } from './components/ProfileNameDialog'
@@ -130,6 +131,13 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onClearCycleBind={() => sb.setSceneCycleCombo(null)}
       />
 
+      <MediaLibraryPane
+        items={sb.mediaFiles}
+        loading={sb.mediaFilesLoading}
+        onRefresh={() => void sb.refreshMediaFiles()}
+        onOpenFolder={() => void sb.openMediaFolder()}
+      />
+
       <PadGrid
         pads={scene.pads}
         rows={scene.rows}
@@ -139,6 +147,7 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         bindingPadId={sb.bindingPadId}
         onPlay={sb.triggerPad}
         onAssign={sb.assignToPad}
+        onAssignMedia={sb.assignMediaToPad}
         onClear={sb.clearPad}
         onVolume={sb.setPadVolume}
         onStartBind={sb.startBind}
@@ -173,11 +182,13 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         rows={scene.rows}
         cols={scene.cols}
         sceneWidgetVisible={sb.board.sceneWidgetVisible}
+        outputDeviceId={sb.board.outputDeviceId}
         mediaInfo={sb.mediaInfo}
         profiles={sb.profiles}
         activeProfileId={sb.board.activeProfileId}
         onLocale={sb.setLocale}
         onSceneWidgetVisible={sb.setSceneWidgetVisible}
+        onOutputDevice={sb.setOutputDeviceId}
         onOpenMediaFolder={() => void sb.openMediaFolder()}
         onPickMediaFolder={() => void sb.pickMediaFolder()}
         onResetMediaFolder={() => void sb.resetMediaFolder()}
@@ -186,7 +197,11 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onClose={() => sb.setOptionsOpen(false)}
       />
 
-      <SoundGrabber open={grabberOpen} onClose={() => setGrabberOpen(false)} />
+      <SoundGrabber
+        open={grabberOpen}
+        onClose={() => setGrabberOpen(false)}
+        onDownloaded={() => void sb.refreshMediaFiles()}
+      />
 
       <ImportClipDialog
         open={Boolean(sb.importPrompt)}

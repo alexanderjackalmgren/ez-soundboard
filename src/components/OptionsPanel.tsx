@@ -3,6 +3,11 @@ import { LOCALES, type Locale } from '../i18n/locales'
 import { useI18n } from '../i18n/I18nContext'
 import type { MediaPathInfo, ProfileInfo } from '../types/soundboard'
 
+interface AudioOutputOption {
+  deviceId: string
+  label: string
+}
+
 interface OptionsPanelProps {
   open: boolean
   locale: Locale
@@ -10,11 +15,13 @@ interface OptionsPanelProps {
   rows: number
   cols: number
   sceneWidgetVisible: boolean
+  outputDeviceId?: string | null
   mediaInfo: MediaPathInfo | null
   profiles: ProfileInfo[]
   activeProfileId?: string | null
   onLocale: (locale: Locale) => void
   onSceneWidgetVisible: (visible: boolean) => void
+  onOutputDevice: (deviceId: string | null) => void
   onOpenMediaFolder: () => void
   onPickMediaFolder: () => void
   onResetMediaFolder: () => void
@@ -30,11 +37,13 @@ export function OptionsPanel({
   rows,
   cols,
   sceneWidgetVisible,
+  outputDeviceId,
   mediaInfo,
   profiles,
   activeProfileId,
   onLocale,
   onSceneWidgetVisible,
+  onOutputDevice,
   onOpenMediaFolder,
   onPickMediaFolder,
   onResetMediaFolder,
@@ -46,14 +55,49 @@ export function OptionsPanel({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
+  const [outputs, setOutputs] = useState<AudioOutputOption[]>([])
 
   useEffect(() => {
     if (!open) {
       setConfirmDeleteId(null)
       setEditingId(null)
       setEditName('')
+      return
     }
-  }, [open])
+
+    let cancelled = false
+    async function loadOutputs() {
+      if (!navigator.mediaDevices?.enumerateDevices) {
+        setOutputs([])
+        return
+      }
+      try {
+        // Unlock labels in Chromium when possible
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+          stream.getTracks().forEach((track) => track.stop())
+        } catch {
+          // labels may stay generic without mic permission
+        }
+        const devices = await navigator.mediaDevices.enumerateDevices()
+        if (cancelled) return
+        setOutputs(
+          devices
+            .filter((d) => d.kind === 'audiooutput')
+            .map((d, index) => ({
+              deviceId: d.deviceId,
+              label: d.label || `${t('outputDeviceFallback')} ${index + 1}`,
+            })),
+        )
+      } catch {
+        if (!cancelled) setOutputs([])
+      }
+    }
+    void loadOutputs()
+    return () => {
+      cancelled = true
+    }
+  }, [open, t])
 
   if (!open) return null
 
@@ -115,6 +159,22 @@ export function OptionsPanel({
           <span>{t('sceneWidget')}</span>
         </label>
         <p className="modal__meta">{t('sceneWidgetHint')}</p>
+
+        <label className="modal__field">
+          <span>{t('outputDevice')}</span>
+          <select
+            value={outputDeviceId || ''}
+            onChange={(e) => onOutputDevice(e.target.value || null)}
+          >
+            <option value="">{t('outputDeviceDefault')}</option>
+            {outputs.map((device) => (
+              <option key={device.deviceId} value={device.deviceId}>
+                {device.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="modal__meta">{t('outputDeviceHint')}</p>
 
         <div className="modal__section">
           <h3>{t('mediaFolder')}</h3>

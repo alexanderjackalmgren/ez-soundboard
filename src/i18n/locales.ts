@@ -67,6 +67,16 @@ export type MessageKey =
   | 'mediaFolderDefault'
   | 'mediaFolderRequiredTitle'
   | 'mediaFolderRequiredBody'
+  | 'mediaLibrary'
+  | 'mediaLibraryHint'
+  | 'mediaLibraryFilter'
+  | 'mediaLibraryRefresh'
+  | 'mediaLibraryEmpty'
+  | 'outputDevice'
+  | 'outputDeviceDefault'
+  | 'outputDeviceHint'
+  | 'outputDeviceFallback'
+  | 'padHoldHint'
   | 'profiles'
   | 'profilesHint'
   | 'profilesManageHint'
@@ -209,6 +219,16 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     mediaFolderRequiredTitle: 'Choose a media folder',
     mediaFolderRequiredBody:
       'Before importing audio, choose a folder where EZ Soundboard should store clips and profiles.',
+    mediaLibrary: 'Media library',
+    mediaLibraryHint: 'Drag a clip onto a pad to assign it.',
+    mediaLibraryFilter: 'Filter clips…',
+    mediaLibraryRefresh: 'Refresh',
+    mediaLibraryEmpty: 'No audio files in the media folder yet.',
+    outputDevice: 'Audio output',
+    outputDeviceDefault: 'System default',
+    outputDeviceHint: 'Route pad and ambience playback to a specific device (e.g. Voicemeeter).',
+    outputDeviceFallback: 'Output',
+    padHoldHint: 'Hold to keep triggering',
     profiles: 'Profiles',
     profilesHint: 'Save board layouts for different DnD scenarios.',
     profilesManageHint: 'Save and load from the toolbar. Edit names or remove profiles here.',
@@ -350,6 +370,16 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     mediaFolderRequiredTitle: 'Välj en mediamapp',
     mediaFolderRequiredBody:
       'Innan du importerar ljud behöver du välja en mapp där EZ Soundboard sparar klipp och profiler.',
+    mediaLibrary: 'Mediebibliotek',
+    mediaLibraryHint: 'Dra ett klipp till en pad för att tilldela det.',
+    mediaLibraryFilter: 'Filtrera klipp…',
+    mediaLibraryRefresh: 'Uppdatera',
+    mediaLibraryEmpty: 'Inga ljudfiler i mediamappen ännu.',
+    outputDevice: 'Ljudutgång',
+    outputDeviceDefault: 'Systemets standard',
+    outputDeviceHint: 'Skicka pad- och ambiensljud till en specifik enhet (t.ex. Voicemeeter).',
+    outputDeviceFallback: 'Utgång',
+    padHoldHint: 'Håll ned för att fortsätta trigga',
     profiles: 'Profiler',
     profilesHint: 'Spara layouter för olika DnD-scenarion.',
     profilesManageHint: 'Spara och ladda från verktygsfältet. Byt namn eller ta bort profiler här.',

@@ -56,36 +56,36 @@ export function Toolbar({
           <span className="toolbar__version">v{appVersion}</span>
         </div>
 
-        <div className="toolbar__actions">
-          <div className="toolbar__profiles">
-            <select
-              className="toolbar__profile-select"
-              value={selectedId}
-              aria-label={t('profiles')}
-              onChange={(e) => setSelectedId(e.target.value)}
-            >
-              <option value="">{t('profileSelect')}</option>
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              disabled={!selectedId}
-              onClick={() => selectedId && onLoadProfile(selectedId)}
-            >
-              {t('loadProfile')}
-            </button>
-            <button type="button" onClick={() => setNameDialog('save')}>
-              {t('saveProfile')}
-            </button>
-            <button type="button" onClick={() => setNameDialog('new')}>
-              {t('newProfile')}
-            </button>
-          </div>
+        <div className="toolbar__profiles">
+          <select
+            className="toolbar__profile-select"
+            value={selectedId}
+            aria-label={t('profiles')}
+            onChange={(e) => setSelectedId(e.target.value)}
+          >
+            <option value="">{t('profileSelect')}</option>
+            {profiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={!selectedId}
+            onClick={() => selectedId && onLoadProfile(selectedId)}
+          >
+            {t('loadProfile')}
+          </button>
+          <button type="button" onClick={() => setNameDialog('save')}>
+            {t('saveProfile')}
+          </button>
+          <button type="button" onClick={() => setNameDialog('new')}>
+            {t('newProfile')}
+          </button>
+        </div>
 
+        <div className="toolbar__actions">
           <button type="button" onClick={onOpenGrabber}>
             {t('soundGrabber')}
           </button>

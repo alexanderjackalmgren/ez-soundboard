@@ -7,6 +7,7 @@ import {
   playClip,
   preloadClip,
   setAmbienceLoopVolume,
+  setOutputDevice,
   stopAll,
   stopAllAmbience,
   stopAllSfx,
@@ -32,6 +33,7 @@ import type { ImportClipResult } from '../components/ImportClipDialog'
 import {
   MAX_SCENES,
   type ImportedClipPayload,
+  type MediaLibraryItem,
   type MediaPathInfo,
   type PadSlot,
   type PickedSource,
@@ -89,6 +91,8 @@ export function useSoundboard() {
   const [importPrompt, setImportPrompt] = useState<PickedSource | null>(null)
   const [profiles, setProfiles] = useState<ProfileInfo[]>([])
   const [mediaInfo, setMediaInfo] = useState<MediaPathInfo | null>(null)
+  const [mediaFiles, setMediaFiles] = useState<MediaLibraryItem[]>([])
+  const [mediaFilesLoading, setMediaFilesLoading] = useState(false)
   const [profileNamePrompt, setProfileNamePrompt] = useState<{
     title: string
     defaultName: string
@@ -117,6 +121,21 @@ export function useSoundboard() {
       setMediaInfo(await window.ezApi.getMediaPath())
     } catch {
       setMediaInfo(null)
+    }
+  }, [])
+
+  const refreshMediaFiles = useCallback(async () => {
+    if (!window.ezApi?.listMediaFiles) {
+      setMediaFiles([])
+      return
+    }
+    setMediaFilesLoading(true)
+    try {
+      setMediaFiles(await window.ezApi.listMediaFiles())
+    } catch {
+      setMediaFiles([])
+    } finally {
+      setMediaFilesLoading(false)
     }
   }, [])
 
@@ -223,6 +242,7 @@ export function useSoundboard() {
               })
             })
             next.ambience.forEach((t) => preloadClip(t.fileUrl))
+            void setOutputDevice(next.outputDeviceId)
             syncWidget(next)
             syncWindowSize(next)
             if (next.sceneWidgetVisible) {
@@ -231,6 +251,7 @@ export function useSoundboard() {
           } else {
             const next = emptyBoard()
             lastProfileFingerprintRef.current = null
+            void setOutputDevice(null)
             syncWidget(next)
             syncWindowSize(next)
             if (next.sceneWidgetVisible) {
@@ -239,6 +260,7 @@ export function useSoundboard() {
           }
           void refreshProfiles()
           void refreshMediaInfo()
+          void refreshMediaFiles()
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load board')
@@ -250,7 +272,7 @@ export function useSoundboard() {
     return () => {
       cancelled = true
     }
-  }, [syncWidget, syncWindowSize, refreshProfiles, refreshMediaInfo])
+  }, [syncWidget, syncWindowSize, refreshProfiles, refreshMediaInfo, refreshMediaFiles])
 
   const persist = useCallback(
     (next: SoundboardState) => {
@@ -352,12 +374,48 @@ export function useSoundboard() {
             }),
           })),
         )
+        void refreshMediaFiles()
         setError(null)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to add files')
       }
     },
-    [updateBoard, importClipsInteractive],
+    [updateBoard, importClipsInteractive, refreshMediaFiles],
+  )
+
+  const assignMediaToPad = useCallback(
+    (padId: string, item: MediaLibraryItem) => {
+      updateBoard((prev) =>
+        mapActiveScene(prev, (scene) => ({
+          ...scene,
+          pads: scene.pads.map((pad) => {
+            if (pad.id !== padId) return pad
+            if (pad.clip) unloadClip(pad.clip.fileUrl)
+            const clip = toClip(
+              {
+                name: item.name,
+                filePath: item.filePath,
+                fileUrl: item.fileUrl,
+                source: 'local',
+              },
+              pad.clip?.volume ?? 1,
+            )
+            preloadClip(clip.fileUrl)
+            return { ...pad, clip }
+          }),
+        })),
+      )
+      setError(null)
+    },
+    [updateBoard],
+  )
+
+  const setOutputDeviceId = useCallback(
+    (deviceId: string | null) => {
+      void setOutputDevice(deviceId)
+      updateBoard((prev) => ({ ...prev, outputDeviceId: deviceId }))
+    },
+    [updateBoard],
   )
 
   const clearPad = useCallback(
@@ -612,11 +670,12 @@ export function useSoundboard() {
           }),
         ],
       }))
+      void refreshMediaFiles()
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add ambience')
     }
-  }, [updateBoard, importClipsInteractive])
+  }, [updateBoard, importClipsInteractive, refreshMediaFiles])
 
   const saveProfile = useCallback(
     async (name: string, asNew = false): Promise<boolean> => {
@@ -659,12 +718,13 @@ export function useSoundboard() {
       }
       try {
         stopAllSfx()
-        stopAllAmbience()
+        await stopAllAmbience(0)
         setPlayingAmbience({})
         const next = await window.ezApi.loadProfile(id)
         setBoard(next)
         lastProfileFingerprintRef.current = profileFingerprint(next)
         persist(next)
+        void setOutputDevice(next.outputDeviceId)
         next.scenes.forEach((scene) => {
           scene.pads.forEach((p) => {
             if (p.clip) preloadClip(p.clip.fileUrl)
@@ -744,8 +804,9 @@ export function useSoundboard() {
     if (next) {
       setMediaInfo(next)
       await refreshProfiles()
+      await refreshMediaFiles()
     }
-  }, [refreshProfiles])
+  }, [refreshProfiles, refreshMediaFiles])
 
   const resetMediaFolder = useCallback(async () => {
     if (!window.ezApi?.resetMediaFolder) {
@@ -754,7 +815,8 @@ export function useSoundboard() {
     }
     setMediaInfo(await window.ezApi.resetMediaFolder())
     await refreshProfiles()
-  }, [refreshProfiles])
+    await refreshMediaFiles()
+  }, [refreshProfiles, refreshMediaFiles])
 
   useEffect(() => {
     if (optionsOpen) {
@@ -799,7 +861,7 @@ export function useSoundboard() {
     async (id: string) => {
       const track = boardRef.current.ambience.find((t) => t.id === id)
       if (!track) return
-      stopAmbienceLoop(id)
+      await stopAmbienceLoop(id, 0)
       setPlayingAmbience((prev) => {
         const next = { ...prev }
         delete next[id]
@@ -817,8 +879,9 @@ export function useSoundboard() {
           // ignore
         }
       }
+      void refreshMediaFiles()
     },
-    [updateBoard],
+    [updateBoard, refreshMediaFiles],
   )
 
   const setAmbienceTrackVolume = useCallback(
@@ -839,8 +902,8 @@ export function useSoundboard() {
     const track = boardRef.current.ambience.find((t) => t.id === id)
     if (!track) return
     if (isAmbiencePlaying(id)) {
-      stopAmbienceLoop(id)
       setPlayingAmbience((prev) => ({ ...prev, [id]: false }))
+      await stopAmbienceLoop(id)
       return
     }
     const ok = await playAmbienceLoop(
@@ -854,8 +917,8 @@ export function useSoundboard() {
   }, [])
 
   const stopAmbience = useCallback(() => {
-    stopAllAmbience()
     setPlayingAmbience({})
+    void stopAllAmbience()
   }, [])
 
   useEffect(() => {
@@ -946,6 +1009,8 @@ export function useSoundboard() {
     profileNamePrompt,
     profiles,
     mediaInfo,
+    mediaFiles,
+    mediaFilesLoading,
     setError,
     setEditMode,
     setOptionsOpen,
@@ -953,6 +1018,8 @@ export function useSoundboard() {
     triggerByHotkey,
     handleSceneCombo,
     assignToPad,
+    assignMediaToPad,
+    setOutputDeviceId,
     clearPad,
     setPadVolume,
     setPadHotkey,
@@ -991,5 +1058,6 @@ export function useSoundboard() {
     pickMediaFolder,
     resetMediaFolder,
     refreshProfiles,
+    refreshMediaFiles,
   }
 }

@@ -2,7 +2,15 @@
 
 const audioCache = new Map<string, HTMLAudioElement>()
 const bufferCache = new Map<string, AudioBuffer>()
-const loopPlayers = new Map<string, HTMLAudioElement>()
+
+interface LoopPlayer {
+  audio: HTMLAudioElement
+  targetGain: number
+  fadeTimer: number | null
+  envelopeBound: boolean
+}
+
+const loopPlayers = new Map<string, LoopPlayer>()
 
 interface ActiveSfx {
   stop: () => void
@@ -13,6 +21,12 @@ const activeSfx = new Set<ActiveSfx>()
 
 let audioCtx: AudioContext | null = null
 let unlockBound = false
+/** Empty string = system default output */
+let outputDeviceId = ''
+
+const AMBIENCE_FADE_MS = 900
+const AMBIENCE_LOOP_EDGE_MS = 750
+const HOLD_REPEAT_MS = 140
 
 function bindAudioUnlock(): void {
   if (unlockBound || typeof window === 'undefined') return
@@ -28,10 +42,31 @@ function bindAudioUnlock(): void {
 
 bindAudioUnlock()
 
+async function applySinkId(audio: HTMLAudioElement): Promise<void> {
+  const sink = audio as HTMLAudioElement & {
+    setSinkId?: (id: string) => Promise<void>
+  }
+  if (typeof sink.setSinkId !== 'function') return
+  try {
+    await sink.setSinkId(outputDeviceId)
+  } catch (err) {
+    console.warn('setSinkId failed', outputDeviceId || '(default)', err)
+  }
+}
+
 async function ensureAudioContext(): Promise<AudioContext> {
+  const sinkOpts =
+    outputDeviceId && typeof window !== 'undefined'
+      ? ({ sinkId: outputDeviceId } as AudioContextOptions & { sinkId?: string })
+      : undefined
+
   if (!audioCtx || audioCtx.state === 'closed') {
     bufferCache.clear()
-    audioCtx = new AudioContext()
+    try {
+      audioCtx = sinkOpts ? new AudioContext(sinkOpts) : new AudioContext()
+    } catch {
+      audioCtx = new AudioContext()
+    }
   }
   if (audioCtx.state === 'suspended') {
     try {
@@ -43,12 +78,37 @@ async function ensureAudioContext(): Promise<AudioContext> {
   return audioCtx
 }
 
+/** Persist preferred audio output. Empty / null = system default. */
+export async function setOutputDevice(deviceId: string | null | undefined): Promise<void> {
+  outputDeviceId = typeof deviceId === 'string' ? deviceId : ''
+
+  if (audioCtx && audioCtx.state !== 'closed') {
+    try {
+      await audioCtx.close()
+    } catch {
+      // ignore
+    }
+    audioCtx = null
+    bufferCache.clear()
+  }
+
+  const tasks: Promise<void>[] = []
+  for (const audio of audioCache.values()) tasks.push(applySinkId(audio))
+  for (const player of loopPlayers.values()) tasks.push(applySinkId(player.audio))
+  await Promise.all(tasks)
+}
+
+export function getOutputDeviceId(): string {
+  return outputDeviceId
+}
+
 function getOrCreateAudio(fileUrl: string): HTMLAudioElement {
   let audio = audioCache.get(fileUrl)
   if (!audio) {
     audio = new Audio(fileUrl)
     audio.preload = 'auto'
     audioCache.set(fileUrl, audio)
+    void applySinkId(audio)
   }
   return audio
 }
@@ -70,6 +130,7 @@ function playHtmlClip(fileUrl: string, volume: number): void {
   const base = getOrCreateAudio(fileUrl)
   const audio = base.cloneNode(true) as HTMLAudioElement
   audio.volume = level
+  void applySinkId(audio)
 
   const entry: ActiveSfx = {
     stop: () => {
@@ -90,7 +151,6 @@ function playHtmlClip(fileUrl: string, volume: number): void {
 async function playBoostedClip(fileUrl: string, gainValue: number): Promise<void> {
   const ctx = await ensureAudioContext()
   if (ctx.state !== 'running') {
-    // Can't boost reliably — fall back to full HTML volume
     playHtmlClip(fileUrl, 1)
     return
   }
@@ -143,7 +203,6 @@ export function playClip(fileUrl: string, volume: number, masterVolume: number):
   const gainValue = padGain * master
   const meterLevel = Math.min(1, gainValue)
 
-  // HTMLAudio is the reliable path for ezsound:// — use it whenever boost isn't needed.
   if (gainValue <= 1) {
     playHtmlClip(fileUrl, gainValue)
   } else {
@@ -152,6 +211,9 @@ export function playClip(fileUrl: string, volume: number, masterVolume: number):
 
   return meterLevel
 }
+
+/** Suggested interval for hold-to-repeat pad triggers (ms). */
+export const PAD_HOLD_REPEAT_MS = HOLD_REPEAT_MS
 
 /** Stop triggered SFX only — does not touch ambience loops. */
 export function stopAllSfx(): void {
@@ -164,20 +226,89 @@ export function stopAllSfx(): void {
   }
 }
 
+function clearFade(player: LoopPlayer): void {
+  if (player.fadeTimer != null) {
+    window.clearInterval(player.fadeTimer)
+    player.fadeTimer = null
+  }
+}
+
+function applyLoopEnvelope(player: LoopPlayer): void {
+  const { audio, targetGain } = player
+  const duration = audio.duration
+  if (!Number.isFinite(duration) || duration <= 0) {
+    audio.volume = targetGain
+    return
+  }
+  const edge = Math.min(AMBIENCE_LOOP_EDGE_MS / 1000, duration / 3)
+  const t = audio.currentTime
+  let scale = 1
+  if (t < edge) scale = t / edge
+  else if (t > duration - edge) scale = Math.max(0, (duration - t) / edge)
+  audio.volume = Math.min(1, Math.max(0, targetGain * scale))
+}
+
+function bindLoopEnvelope(player: LoopPlayer): void {
+  if (player.envelopeBound) return
+  player.envelopeBound = true
+  player.audio.addEventListener('timeupdate', () => {
+    if (player.fadeTimer != null) return
+    applyLoopEnvelope(player)
+  })
+}
+
+function fadeAmbienceTo(
+  player: LoopPlayer,
+  toVolume: number,
+  durationMs: number,
+  onDone?: () => void,
+): void {
+  clearFade(player)
+  const audio = player.audio
+  const from = audio.volume
+  const start = performance.now()
+
+  if (durationMs <= 0) {
+    audio.volume = Math.min(1, Math.max(0, toVolume))
+    onDone?.()
+    return
+  }
+
+  player.fadeTimer = window.setInterval(() => {
+    const t = Math.min(1, (performance.now() - start) / durationMs)
+    audio.volume = from + (toVolume - from) * t
+    if (t >= 1) {
+      clearFade(player)
+      audio.volume = Math.min(1, Math.max(0, toVolume))
+      onDone?.()
+    }
+  }, 32)
+}
+
 export async function playAmbienceLoop(
   id: string,
   fileUrl: string,
   volume: number,
   ambienceVolume: number,
 ): Promise<boolean> {
-  stopAmbienceLoop(id)
+  await stopAmbienceLoop(id, 0)
   const audio = new Audio(fileUrl)
   audio.loop = true
   audio.dataset.ambience = id
-  audio.volume = Math.min(1, Math.max(0, volume * ambienceVolume))
-  loopPlayers.set(id, audio)
+  const targetGain = Math.min(1, Math.max(0, volume * ambienceVolume))
+  audio.volume = 0
+  await applySinkId(audio)
+  const player: LoopPlayer = {
+    audio,
+    targetGain,
+    fadeTimer: null,
+    envelopeBound: false,
+  }
+  loopPlayers.set(id, player)
+  bindLoopEnvelope(player)
   try {
     await audio.play()
+    fadeAmbienceTo(player, targetGain, AMBIENCE_FADE_MS)
     return true
   } catch (err) {
     console.error('Ambience play failed', fileUrl, err)
@@ -191,37 +322,50 @@ export function setAmbienceLoopVolume(
   volume: number,
   ambienceVolume: number,
 ): void {
-  const audio = loopPlayers.get(id)
-  if (!audio) return
-  audio.volume = Math.min(1, Math.max(0, volume * ambienceVolume))
+  const player = loopPlayers.get(id)
+  if (!player) return
+  player.targetGain = Math.min(1, Math.max(0, volume * ambienceVolume))
+  if (player.fadeTimer == null) applyLoopEnvelope(player)
 }
 
-export function stopAmbienceLoop(id: string): void {
-  const audio = loopPlayers.get(id)
-  if (!audio) return
-  audio.pause()
-  audio.currentTime = 0
-  loopPlayers.delete(id)
+export function stopAmbienceLoop(id: string, fadeMs = AMBIENCE_FADE_MS): Promise<void> {
+  const player = loopPlayers.get(id)
+  if (!player) return Promise.resolve()
+
+  return new Promise((resolve) => {
+    const finish = () => {
+      player.audio.pause()
+      player.audio.currentTime = 0
+      clearFade(player)
+      if (loopPlayers.get(id) === player) loopPlayers.delete(id)
+      resolve()
+    }
+
+    if (fadeMs <= 0 || player.audio.paused) {
+      finish()
+      return
+    }
+
+    fadeAmbienceTo(player, 0, fadeMs, finish)
+  })
 }
 
-export function stopAllAmbience(): void {
-  for (const id of [...loopPlayers.keys()]) stopAmbienceLoop(id)
+export async function stopAllAmbience(fadeMs = AMBIENCE_FADE_MS): Promise<void> {
+  await Promise.all([...loopPlayers.keys()].map((id) => stopAmbienceLoop(id, fadeMs)))
 }
 
 export function isAmbiencePlaying(id: string): boolean {
-  const audio = loopPlayers.get(id)
-  return Boolean(audio && !audio.paused)
+  const player = loopPlayers.get(id)
+  return Boolean(player && !player.audio.paused)
 }
 
 export function stopAll(): void {
   stopAllSfx()
-  stopAllAmbience()
+  void stopAllAmbience(0)
 }
 
 export function preloadClip(fileUrl: string): void {
   getOrCreateAudio(fileUrl)
-  // Don't decode into Web Audio on boot — that races a suspended context and can
-  // leave bad cache entries. HTMLAudio preload is enough for the common path.
 }
 
 export function unloadClip(fileUrl: string): void {
