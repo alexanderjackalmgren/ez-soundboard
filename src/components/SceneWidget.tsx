@@ -9,7 +9,7 @@ import {
 
 const fallback: SceneWidgetInfo = {
   visible: true,
-  extended: false,
+  extended: true,
   sceneName: 'Scene',
   sceneIndex: 0,
   sceneCount: 1,
@@ -33,10 +33,12 @@ function normalizeZoom(value: unknown): WidgetZoom {
 /** Tiny always-on-top indicator window (#widget). */
 export function SceneWidget() {
   const [info, setInfo] = useState<SceneWidgetInfo>(fallback)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
+  const [flash, setFlash] = useState<{ id: string; token: number } | null>(null)
   const [animName, setAnimName] = useState(fallback.sceneName)
   const [animClass, setAnimClass] = useState('is-idle')
   const prevIndex = useRef(0)
+  const flashToken = useRef(0)
 
   useEffect(() => {
     if (!window.ezApi?.onSceneWidgetInfo) return
@@ -44,6 +46,7 @@ export function SceneWidget() {
       setInfo({
         ...fallback,
         ...next,
+        extended: true,
         sceneNames:
           Array.isArray(next.sceneNames) && next.sceneNames.length
             ? next.sceneNames
@@ -59,16 +62,20 @@ export function SceneWidget() {
           : [],
         zoom: normalizeZoom(next.zoom),
       })
-      if (!next.extended) setOpen(false)
     })
   }, [])
 
   useEffect(() => {
-    if (!info.extended) {
-      setOpen(false)
-      void window.ezApi?.setWidgetExpanded?.(false)
-    }
-  }, [info.extended])
+    void window.ezApi?.setWidgetExpanded?.(true)
+  }, [])
+
+  useEffect(() => {
+    if (!window.ezApi?.onWidgetFlash) return
+    return window.ezApi.onWidgetFlash((padId) => {
+      flashToken.current += 1
+      setFlash({ id: padId, token: flashToken.current })
+    })
+  }, [])
 
   const names =
     info.sceneNames.length > 0
@@ -115,7 +122,6 @@ export function SceneWidget() {
   }
 
   async function toggleOpen() {
-    if (!info.extended) return
     const next = !open
     if (next) {
       await window.ezApi?.setWidgetExpanded?.(true)
@@ -149,7 +155,7 @@ export function SceneWidget() {
     <div
       className={[
         'scene-widget',
-        info.extended ? 'scene-widget--extended' : '',
+        'scene-widget--extended',
         open ? 'is-open' : '',
         sceneColor ? 'scene-widget--tinted' : '',
       ]
@@ -157,14 +163,15 @@ export function SceneWidget() {
         .join(' ')}
       style={rootStyle}
     >
-      {info.extended ? (
-        <div className="scene-widget__drawer" onTransitionEnd={onDrawerTransitionEnd}>
-          <div className="scene-widget__drawer-inner">
-            <div
-              className="scene-widget__pads"
-              style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-            >
-              {info.pads.map((pad) => (
+      <div className="scene-widget__drawer" onTransitionEnd={onDrawerTransitionEnd}>
+        <div className="scene-widget__drawer-inner">
+          <div
+            className="scene-widget__pads"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+          >
+            {info.pads.map((pad) => {
+              const flashing = flash?.id === pad.id
+              return (
                 <button
                   key={pad.id}
                   type="button"
@@ -172,6 +179,7 @@ export function SceneWidget() {
                     'scene-widget__pad',
                     pad.empty ? 'is-empty' : '',
                     pad.color ? 'is-tinted' : '',
+                    flashing ? 'is-flashing' : '',
                   ]
                     .filter(Boolean)
                     .join(' ')}
@@ -182,13 +190,20 @@ export function SceneWidget() {
                   title={pad.name}
                   onClick={() => triggerPad(pad.id, pad.empty)}
                 >
-                  <span>{pad.name}</span>
+                  {flashing ? (
+                    <span
+                      className="scene-widget__pad-sweep"
+                      aria-hidden="true"
+                      key={flash.token}
+                    />
+                  ) : null}
+                  <span className="scene-widget__pad-label">{pad.name}</span>
                 </button>
-              ))}
-            </div>
+              )
+            })}
           </div>
         </div>
-      ) : null}
+      </div>
 
       <div className="scene-widget__header">
         <span className="scene-widget__label">Scene</span>
@@ -201,43 +216,39 @@ export function SceneWidget() {
           <span className="scene-widget__bind-pill">{formatCombo(info.sceneCycleCombo)}</span>
         ) : null}
 
-        {info.extended ? (
-          <div className="scene-widget__zoom" role="group" aria-label="Pad size">
-            <button
-              type="button"
-              className="scene-widget__zoom-btn"
-              aria-label="Zoom out"
-              title="Zoom out"
-              disabled={!canZoomOut}
-              onClick={() => nudgeZoom(-1)}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="scene-widget__zoom-btn"
-              aria-label="Zoom in"
-              title="Zoom in"
-              disabled={!canZoomIn}
-              onClick={() => nudgeZoom(1)}
-            >
-              +
-            </button>
-          </div>
-        ) : null}
-
-        {info.extended ? (
+        <div className="scene-widget__zoom" role="group" aria-label="Pad size">
           <button
             type="button"
-            className="scene-widget__toggle"
-            aria-expanded={open}
-            aria-label={open ? 'Collapse pads' : 'Expand pads'}
-            title={open ? 'Collapse' : 'Expand pads'}
-            onClick={() => void toggleOpen()}
+            className="scene-widget__zoom-btn"
+            aria-label="Zoom out"
+            title="Zoom out"
+            disabled={!canZoomOut}
+            onClick={() => nudgeZoom(-1)}
           >
-            <span className="scene-widget__chevron" aria-hidden="true" />
+            −
           </button>
-        ) : null}
+          <button
+            type="button"
+            className="scene-widget__zoom-btn"
+            aria-label="Zoom in"
+            title="Zoom in"
+            disabled={!canZoomIn}
+            onClick={() => nudgeZoom(1)}
+          >
+            +
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="scene-widget__toggle"
+          aria-expanded={open}
+          aria-label={open ? 'Collapse pads' : 'Expand pads'}
+          title={open ? 'Collapse' : 'Expand pads'}
+          onClick={() => void toggleOpen()}
+        >
+          <span className="scene-widget__chevron" aria-hidden="true" />
+        </button>
       </div>
     </div>
   )

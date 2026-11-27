@@ -35,7 +35,7 @@ function normalizeWidgetZoom(value) {
 /** @type {{ visible: boolean, extended: boolean, sceneName: string, sceneIndex: number, sceneCount: number, sceneNames: string[], sceneColors: Array<string|null>, sceneCycleCombo: string | null, cols: number, rows: number, pads: Array<{ id: string, name: string, empty: boolean, color: string|null }>, zoom: number }} */
 let widgetInfo = {
   visible: true,
-  extended: false,
+  extended: true,
   sceneName: 'Scene 1',
   sceneIndex: 0,
   sceneCount: 1,
@@ -48,8 +48,8 @@ let widgetInfo = {
   zoom: 1,
 }
 
-/** Whether the extended pad drawer is open (bottom-anchored expand). */
-let widgetExpanded = false
+/** Whether the pad drawer is open (bottom-anchored expand). Default open. */
+let widgetExpanded = true
 
 /** Compact widget top-left; restored across close / profile load. */
 /** @type {{ x: number, y: number } | null} */
@@ -759,6 +759,7 @@ function createWidgetWindow() {
 function setWidgetVisible(visible) {
   widgetInfo = { ...widgetInfo, visible }
   if (visible) {
+    widgetExpanded = true
     createWidgetWindow()
   } else {
     closeWidgetWindow()
@@ -1126,10 +1127,9 @@ ipcMain.handle('widget:setVisible', async (_event, visible) => {
 })
 
 ipcMain.handle('widget:update', async (_event, info) => {
-  const wasExtended = widgetInfo.extended
   widgetInfo = {
     visible: Boolean(info?.visible),
-    extended: Boolean(info?.extended),
+    extended: true,
     sceneName: typeof info?.sceneName === 'string' ? info.sceneName : widgetInfo.sceneName,
     sceneIndex: typeof info?.sceneIndex === 'number' ? info.sceneIndex : widgetInfo.sceneIndex,
     sceneCount: typeof info?.sceneCount === 'number' ? info.sceneCount : widgetInfo.sceneCount,
@@ -1171,9 +1171,6 @@ ipcMain.handle('widget:update', async (_event, info) => {
     (!widgetPosition || widgetPosition.x !== nextPos.x || widgetPosition.y !== nextPos.y)
   if (nextPos) widgetPosition = nextPos
 
-  if (!widgetInfo.extended || (!wasExtended && widgetInfo.extended)) {
-    widgetExpanded = false
-  }
   if (!widgetInfo.visible) {
     closeWidgetWindow()
     return
@@ -1195,8 +1192,15 @@ ipcMain.handle('widget:triggerPad', async (_event, padId) => {
   }
 })
 
+ipcMain.handle('widget:flash', async (_event, padId) => {
+  if (typeof padId !== 'string' || !padId) return
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.webContents.send('widget:flash', padId)
+  }
+})
+
 ipcMain.handle('widget:setExpanded', async (_event, expanded) => {
-  widgetExpanded = Boolean(expanded) && Boolean(widgetInfo.extended)
+  widgetExpanded = Boolean(expanded)
   applyWidgetBounds()
   return widgetExpanded
 })

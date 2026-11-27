@@ -52,11 +52,11 @@ export interface SoundboardState {
   sceneCycleCombo: string | null
   ambience: AmbienceTrack[]
   sceneWidgetVisible: boolean
-  /** Larger always-on-top widget with tiny pad trigger buttons */
+  /** Always true — mini pads are part of the scene widget */
   sceneWidgetExtended: boolean
   /** Compact widget top-left; null uses OS default placement */
   sceneWidgetPosition: { x: number; y: number } | null
-  /** Mini-pad scale on the extended scene widget (1 / 1.25 / 1.5) */
+  /** Mini-pad scale on the scene widget (1 / 1.25 / 1.5) */
   sceneWidgetZoom: WidgetZoom
   /** Main window size; null uses default 1100×780 */
   windowSize: { width: number; height: number } | null
@@ -170,7 +170,9 @@ export interface EzApi {
   triggerWidgetPad: (padId: string) => Promise<void>
   setWidgetExpanded: (expanded: boolean) => Promise<void>
   setWidgetZoom: (zoom: WidgetZoom) => Promise<WidgetZoom>
+  flashWidgetPad: (padId: string) => Promise<void>
   onWidgetPad: (cb: (padId: string) => void) => () => void
+  onWidgetFlash: (cb: (padId: string) => void) => () => void
   onWidgetPosition: (cb: (position: SceneWidgetPosition) => void) => () => void
   onWidgetZoom: (cb: (zoom: WidgetZoom) => void) => () => void
   setWindowSize: (size: WindowSize | null) => Promise<void>

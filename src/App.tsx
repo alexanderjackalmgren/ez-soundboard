@@ -162,12 +162,10 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         rows={scene.rows}
         cols={scene.cols}
         sceneWidgetVisible={sb.board.sceneWidgetVisible}
-        sceneWidgetExtended={sb.board.sceneWidgetExtended}
         mediaInfo={sb.mediaInfo}
         profiles={sb.profiles}
         onLocale={sb.setLocale}
         onSceneWidgetVisible={sb.setSceneWidgetVisible}
-        onSceneWidgetExtended={sb.setSceneWidgetExtended}
         onOpenMediaFolder={() => void sb.openMediaFolder()}
         onPickMediaFolder={() => void sb.pickMediaFolder()}
         onResetMediaFolder={() => void sb.resetMediaFolder()}

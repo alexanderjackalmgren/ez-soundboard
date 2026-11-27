@@ -45,8 +45,6 @@ export type MessageKey =
   | 'cycleHint'
   | 'sceneWidget'
   | 'sceneWidgetHint'
-  | 'sceneWidgetExtended'
-  | 'sceneWidgetExtendedHint'
   | 'ambience'
   | 'ambienceDesc'
   | 'ambienceMaster'
@@ -135,10 +133,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     bindScene: 'Bind key',
     pressCombo: 'Press combo…',
     cycleHint: 'Cycles scenes first → last',
-    sceneWidget: 'Always-on-top scene indicator',
-    sceneWidgetHint: 'Shows the active scene in a small floating window.',
-    sceneWidgetExtended: 'Extended widget with pad buttons',
-    sceneWidgetExtendedHint: 'Shows a circular arrow on the scene widget. Press it to slide up the mini pad buttons.',
+    sceneWidget: 'Always-on-top scene widget',
+    sceneWidgetHint: 'Shows the active scene and mini pads in a floating window (collapse with the arrow).',
     ambience: 'Ambience',
     ambienceDesc: 'Long looping ambience clips for roleplay atmosphere (forest, tavern, rain…).',
     ambienceMaster: 'Ambience',
@@ -227,10 +223,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     bindScene: 'Bind tangent',
     pressCombo: 'Tryck kombination…',
     cycleHint: 'Cyklar scener första → sista',
-    sceneWidget: 'Scenindikator alltid överst',
-    sceneWidgetHint: 'Visar aktiv scen i ett litet flytande fönster.',
-    sceneWidgetExtended: 'Utökad widget med knappar',
-    sceneWidgetExtendedHint: 'Visar en cirkelpil på scenwidgeten. Tryck för att skjuta upp minibrytarna.',
+    sceneWidget: 'Scenwidget alltid överst',
+    sceneWidgetHint: 'Visar aktiv scen och miniknappar i ett flytande fönster (fäll ihop med pilen).',
     ambience: 'Atmosfär',
     ambienceDesc: 'Långa loopar för stämning (skog, taverna, regn…).',
     ambienceMaster: 'Atmosfär',

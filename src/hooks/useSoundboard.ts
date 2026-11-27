@@ -170,7 +170,7 @@ export function useSoundboard() {
     const scene = next.scenes[idx] ?? next.scenes[0]
     void window.ezApi.updateSceneWidget({
       visible: next.sceneWidgetVisible,
-      extended: next.sceneWidgetExtended,
+      extended: true,
       sceneName: scene?.name ?? 'Scene',
       sceneIndex: Math.max(0, idx),
       sceneCount: next.scenes.length,
@@ -287,6 +287,7 @@ export function useSoundboard() {
       const level = playClip(pad.clip.fileUrl, pad.clip.volume, boardRef.current.masterVolume)
       pulseMeter(level)
       setFlashId(padId)
+      void window.ezApi?.flashWidgetPad?.(padId)
       window.setTimeout(() => setFlashId((id) => (id === padId ? null : id)), 120)
     },
     [pulseMeter],
@@ -579,18 +580,6 @@ export function useSoundboard() {
     (visible: boolean) => {
       updateBoard((prev) => ({ ...prev, sceneWidgetVisible: visible }))
       void window.ezApi?.setSceneWidgetVisible(visible)
-    },
-    [updateBoard],
-  )
-
-  const setSceneWidgetExtended = useCallback(
-    (extended: boolean) => {
-      updateBoard((prev) => ({
-        ...prev,
-        sceneWidgetExtended: extended,
-        sceneWidgetVisible: extended ? true : prev.sceneWidgetVisible,
-      }))
-      if (extended) void window.ezApi?.setSceneWidgetVisible(true)
     },
     [updateBoard],
   )
@@ -932,7 +921,6 @@ export function useSoundboard() {
     setAmbienceVolume,
     setLocale,
     setSceneWidgetVisible,
-    setSceneWidgetExtended,
     addAmbience,
     removeAmbience,
     setAmbienceTrackVolume,

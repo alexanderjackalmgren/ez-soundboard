@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.16.0] — 2026-11-27
+
+### Changed
+- Always-on extended widget with open pads and trigger sweep
+
 ## [0.15.3] — 2026-11-27
 
 ### Changed
