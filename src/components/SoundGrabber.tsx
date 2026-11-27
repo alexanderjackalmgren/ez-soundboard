@@ -19,15 +19,11 @@ interface GrabberSource {
   label: string
   mode: 'scan' | 'browse'
   noteKey: GrabberNoteKey
-  /** Default page when the search box is empty */
   homeUrl: string
-  /**
-   * Optional search URL. Placeholders:
-   * `{q}` = encodeURIComponent(query)
-   * `{slug}` = lowercase hyphenated query
-   */
   searchTemplate?: string
 }
+
+const YTDOWN_URL = 'https://app.ytdown.to/en38/'
 
 const GRABBER_SOURCES: GrabberSource[] = [
   {
@@ -172,12 +168,6 @@ const GRABBER_SOURCES: GrabberSource[] = [
     mode: 'browse',
     noteKey: 'grabberNoteBrowse',
   },
-  {
-    label: 'YTDown',
-    homeUrl: 'https://app.ytdown.to/en38/',
-    mode: 'browse',
-    noteKey: 'grabberNoteBrowse',
-  },
 ]
 
 function toSlug(query: string): string {
@@ -244,7 +234,12 @@ function SiteList({
               </div>
               <div className="grabber__site-actions">
                 {source.mode === 'scan' ? (
-                  <button type="button" disabled={busy} onClick={() => onUse(source, url)}>
+                  <button
+                    type="button"
+                    className="grabber__site-primary"
+                    disabled={busy}
+                    onClick={() => onUse(source, url)}
+                  >
                     {query.trim() && canSearch ? t('grabberSearchSite') : t('grabberUseSite')}
                   </button>
                 ) : null}
@@ -339,6 +334,22 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
     setQueued(new Set())
   }
 
+  async function openMediaFolder() {
+    if (!window.ezApi?.openMediaFolder) {
+      setError(t('needsDesktop'))
+      return
+    }
+    try {
+      await window.ezApi.openMediaFolder()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('grabberOpenFolderFailed'))
+    }
+  }
+
+  function openYtdown() {
+    void window.ezApi?.openExternal(YTDOWN_URL)
+  }
+
   async function runScan(targetUrl: string) {
     if (!window.ezApi?.scanPageForAudio) {
       setError(t('needsDesktop'))
@@ -419,126 +430,172 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="grabber-title">
       <button type="button" className="modal__backdrop" aria-label={t('close')} onClick={onClose} />
       <div className="modal__card grabber">
-        <header className="modal__header">
+        <header className="modal__header grabber__header">
           <h2 id="grabber-title">{t('grabberTitle')}</h2>
-          <button type="button" onClick={onClose} disabled={downloading}>
-            {t('close')}
-          </button>
-        </header>
-
-        <p className="modal__meta">{t('grabberHint')}</p>
-
-        <label className="modal__field grabber__query">
-          <span>{t('grabberQuery')}</span>
-          <input
-            type="search"
-            value={query}
-            disabled={busy}
-            placeholder={t('grabberQueryPlaceholder')}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <span className="modal__meta">{t('grabberQueryHint')}</span>
-        </label>
-
-        <SiteList
-          title={t('grabberSources')}
-          hint={t('grabberSourcesHint')}
-          sources={scanSources}
-          query={query}
-          busy={busy}
-          onUse={handleUseSite}
-        />
-
-        <SiteList
-          title={t('grabberBrowseSources')}
-          hint={t('grabberBrowseSourcesHint')}
-          sources={browseSources}
-          query={query}
-          busy={busy}
-          onUse={handleUseSite}
-        />
-
-        <form className="grabber__scan" onSubmit={(e) => void scan(e)}>
-          <label className="modal__field grabber__url-field">
-            <span>{t('grabberUrl')}</span>
-            <input
-              type="url"
-              value={pageUrl}
-              disabled={busy}
-              placeholder="https://…"
-              onChange={(e) => setPageUrl(e.target.value)}
-            />
-          </label>
-          <button type="submit" disabled={busy || !pageUrl.trim()}>
-            {scanning ? t('grabberScanningBtn') : t('grabberScan')}
-          </button>
-        </form>
-
-        <div className="grabber__toolbar">
-          <span className="grabber__count">
-            {t('grabberQueueCount').replace('{count}', String(queued.size))}
-          </span>
-          <div className="grabber__toolbar-actions">
-            <button type="button" disabled={busy || !items.length} onClick={queueAll}>
-              {t('grabberQueueAll')}
+          <div className="grabber__header-actions">
+            <button type="button" disabled={busy} onClick={() => void openMediaFolder()}>
+              {t('openMediaFolder')}
             </button>
-            <button type="button" disabled={busy || !queued.size} onClick={clearQueue}>
-              {t('grabberClearQueue')}
-            </button>
-            <button
-              type="button"
-              className="grabber__download"
-              disabled={busy || !queued.size}
-              onClick={() => void downloadQueued()}
-            >
-              {downloading ? t('grabberDownloadingBtn') : t('grabberDownload')}
+            <button type="button" onClick={onClose} disabled={downloading}>
+              {t('close')}
             </button>
           </div>
-        </div>
+        </header>
 
-        {error ? (
-          <p className="grabber__error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {status ? <p className="grabber__status">{status}</p> : null}
+        <section className="grabber__youtube">
+          <div className="grabber__youtube-copy">
+            <strong>{t('grabberYoutubeTitle')}</strong>
+            <p className="modal__meta">{t('grabberYoutubeHint')}</p>
+          </div>
+          <button
+            type="button"
+            className="grabber__youtube-btn"
+            disabled={busy}
+            onClick={openYtdown}
+          >
+            {t('grabberYoutubeBtn')}
+          </button>
+        </section>
 
-        <div className="grabber__list" role="list">
-          {!items.length && !scanning ? (
-            <p className="grabber__empty">{t('grabberEmpty')}</p>
-          ) : null}
-          {items.map((item) => {
-            const selected = queued.has(item.url)
-            const previewing = previewUrl === item.url
-            return (
-              <div
-                key={item.url}
-                className={`grabber__row${selected ? ' grabber__row--queued' : ''}`}
-                role="listitem"
-              >
-                <label className="grabber__check">
-                  <input
-                    type="checkbox"
-                    checked={selected}
-                    disabled={busy}
-                    onChange={() => toggleQueue(item.url)}
-                  />
-                  <span className="grabber__title" title={item.title}>
-                    {item.title}
-                  </span>
-                </label>
-                <span className="grabber__duration">{formatDuration(item.duration)}</span>
-                <button
-                  type="button"
-                  className="grabber__preview"
-                  disabled={busy}
-                  onClick={() => togglePreview(item.url)}
-                >
-                  {previewing ? t('stop') : t('play')}
-                </button>
+        <div className="grabber__body">
+          <div className="grabber__find">
+            <section className="grabber__panel">
+              <div className="grabber__step">
+                <span className="grabber__step-num">1</span>
+                <div>
+                  <h3>{t('grabberStepFind')}</h3>
+                  <p className="modal__meta">{t('grabberHint')}</p>
+                </div>
               </div>
-            )
-          })}
+
+              <label className="modal__field grabber__query">
+                <span>{t('grabberQuery')}</span>
+                <input
+                  type="search"
+                  value={query}
+                  disabled={busy}
+                  placeholder={t('grabberQueryPlaceholder')}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+
+              <SiteList
+                title={t('grabberSources')}
+                hint={t('grabberSourcesHint')}
+                sources={scanSources}
+                query={query}
+                busy={busy}
+                onUse={handleUseSite}
+              />
+
+              <SiteList
+                title={t('grabberBrowseSources')}
+                hint={t('grabberBrowseSourcesHint')}
+                sources={browseSources}
+                query={query}
+                busy={busy}
+                onUse={handleUseSite}
+              />
+
+              <form className="grabber__scan" onSubmit={(e) => void scan(e)}>
+                <label className="modal__field grabber__url-field">
+                  <span>{t('grabberUrl')}</span>
+                  <input
+                    type="url"
+                    value={pageUrl}
+                    disabled={busy}
+                    placeholder="https://…"
+                    onChange={(e) => setPageUrl(e.target.value)}
+                  />
+                </label>
+                <button type="submit" disabled={busy || !pageUrl.trim()}>
+                  {scanning ? t('grabberScanningBtn') : t('grabberScan')}
+                </button>
+              </form>
+            </section>
+          </div>
+
+          <div className="grabber__results">
+            <section className="grabber__panel grabber__panel--results">
+              <div className="grabber__step">
+                <span className="grabber__step-num">2</span>
+                <div>
+                  <h3>{t('grabberStepSave')}</h3>
+                  <p className="modal__meta">{t('grabberResultsHint')}</p>
+                </div>
+              </div>
+
+              <div className="grabber__toolbar">
+                <span className="grabber__count">
+                  {t('grabberQueueCount').replace('{count}', String(queued.size))}
+                </span>
+                <div className="grabber__toolbar-actions">
+                  <button type="button" disabled={busy || !items.length} onClick={queueAll}>
+                    {t('grabberQueueAll')}
+                  </button>
+                  <button type="button" disabled={busy || !queued.size} onClick={clearQueue}>
+                    {t('grabberClearQueue')}
+                  </button>
+                  <button
+                    type="button"
+                    className="grabber__download"
+                    disabled={busy || !queued.size}
+                    onClick={() => void downloadQueued()}
+                  >
+                    {downloading ? t('grabberDownloadingBtn') : t('grabberDownload')}
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => void openMediaFolder()}>
+                    {t('openMediaFolder')}
+                  </button>
+                </div>
+              </div>
+
+              {error ? (
+                <p className="grabber__error" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              {status ? <p className="grabber__status">{status}</p> : null}
+
+              <div className="grabber__list" role="list">
+                {!items.length && !scanning ? (
+                  <p className="grabber__empty">{t('grabberEmpty')}</p>
+                ) : null}
+                {items.map((item) => {
+                  const selected = queued.has(item.url)
+                  const previewing = previewUrl === item.url
+                  return (
+                    <div
+                      key={item.url}
+                      className={`grabber__row${selected ? ' grabber__row--queued' : ''}`}
+                      role="listitem"
+                    >
+                      <label className="grabber__check">
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          disabled={busy}
+                          onChange={() => toggleQueue(item.url)}
+                        />
+                        <span className="grabber__title" title={item.title}>
+                          {item.title}
+                        </span>
+                      </label>
+                      <span className="grabber__duration">{formatDuration(item.duration)}</span>
+                      <button
+                        type="button"
+                        className="grabber__preview"
+                        disabled={busy}
+                        onClick={() => togglePreview(item.url)}
+                      >
+                        {previewing ? t('stop') : t('play')}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          </div>
         </div>
       </div>
     </div>

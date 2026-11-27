@@ -121,6 +121,13 @@ export type MessageKey =
   | 'grabberDownloaded'
   | 'grabberDownloadFailed'
   | 'grabberYtdownLink'
+  | 'grabberYoutubeTitle'
+  | 'grabberYoutubeHint'
+  | 'grabberYoutubeBtn'
+  | 'grabberStepFind'
+  | 'grabberStepSave'
+  | 'grabberResultsHint'
+  | 'grabberOpenFolderFailed'
   | 'grabberSources'
   | 'grabberSourcesHint'
   | 'grabberUseSite'
@@ -234,11 +241,12 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     quitSaveAsPrompt: 'Profile name:',
     soundGrabber: 'Sound Grabber',
     grabberTitle: 'Sound Grabber',
-    grabberHint:
-      'Type a search phrase, then Search a supported site (or Open a browse site). You can still paste any page URL and scan it directly.',
-    grabberSources: 'Supported sites',
-    grabberSourcesHint:
-      'Search builds that site’s results URL from your phrase and scans it. Open launches the same page in your browser.',
+    grabberHint: 'Enter a phrase, then Search a site. Or paste any page URL below and scan it.',
+    grabberStepFind: 'Find sounds',
+    grabberStepSave: 'Preview, queue & save',
+    grabberResultsHint: 'Check clips to queue, download them into your media folder, then import onto the board.',
+    grabberSources: 'Scan these sites',
+    grabberSourcesHint: 'Search fills the page URL and scans for audio. Open opens the site in your browser.',
     grabberUseSite: 'Use',
     grabberSearchSite: 'Search',
     grabberOpenSite: 'Open',
@@ -247,19 +255,18 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberNotePreview: 'Preview-quality MP3s from listing pages',
     grabberNoteSigned: 'Signed links — download soon after scanning',
     grabberNoteBrowse: 'Browse in browser — grab files manually',
-    grabberBrowseSources: 'Also check out',
-    grabberBrowseSourcesHint:
-      'Useful ringtone and pack sites that don’t expose clean scan links. Open applies your search when the site supports it.',
+    grabberBrowseSources: 'Browse-only sites',
+    grabberBrowseSourcesHint: 'Open in your browser, then drop files into the media folder.',
     grabberQuery: 'Search phrase',
     grabberQueryPlaceholder: 'door knock, vine boom, tavern…',
     grabberQueryHint: 'Applied to Search / Open for each site that supports search.',
-    grabberUrl: 'Page URL',
+    grabberUrl: 'Or paste a page URL',
     grabberScan: 'Scan page',
     grabberScanningBtn: 'Scanning…',
     grabberScanning: 'Loading page and looking for audio…',
     grabberFound: 'Found {count} audio clip(s).',
     grabberNone: 'No downloadable audio found on this page.',
-    grabberEmpty: 'Scan a page to list samples here.',
+    grabberEmpty: 'Search a site or scan a URL — matches show up here.',
     grabberBadUrl: 'Enter a full http:// or https:// URL.',
     grabberScanFailed: 'Could not scan that page.',
     grabberPreviewFailed: 'Preview failed — the host may block streaming.',
@@ -272,7 +279,11 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberDownloading: 'Downloading {count} clip(s)…',
     grabberDownloaded: 'Saved {count} clip(s) to the media folder.',
     grabberDownloadFailed: 'Download failed.',
+    grabberOpenFolderFailed: 'Could not open the media folder.',
     grabberYtdownLink: 'Open YTDown (external)…',
+    grabberYoutubeTitle: 'YouTube audio',
+    grabberYoutubeHint: 'EZ can’t rip YouTube directly. Use YTDown in your browser, then drop the file into the media folder.',
+    grabberYoutubeBtn: 'Download from YouTube…',
   },
   sv: {
     appName: 'EZ Soundboard',
@@ -370,11 +381,12 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     quitSaveAsPrompt: 'Profilnamn:',
     soundGrabber: 'Ljudhämtare',
     grabberTitle: 'Ljudhämtare',
-    grabberHint:
-      'Skriv en sökfras och välj Sök på en stödd webbplats (eller Öppna en bläddringssida). Du kan fortfarande klistra in valfri sid-URL och skanna den.',
-    grabberSources: 'Stödda webbplatser',
-    grabberSourcesHint:
-      'Sök bygger webbplatsens resultatsida från din fras och skannar den. Öppna startar samma sida i webbläsaren.',
+    grabberHint: 'Skriv en fras och välj Sök på en webbplats. Eller klistra in en sid-URL nedan och skanna den.',
+    grabberStepFind: 'Hitta ljud',
+    grabberStepSave: 'Förhandslyssna, köa och spara',
+    grabberResultsHint: 'Kryssa i klipp, ladda ner till mediamappen och importera sedan till brädet.',
+    grabberSources: 'Skanna dessa webbplatser',
+    grabberSourcesHint: 'Sök fyller sid-URL:en och skannar efter ljud. Öppna startar webbplatsen i webbläsaren.',
     grabberUseSite: 'Använd',
     grabberSearchSite: 'Sök',
     grabberOpenSite: 'Öppna',
@@ -383,19 +395,18 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberNotePreview: 'Förhands-MP3:er från listningssidor',
     grabberNoteSigned: 'Signerade länkar — ladda ner snart efter skanning',
     grabberNoteBrowse: 'Öppna i webbläsaren — hämta filer manuellt',
-    grabberBrowseSources: 'Kolla också',
-    grabberBrowseSourcesHint:
-      'Användbara ringtone- och packsidor utan rena skanningslänkar. Öppna använder din sökning när webbplatsen stödjer det.',
+    grabberBrowseSources: 'Endast bläddring',
+    grabberBrowseSourcesHint: 'Öppna i webbläsaren och lägg sedan filerna i mediamappen.',
     grabberQuery: 'Sökfras',
     grabberQueryPlaceholder: 'dörrknackning, vine boom, taverna…',
     grabberQueryHint: 'Används för Sök / Öppna på varje webbplats som stödjer sökning.',
-    grabberUrl: 'Sid-URL',
+    grabberUrl: 'Eller klistra in en sid-URL',
     grabberScan: 'Skanna sida',
     grabberScanningBtn: 'Skannar…',
     grabberScanning: 'Laddar sidan och letar efter ljud…',
     grabberFound: 'Hittade {count} ljudklipp.',
     grabberNone: 'Inget nedladdningsbart ljud hittades på sidan.',
-    grabberEmpty: 'Skanna en sida för att lista sampel här.',
+    grabberEmpty: 'Sök en webbplats eller skanna en URL — träffar visas här.',
     grabberBadUrl: 'Ange en fullständig http://- eller https://-URL.',
     grabberScanFailed: 'Kunde inte skanna sidan.',
     grabberPreviewFailed: 'Förhandsvisning misslyckades — värden kan blockera streaming.',
@@ -408,6 +419,10 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberDownloading: 'Laddar ner {count} klipp…',
     grabberDownloaded: 'Sparade {count} klipp till mediamappen.',
     grabberDownloadFailed: 'Nedladdningen misslyckades.',
+    grabberOpenFolderFailed: 'Kunde inte öppna mediamappen.',
     grabberYtdownLink: 'Öppna YTDown (extern)…',
+    grabberYoutubeTitle: 'YouTube-ljud',
+    grabberYoutubeHint: 'EZ kan inte rippa YouTube direkt. Använd YTDown i webbläsaren och lägg sedan filen i mediamappen.',
+    grabberYoutubeBtn: 'Ladda ner från YouTube…',
   },
 }
