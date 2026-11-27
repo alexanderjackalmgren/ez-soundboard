@@ -7,6 +7,17 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.2.0] — 2026-11-27
+
+### Added
+- `+` control to the right of the grid to add a column
+- `+` control under the grid to add a row (max 8×8)
+- Edit-mode ⌨ bind icon to capture any keyboard key per pad (Esc cancels; Unbind clears)
+
+### Changed
+- Board schema v3: flexible `rows`/`cols` with stable pad ids; older boards migrate on load
+- Hotkeys stored as `KeyboardEvent.code` (legacy numpad labels still accepted)
+
 ## [0.1.0] — 2026-11-27
 
 ### Added

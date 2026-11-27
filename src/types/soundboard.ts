@@ -1,11 +1,6 @@
 import type { Locale } from '../i18n/locales'
 
 export type ClipSource = 'local' | 'url'
-export type GridLayout = '3x3'
-
-/** Numpad 3×3 order (visual top→bottom, left→right). */
-export const NUMPAD_3X3 = ['7', '8', '9', '4', '5', '6', '1', '2', '3'] as const
-export type NumpadKey = (typeof NUMPAD_3X3)[number]
 
 export interface SoundClip {
   id: string
@@ -18,8 +13,10 @@ export interface SoundClip {
 }
 
 export interface PadSlot {
-  /** Fixed numpad key for this slot */
-  hotkey: NumpadKey
+  /** Stable pad identity */
+  id: string
+  /** KeyboardEvent.code or null if unbound */
+  hotkey: string | null
   clip: SoundClip | null
 }
 
@@ -27,7 +24,8 @@ export interface SoundboardState {
   version: number
   masterVolume: number
   locale: Locale
-  gridLayout: GridLayout
+  rows: number
+  cols: number
   pads: PadSlot[]
 }
 
@@ -54,3 +52,8 @@ declare global {
     ezApi?: EzApi
   }
 }
+
+export const MIN_ROWS = 1
+export const MIN_COLS = 1
+export const MAX_ROWS = 8
+export const MAX_COLS = 8

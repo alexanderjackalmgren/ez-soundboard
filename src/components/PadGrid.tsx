@@ -1,29 +1,45 @@
 import { useI18n } from '../i18n/I18nContext'
-import type { NumpadKey, PadSlot } from '../types/soundboard'
+import { MAX_COLS, MAX_ROWS, type PadSlot } from '../types/soundboard'
 import { PadButton } from './PadButton'
 
 interface PadGridProps {
   pads: PadSlot[]
-  flashKey: string | null
+  rows: number
+  cols: number
+  flashId: string | null
   editMode: boolean
-  onPlay: (hotkey: NumpadKey) => void
-  onAssign: (hotkey: NumpadKey) => void
-  onClear: (hotkey: NumpadKey) => void
-  onVolume: (hotkey: NumpadKey, volume: number) => void
+  bindingPadId: string | null
+  onPlay: (padId: string) => void
+  onAssign: (padId: string) => void
+  onClear: (padId: string) => void
+  onVolume: (padId: string, volume: number) => void
+  onStartBind: (padId: string) => void
+  onClearBind: (padId: string) => void
   onToggleEdit: () => void
+  onAddRow: () => void
+  onAddCol: () => void
 }
 
 export function PadGrid({
   pads,
-  flashKey,
+  rows,
+  cols,
+  flashId,
   editMode,
+  bindingPadId,
   onPlay,
   onAssign,
   onClear,
   onVolume,
+  onStartBind,
+  onClearBind,
   onToggleEdit,
+  onAddRow,
+  onAddCol,
 }: PadGridProps) {
   const { t } = useI18n()
+  const canAddRow = rows < MAX_ROWS
+  const canAddCol = cols < MAX_COLS
 
   return (
     <div className="board">
@@ -41,22 +57,56 @@ export function PadGrid({
           <span>{editMode ? t('editOn') : t('editOff')}</span>
         </button>
         {editMode ? <p className="board__hint">{t('editHint')}</p> : null}
+        {bindingPadId ? <p className="board__hint board__hint--bind">{t('pressKey')}</p> : null}
       </div>
 
-      <section className="grid grid--3x3" aria-label="Sound pads">
-        {pads.map((pad) => (
-          <PadButton
-            key={pad.hotkey}
-            pad={pad}
-            flashing={flashKey === pad.hotkey}
-            editMode={editMode}
-            onPlay={() => onPlay(pad.hotkey)}
-            onAssign={() => void onAssign(pad.hotkey)}
-            onClear={() => void onClear(pad.hotkey)}
-            onVolume={(v) => onVolume(pad.hotkey, v)}
-          />
-        ))}
-      </section>
+      <div className="grid-shell">
+        <div className="grid-shell__main">
+          <section
+            className="grid"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+            aria-label="Sound pads"
+          >
+            {pads.map((pad) => (
+              <PadButton
+                key={pad.id}
+                pad={pad}
+                flashing={flashId === pad.id}
+                editMode={editMode}
+                binding={bindingPadId === pad.id}
+                onPlay={() => onPlay(pad.id)}
+                onAssign={() => void onAssign(pad.id)}
+                onClear={() => void onClear(pad.id)}
+                onVolume={(v) => onVolume(pad.id, v)}
+                onStartBind={() => onStartBind(pad.id)}
+                onClearBind={() => onClearBind(pad.id)}
+              />
+            ))}
+          </section>
+
+          <button
+            type="button"
+            className="grid-add grid-add--col"
+            onClick={onAddCol}
+            disabled={!canAddCol}
+            title={t('addCol')}
+            aria-label={t('addCol')}
+          >
+            +
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="grid-add grid-add--row"
+          onClick={onAddRow}
+          disabled={!canAddRow}
+          title={t('addRow')}
+          aria-label={t('addRow')}
+        >
+          +
+        </button>
+      </div>
     </div>
   )
 }

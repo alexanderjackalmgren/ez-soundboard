@@ -5,11 +5,21 @@ interface OptionsPanelProps {
   open: boolean
   locale: Locale
   appVersion: string
+  rows: number
+  cols: number
   onLocale: (locale: Locale) => void
   onClose: () => void
 }
 
-export function OptionsPanel({ open, locale, appVersion, onLocale, onClose }: OptionsPanelProps) {
+export function OptionsPanel({
+  open,
+  locale,
+  appVersion,
+  rows,
+  cols,
+  onLocale,
+  onClose,
+}: OptionsPanelProps) {
   const { t } = useI18n()
   if (!open) return null
 
@@ -35,12 +45,12 @@ export function OptionsPanel({ open, locale, appVersion, onLocale, onClose }: Op
           </select>
         </label>
 
-        <label className="modal__field">
+        <div className="modal__field">
           <span>{t('gridLayout')}</span>
-          <select value="3x3" disabled>
-            <option value="3x3">{t('grid3x3')}</option>
-          </select>
-        </label>
+          <p className="modal__meta">
+            {t('gridSize')}: {rows}×{cols}
+          </p>
+        </div>
 
         <p className="modal__meta">v{appVersion}</p>
       </div>

@@ -1,20 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Locale } from '../i18n/locales'
 import { playClip, preloadClip, stopAll, unloadClip } from '../lib/audioEngine'
+import { DEFAULT_3X3_HOTKEYS, normalizeHotkey } from '../lib/hotkeys'
 import { createId } from '../lib/id'
 import {
-  NUMPAD_3X3,
+  MAX_COLS,
+  MAX_ROWS,
   type ImportedClipPayload,
-  type NumpadKey,
   type PadSlot,
   type SoundClip,
   type SoundboardState,
 } from '../types/soundboard'
 
-const BOARD_VERSION = 2
+const BOARD_VERSION = 3
 
-function createEmptyPads(): PadSlot[] {
-  return NUMPAD_3X3.map((hotkey) => ({ hotkey, clip: null }))
+function emptyPad(hotkey: string | null = null): PadSlot {
+  return { id: createId(), hotkey, clip: null }
+}
+
+function createDefaultPads(): PadSlot[] {
+  return DEFAULT_3X3_HOTKEYS.map((hotkey) => emptyPad(hotkey))
 }
 
 function emptyBoard(): SoundboardState {
@@ -22,8 +27,9 @@ function emptyBoard(): SoundboardState {
     version: BOARD_VERSION,
     masterVolume: 0.85,
     locale: 'en',
-    gridLayout: '3x3',
-    pads: createEmptyPads(),
+    rows: 3,
+    cols: 3,
+    pads: createDefaultPads(),
   }
 }
 
@@ -39,7 +45,28 @@ function toClip(payload: ImportedClipPayload, volume = 1): SoundClip {
   }
 }
 
-/** Migrate v1 `{ clips: [...] }` boards into fixed 3×3 pads. */
+function addRow(pads: PadSlot[], rows: number, cols: number): { pads: PadSlot[]; rows: number } {
+  const nextRows = Math.min(MAX_ROWS, rows + 1)
+  if (nextRows === rows) return { pads, rows }
+  const next = [...pads]
+  for (let c = 0; c < cols; c++) next.push(emptyPad())
+  return { pads: next, rows: nextRows }
+}
+
+function addCol(pads: PadSlot[], rows: number, cols: number): { pads: PadSlot[]; cols: number } {
+  const nextCols = Math.min(MAX_COLS, cols + 1)
+  if (nextCols === cols) return { pads, cols }
+  const next: PadSlot[] = []
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      next.push(pads[r * cols + c] ?? emptyPad())
+    }
+    next.push(emptyPad())
+  }
+  return { pads: next, cols: nextCols }
+}
+
+/** Migrate older board shapes into rows×cols pads with stable ids. */
 function normalizeBoard(raw: unknown): SoundboardState {
   const base = emptyBoard()
   if (!raw || typeof raw !== 'object') return base
@@ -49,29 +76,46 @@ function normalizeBoard(raw: unknown): SoundboardState {
     typeof data.masterVolume === 'number' ? Math.min(1, Math.max(0, data.masterVolume)) : base.masterVolume
   const locale: Locale = data.locale === 'sv' ? 'sv' : 'en'
 
+  if (Array.isArray(data.pads) && typeof data.rows === 'number' && typeof data.cols === 'number') {
+    const rows = Math.min(MAX_ROWS, Math.max(1, data.rows))
+    const cols = Math.min(MAX_COLS, Math.max(1, data.cols))
+    const source = data.pads as PadSlot[]
+    const pads: PadSlot[] = []
+    for (let i = 0; i < rows * cols; i++) {
+      const existing = source[i]
+      pads.push({
+        id: existing?.id || createId(),
+        hotkey: normalizeHotkey(existing?.hotkey ?? null),
+        clip: existing?.clip ?? null,
+      })
+    }
+    return { version: BOARD_VERSION, masterVolume, locale, rows, cols, pads }
+  }
+
+  // v2 fixed 3×3 keyed by short hotkey
   if (Array.isArray(data.pads)) {
     const byKey = new Map<string, PadSlot>()
     for (const pad of data.pads as PadSlot[]) {
-      if (pad?.hotkey) byKey.set(pad.hotkey, pad)
+      const key = normalizeHotkey(pad?.hotkey)
+      if (key) byKey.set(key, pad)
     }
-    return {
-      version: BOARD_VERSION,
-      masterVolume,
-      locale,
-      gridLayout: '3x3',
-      pads: NUMPAD_3X3.map((hotkey) => {
-        const existing = byKey.get(hotkey)
-        return existing ? { hotkey, clip: existing.clip ?? null } : { hotkey, clip: null }
-      }),
-    }
+    const pads = DEFAULT_3X3_HOTKEYS.map((hotkey) => {
+      const existing = byKey.get(hotkey)
+      return {
+        id: existing?.id || createId(),
+        hotkey,
+        clip: existing?.clip ?? null,
+      }
+    })
+    return { version: BOARD_VERSION, masterVolume, locale, rows: 3, cols: 3, pads }
   }
 
-  // Legacy v1: free-form clips with hotkeys
+  // v1 free-form clips
   if (Array.isArray(data.clips)) {
-    const pads = createEmptyPads()
+    const pads = createDefaultPads()
     for (const clip of data.clips as Array<SoundClip & { hotkey?: string | null }>) {
-      const key = clip.hotkey
-      if (!key || !(NUMPAD_3X3 as readonly string[]).includes(key)) continue
+      const key = normalizeHotkey(clip.hotkey)
+      if (!key) continue
       const slot = pads.find((p) => p.hotkey === key)
       if (slot && !slot.clip) {
         slot.clip = {
@@ -85,7 +129,7 @@ function normalizeBoard(raw: unknown): SoundboardState {
         }
       }
     }
-    return { version: BOARD_VERSION, masterVolume, locale, gridLayout: '3x3', pads }
+    return { version: BOARD_VERSION, masterVolume, locale, rows: 3, cols: 3, pads }
   }
 
   return { ...base, masterVolume, locale }
@@ -96,10 +140,10 @@ export function useSoundboard() {
   const [ready, setReady] = useState(false)
   const [appVersion, setAppVersion] = useState('0.0.1')
   const [error, setError] = useState<string | null>(null)
-  const [flashKey, setFlashKey] = useState<string | null>(null)
+  const [flashId, setFlashId] = useState<string | null>(null)
   const [editMode, setEditMode] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
-  /** Peak meter level 0–1 shown next to master */
+  const [bindingPadId, setBindingPadId] = useState<string | null>(null)
   const [meterLevel, setMeterLevel] = useState(0)
   const saveTimer = useRef<number | null>(null)
   const meterTimer = useRef<number | null>(null)
@@ -163,28 +207,30 @@ export function useSoundboard() {
   }, [])
 
   const triggerPad = useCallback(
-    (hotkey: NumpadKey) => {
-      const pad = boardRef.current.pads.find((p) => p.hotkey === hotkey)
+    (padId: string) => {
+      const pad = boardRef.current.pads.find((p) => p.id === padId)
       if (!pad?.clip) return
       const level = playClip(pad.clip.fileUrl, pad.clip.volume, boardRef.current.masterVolume)
       pulseMeter(level)
-      setFlashKey(hotkey)
-      window.setTimeout(() => setFlashKey((k) => (k === hotkey ? null : k)), 120)
+      setFlashId(padId)
+      window.setTimeout(() => setFlashId((id) => (id === padId ? null : id)), 120)
     },
     [pulseMeter],
   )
 
   const triggerByHotkey = useCallback(
-    (key: string) => {
-      if (!(NUMPAD_3X3 as readonly string[]).includes(key)) return
-      if (editMode) return
-      triggerPad(key as NumpadKey)
+    (code: string): boolean => {
+      if (editMode || bindingPadId) return false
+      const pad = boardRef.current.pads.find((p) => p.hotkey === code)
+      if (!pad) return false
+      triggerPad(pad.id)
+      return true
     },
-    [editMode, triggerPad],
+    [editMode, bindingPadId, triggerPad],
   )
 
   const assignToPad = useCallback(
-    async (hotkey: NumpadKey) => {
+    async (padId: string) => {
       if (!window.ezApi) {
         setError('needsDesktop')
         return
@@ -195,7 +241,7 @@ export function useSoundboard() {
         const file = files[0]
         updateBoard((prev) => {
           const pads = prev.pads.map((pad) => {
-            if (pad.hotkey !== hotkey) return pad
+            if (pad.id !== padId) return pad
             if (pad.clip) unloadClip(pad.clip.fileUrl)
             const clip = toClip(file, pad.clip?.volume ?? 1)
             preloadClip(clip.fileUrl)
@@ -212,20 +258,20 @@ export function useSoundboard() {
   )
 
   const clearPad = useCallback(
-    async (hotkey: NumpadKey) => {
-      const pad = boardRef.current.pads.find((p) => p.hotkey === hotkey)
+    async (padId: string) => {
+      const pad = boardRef.current.pads.find((p) => p.id === padId)
       if (!pad?.clip) return
       const filePath = pad.clip.filePath
       unloadClip(pad.clip.fileUrl)
       updateBoard((prev) => ({
         ...prev,
-        pads: prev.pads.map((p) => (p.hotkey === hotkey ? { ...p, clip: null } : p)),
+        pads: prev.pads.map((p) => (p.id === padId ? { ...p, clip: null } : p)),
       }))
       if (window.ezApi) {
         try {
           await window.ezApi.deleteClipFile(filePath)
         } catch {
-          // ignore cleanup failures
+          // ignore
         }
       }
     },
@@ -233,16 +279,53 @@ export function useSoundboard() {
   )
 
   const setPadVolume = useCallback(
-    (hotkey: NumpadKey, volume: number) => {
+    (padId: string, volume: number) => {
       updateBoard((prev) => ({
         ...prev,
         pads: prev.pads.map((p) =>
-          p.hotkey === hotkey && p.clip ? { ...p, clip: { ...p.clip, volume } } : p,
+          p.id === padId && p.clip ? { ...p, clip: { ...p.clip, volume } } : p,
         ),
       }))
     },
     [updateBoard],
   )
+
+  const setPadHotkey = useCallback(
+    (padId: string, hotkey: string | null) => {
+      updateBoard((prev) => ({
+        ...prev,
+        pads: prev.pads.map((p) => {
+          if (p.id === padId) return { ...p, hotkey }
+          if (hotkey && p.hotkey === hotkey) return { ...p, hotkey: null }
+          return p
+        }),
+      }))
+      setBindingPadId(null)
+    },
+    [updateBoard],
+  )
+
+  const startBind = useCallback((padId: string) => {
+    setBindingPadId(padId)
+  }, [])
+
+  const cancelBind = useCallback(() => {
+    setBindingPadId(null)
+  }, [])
+
+  const addGridRow = useCallback(() => {
+    updateBoard((prev) => {
+      const result = addRow(prev.pads, prev.rows, prev.cols)
+      return { ...prev, ...result }
+    })
+  }, [updateBoard])
+
+  const addGridCol = useCallback(() => {
+    updateBoard((prev) => {
+      const result = addCol(prev.pads, prev.rows, prev.cols)
+      return { ...prev, ...result }
+    })
+  }, [updateBoard])
 
   const setMasterVolume = useCallback(
     (masterVolume: number) => {
@@ -263,9 +346,10 @@ export function useSoundboard() {
     ready,
     appVersion,
     error,
-    flashKey,
+    flashId,
     editMode,
     optionsOpen,
+    bindingPadId,
     meterLevel,
     setError,
     setEditMode,
@@ -275,6 +359,11 @@ export function useSoundboard() {
     assignToPad,
     clearPad,
     setPadVolume,
+    setPadHotkey,
+    startBind,
+    cancelBind,
+    addGridRow,
+    addGridCol,
     setMasterVolume,
     setLocale,
     stopAll,

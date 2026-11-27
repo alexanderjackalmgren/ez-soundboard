@@ -1,14 +1,26 @@
+import { useCallback } from 'react'
 import { OptionsPanel } from './components/OptionsPanel'
 import { PadGrid } from './components/PadGrid'
 import { Toolbar } from './components/Toolbar'
-import { useNumpadHotkeys } from './hooks/useNumpadHotkeys'
+import { useBindCapture, usePadHotkeys } from './hooks/usePadHotkeys'
 import { useSoundboard } from './hooks/useSoundboard'
 import { I18nProvider, useI18n } from './i18n/I18nContext'
 import type { MessageKey } from './i18n/locales'
 
 function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   const { t } = useI18n()
-  useNumpadHotkeys(sb.triggerByHotkey, sb.ready && !sb.optionsOpen)
+
+  usePadHotkeys(sb.triggerByHotkey, sb.ready && !sb.optionsOpen && !sb.bindingPadId)
+
+  const { bindingPadId, setPadHotkey, cancelBind } = sb
+  const onBind = useCallback(
+    (code: string) => {
+      if (bindingPadId) setPadHotkey(bindingPadId, code)
+    },
+    [bindingPadId, setPadHotkey],
+  )
+
+  useBindCapture(Boolean(bindingPadId), onBind, cancelBind)
 
   if (!sb.ready) {
     return (
@@ -45,13 +57,23 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
 
       <PadGrid
         pads={sb.board.pads}
-        flashKey={sb.flashKey}
+        rows={sb.board.rows}
+        cols={sb.board.cols}
+        flashId={sb.flashId}
         editMode={sb.editMode}
+        bindingPadId={sb.bindingPadId}
         onPlay={sb.triggerPad}
         onAssign={sb.assignToPad}
         onClear={sb.clearPad}
         onVolume={sb.setPadVolume}
-        onToggleEdit={() => sb.setEditMode((v) => !v)}
+        onStartBind={sb.startBind}
+        onClearBind={(id) => sb.setPadHotkey(id, null)}
+        onToggleEdit={() => {
+          sb.cancelBind()
+          sb.setEditMode((v) => !v)
+        }}
+        onAddRow={sb.addGridRow}
+        onAddCol={sb.addGridCol}
       />
 
       <footer className="footer">
@@ -62,6 +84,8 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         open={sb.optionsOpen}
         locale={sb.board.locale}
         appVersion={sb.appVersion}
+        rows={sb.board.rows}
+        cols={sb.board.cols}
         onLocale={sb.setLocale}
         onClose={() => sb.setOptionsOpen(false)}
       />

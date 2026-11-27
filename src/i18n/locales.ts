@@ -25,9 +25,14 @@ export type MessageKey =
   | 'errorDismiss'
   | 'footer'
   | 'gridLayout'
-  | 'grid3x3'
+  | 'gridSize'
   | 'volumeMeter'
   | 'needsDesktop'
+  | 'addRow'
+  | 'addCol'
+  | 'bindKey'
+  | 'clearBind'
+  | 'pressKey'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -40,7 +45,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     edit: 'Edit',
     editOn: 'Editing',
     editOff: 'Edit',
-    editHint: 'Click a pad to assign an audio file',
+    editHint: 'Click a pad to assign audio · use ⌨ to bind a key',
     stopAll: 'Stop all',
     master: 'Master',
     emptyPad: 'Empty',
@@ -48,11 +53,16 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     padVolume: 'Vol',
     clearPad: 'Clear',
     errorDismiss: 'Dismiss',
-    footer: 'Theme-agnostic · mouse or numpad · per-clip volume',
+    footer: 'Theme-agnostic · mouse or hotkey · per-clip volume',
     gridLayout: 'Grid layout',
-    grid3x3: '3×3 (numpad)',
+    gridSize: 'Current size',
     volumeMeter: 'Clip level',
     needsDesktop: 'File import requires the desktop app',
+    addRow: 'Add row',
+    addCol: 'Add column',
+    bindKey: 'Bind key',
+    clearBind: 'Unbind',
+    pressKey: 'Press a key…',
   },
   sv: {
     appName: 'EZ Soundboard',
@@ -64,7 +74,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     edit: 'Redigera',
     editOn: 'Redigerar',
     editOff: 'Redigera',
-    editHint: 'Klicka på en knapp för att välja ljudfil',
+    editHint: 'Klicka på en knapp för ljud · använd ⌨ för att binda tangent',
     stopAll: 'Stoppa alla',
     master: 'Master',
     emptyPad: 'Tom',
@@ -72,10 +82,15 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     padVolume: 'Vol',
     clearPad: 'Rensa',
     errorDismiss: 'Stäng',
-    footer: 'Temaneutral · mus eller numeriskt tangentbord · volym per klipp',
+    footer: 'Temaneutral · mus eller snabbknapp · volym per klipp',
     gridLayout: 'Rutnätslayout',
-    grid3x3: '3×3 (numeriskt)',
+    gridSize: 'Nuvarande storlek',
     volumeMeter: 'Klippnivå',
     needsDesktop: 'Filimport kräver skrivbordsappen',
+    addRow: 'Lägg till rad',
+    addCol: 'Lägg till kolumn',
+    bindKey: 'Bind tangent',
+    clearBind: 'Ta bort bindning',
+    pressKey: 'Tryck en tangent…',
   },
 }

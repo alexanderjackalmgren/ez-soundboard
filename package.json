@@ -2,7 +2,7 @@
   "name": "ez-soundboard",
   "productName": "EZ Soundboard",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Theme-agnostic desktop soundboard — local/URL clips, per-clip volume, mouse & numpad triggers.",
   "author": "alexanderjackalmgren",
   "type": "module",
