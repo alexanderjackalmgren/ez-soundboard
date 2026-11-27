@@ -186,6 +186,7 @@ export function useSoundboard() {
         color: pad.color ?? null,
       })),
       position: next.sceneWidgetPosition,
+      zoom: next.sceneWidgetZoom,
     })
   }, [])
 
@@ -740,6 +741,16 @@ export function useSoundboard() {
         const cur = prev.sceneWidgetPosition
         if (cur && cur.x === position.x && cur.y === position.y) return prev
         return { ...prev, sceneWidgetPosition: position }
+      })
+    })
+  }, [updateBoard])
+
+  useEffect(() => {
+    if (!window.ezApi?.onWidgetZoom) return
+    return window.ezApi.onWidgetZoom((zoom) => {
+      updateBoard((prev) => {
+        if (prev.sceneWidgetZoom === zoom) return prev
+        return { ...prev, sceneWidgetZoom: zoom }
       })
     })
   }, [updateBoard])

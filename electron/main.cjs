@@ -25,7 +25,14 @@ let widgetWindow = null
 /** @type {{ padCombos: string[], sceneCycleCombo: string | null } | null} */
 let hotkeyState = null
 
-/** @type {{ visible: boolean, extended: boolean, sceneName: string, sceneIndex: number, sceneCount: number, sceneNames: string[], sceneColors: Array<string|null>, sceneCycleCombo: string | null, cols: number, rows: number, pads: Array<{ id: string, name: string, empty: boolean, color: string|null }> }} */
+const WIDGET_ZOOM_STEPS = [1, 1.25, 1.5]
+
+function normalizeWidgetZoom(value) {
+  if (typeof value === 'number' && WIDGET_ZOOM_STEPS.includes(value)) return value
+  return 1
+}
+
+/** @type {{ visible: boolean, extended: boolean, sceneName: string, sceneIndex: number, sceneCount: number, sceneNames: string[], sceneColors: Array<string|null>, sceneCycleCombo: string | null, cols: number, rows: number, pads: Array<{ id: string, name: string, empty: boolean, color: string|null }>, zoom: number }} */
 let widgetInfo = {
   visible: true,
   extended: false,
@@ -38,6 +45,7 @@ let widgetInfo = {
   cols: 3,
   rows: 3,
   pads: [],
+  zoom: 1,
 }
 
 /** Whether the extended pad drawer is open (bottom-anchored expand). */
@@ -572,12 +580,24 @@ function createWindow() {
 const WIDGET_COMPACT_HEIGHT = 56
 const WIDGET_COMPACT_WIDTH = 260
 const WIDGET_BIND_EXTRA = 72
+const WIDGET_CELL = 38
+const WIDGET_GAP = 4
+const WIDGET_PAD_Y = 8
+
+function widgetCellMetrics(info) {
+  const zoom = normalizeWidgetZoom(info?.zoom)
+  return {
+    zoom,
+    cell: Math.round(WIDGET_CELL * zoom),
+    gap: Math.max(WIDGET_GAP, Math.round(WIDGET_GAP * zoom)),
+    padY: Math.max(WIDGET_PAD_Y, Math.round(WIDGET_PAD_Y * zoom)),
+  }
+}
 
 function widgetBaseWidth(info) {
   const padX = 16
   const cols = Math.max(1, Number(info?.cols) || 3)
-  const cell = 38
-  const gap = 4
+  const { cell, gap } = widgetCellMetrics(info)
   const bindExtra = info?.sceneCycleCombo ? WIDGET_BIND_EXTRA : 0
   if (info?.extended) {
     return Math.max(WIDGET_COMPACT_WIDTH + bindExtra, cols * cell + (cols - 1) * gap + padX * 2)
@@ -591,9 +611,7 @@ function widgetSize(info, expanded = widgetExpanded) {
     return { width, height: WIDGET_COMPACT_HEIGHT }
   }
   const rows = Math.max(1, Number(info.rows) || 1)
-  const cell = 38
-  const gap = 4
-  const padY = 8
+  const { cell, gap, padY } = widgetCellMetrics(info)
   return {
     width,
     height: WIDGET_COMPACT_HEIGHT + rows * cell + (rows - 1) * gap + padY,
@@ -1132,6 +1150,9 @@ ipcMain.handle('widget:update', async (_event, info) => {
             color: typeof p.color === 'string' ? p.color : null,
           }))
       : widgetInfo.pads,
+    zoom: normalizeWidgetZoom(
+      typeof info?.zoom === 'number' ? info.zoom : widgetInfo.zoom,
+    ),
   }
 
   const nextPos =
@@ -1175,4 +1196,19 @@ ipcMain.handle('widget:setExpanded', async (_event, expanded) => {
   widgetExpanded = Boolean(expanded) && Boolean(widgetInfo.extended)
   applyWidgetBounds()
   return widgetExpanded
+})
+
+ipcMain.handle('widget:setZoom', async (_event, zoom) => {
+  const next = normalizeWidgetZoom(zoom)
+  if (widgetInfo.zoom !== next) {
+    widgetInfo = { ...widgetInfo, zoom: next }
+    applyWidgetBounds()
+    if (widgetWindow && !widgetWindow.isDestroyed()) {
+      widgetWindow.webContents.send('widget:info', widgetInfo)
+    }
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('widget:zoom', next)
+  }
+  return next
 })

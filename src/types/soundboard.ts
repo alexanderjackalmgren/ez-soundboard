@@ -56,6 +56,8 @@ export interface SoundboardState {
   sceneWidgetExtended: boolean
   /** Compact widget top-left; null uses OS default placement */
   sceneWidgetPosition: { x: number; y: number } | null
+  /** Mini-pad scale on the extended scene widget (1 / 1.25 / 1.5) */
+  sceneWidgetZoom: WidgetZoom
   /** Main window size; null uses default 1100×780 */
   windowSize: { width: number; height: number } | null
   activeProfileId?: string | null
@@ -106,6 +108,11 @@ export interface SceneWidgetPosition {
   y: number
 }
 
+/** Discrete mini-pad zoom steps on the scene widget */
+export const WIDGET_ZOOM_STEPS = [1, 1.25, 1.5] as const
+export type WidgetZoom = (typeof WIDGET_ZOOM_STEPS)[number]
+export const DEFAULT_WIDGET_ZOOM: WidgetZoom = 1
+
 export interface WindowSize {
   width: number
   height: number
@@ -124,6 +131,7 @@ export interface SceneWidgetInfo {
   rows: number
   pads: SceneWidgetPad[]
   position: SceneWidgetPosition | null
+  zoom: WidgetZoom
 }
 
 export interface GlobalHotkeyPayload {
@@ -161,8 +169,10 @@ export interface EzApi {
   onSceneWidgetInfo: (cb: (info: SceneWidgetInfo) => void) => () => void
   triggerWidgetPad: (padId: string) => Promise<void>
   setWidgetExpanded: (expanded: boolean) => Promise<void>
+  setWidgetZoom: (zoom: WidgetZoom) => Promise<WidgetZoom>
   onWidgetPad: (cb: (padId: string) => void) => () => void
   onWidgetPosition: (cb: (position: SceneWidgetPosition) => void) => () => void
+  onWidgetZoom: (cb: (zoom: WidgetZoom) => void) => () => void
   setWindowSize: (size: WindowSize | null) => Promise<void>
   onWindowSize: (cb: (size: WindowSize) => void) => () => void
   onQuitPrompt: (handler: () => QuitPromptState | Promise<QuitPromptState>) => () => void

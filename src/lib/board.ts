@@ -3,17 +3,20 @@ import { createId } from './id'
 import { DEFAULT_3X3_HOTKEYS, normalizeHotkey } from './hotkeys'
 import { isPastelColor } from './pastels'
 import {
+  DEFAULT_WIDGET_ZOOM,
   MAX_COLS,
   MAX_ROWS,
   MAX_SCENES,
+  WIDGET_ZOOM_STEPS,
   type AmbienceTrack,
   type PadSlot,
   type Scene,
   type SoundClip,
   type SoundboardState,
+  type WidgetZoom,
 } from '../types/soundboard'
 
-export const BOARD_VERSION = 10
+export const BOARD_VERSION = 11
 
 export function emptyPad(hotkey: string | null = null): PadSlot {
   return { id: createId(), hotkey, clip: null, color: null }
@@ -48,8 +51,16 @@ export function emptyBoard(): SoundboardState {
     sceneWidgetVisible: true,
     sceneWidgetExtended: false,
     sceneWidgetPosition: null,
+    sceneWidgetZoom: DEFAULT_WIDGET_ZOOM,
     windowSize: null,
   }
+}
+
+function migrateWidgetZoom(value: unknown): WidgetZoom {
+  if (typeof value === 'number' && (WIDGET_ZOOM_STEPS as readonly number[]).includes(value)) {
+    return value as WidgetZoom
+  }
+  return DEFAULT_WIDGET_ZOOM
 }
 
 function migrateWidgetPosition(value: unknown): { x: number; y: number } | null {
@@ -235,6 +246,7 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
     sceneWidgetVisible: true,
     sceneWidgetExtended: false,
     sceneWidgetPosition: null,
+    sceneWidgetZoom: DEFAULT_WIDGET_ZOOM,
     windowSize: null,
   }
 }
@@ -307,6 +319,7 @@ export function normalizeBoard(raw: unknown): SoundboardState {
       sceneWidgetVisible,
       sceneWidgetExtended: Boolean(data.sceneWidgetExtended),
       sceneWidgetPosition: migrateWidgetPosition(data.sceneWidgetPosition),
+      sceneWidgetZoom: migrateWidgetZoom(data.sceneWidgetZoom),
       windowSize: migrateWindowSize(data.windowSize),
       activeProfileId:
         typeof data.activeProfileId === 'string' ? data.activeProfileId : null,
@@ -340,5 +353,6 @@ export function profileFingerprint(board: SoundboardState): string {
     ambience: board.ambience,
     sceneWidgetVisible: board.sceneWidgetVisible,
     sceneWidgetExtended: board.sceneWidgetExtended,
+    sceneWidgetZoom: board.sceneWidgetZoom,
   })
 }

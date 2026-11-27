@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('ezApi', {
   },
   triggerWidgetPad: (padId) => ipcRenderer.invoke('widget:triggerPad', padId),
   setWidgetExpanded: (expanded) => ipcRenderer.invoke('widget:setExpanded', expanded),
+  setWidgetZoom: (zoom) => ipcRenderer.invoke('widget:setZoom', zoom),
   onWidgetPad: (cb) => {
     const listener = (_event, padId) => cb(padId)
     ipcRenderer.on('widget:pad', listener)
@@ -39,6 +40,11 @@ contextBridge.exposeInMainWorld('ezApi', {
     const listener = (_event, position) => cb(position)
     ipcRenderer.on('widget:position', listener)
     return () => ipcRenderer.removeListener('widget:position', listener)
+  },
+  onWidgetZoom: (cb) => {
+    const listener = (_event, zoom) => cb(zoom)
+    ipcRenderer.on('widget:zoom', listener)
+    return () => ipcRenderer.removeListener('widget:zoom', listener)
   },
   setWindowSize: (size) => ipcRenderer.invoke('window:setSize', size),
   onWindowSize: (cb) => {

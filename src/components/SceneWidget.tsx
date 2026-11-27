@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type TransitionEvent } from 'react'
 import { formatCombo } from '../lib/hotkeys'
-import type { SceneWidgetInfo } from '../types/soundboard'
+import {
+  DEFAULT_WIDGET_ZOOM,
+  WIDGET_ZOOM_STEPS,
+  type SceneWidgetInfo,
+  type WidgetZoom,
+} from '../types/soundboard'
 
 const fallback: SceneWidgetInfo = {
   visible: true,
@@ -15,6 +20,14 @@ const fallback: SceneWidgetInfo = {
   rows: 1,
   pads: [],
   position: null,
+  zoom: DEFAULT_WIDGET_ZOOM,
+}
+
+function normalizeZoom(value: unknown): WidgetZoom {
+  if (typeof value === 'number' && (WIDGET_ZOOM_STEPS as readonly number[]).includes(value)) {
+    return value as WidgetZoom
+  }
+  return DEFAULT_WIDGET_ZOOM
 }
 
 /** Tiny always-on-top indicator window (#widget). */
@@ -44,6 +57,7 @@ export function SceneWidget() {
               color: typeof pad.color === 'string' ? pad.color : null,
             }))
           : [],
+        zoom: normalizeZoom(next.zoom),
       })
       if (!next.extended) setOpen(false)
     })
@@ -65,6 +79,10 @@ export function SceneWidget() {
   const index = Math.min(Math.max(0, info.sceneIndex), names.length - 1)
   const cols = Math.max(1, info.cols || 3)
   const sceneColor = info.sceneColors[index] || null
+  const zoom = normalizeZoom(info.zoom)
+  const zoomIndex = WIDGET_ZOOM_STEPS.indexOf(zoom)
+  const canZoomOut = zoomIndex > 0
+  const canZoomIn = zoomIndex >= 0 && zoomIndex < WIDGET_ZOOM_STEPS.length - 1
 
   useEffect(() => {
     const nextName = names[index] ?? 'Scene'
@@ -112,6 +130,21 @@ export function SceneWidget() {
     if (!open) void window.ezApi?.setWidgetExpanded?.(false)
   }
 
+  function nudgeZoom(delta: -1 | 1) {
+    const nextIndex = Math.min(
+      WIDGET_ZOOM_STEPS.length - 1,
+      Math.max(0, zoomIndex + delta),
+    )
+    const next = WIDGET_ZOOM_STEPS[nextIndex]
+    if (next === zoom || !window.ezApi?.setWidgetZoom) return
+    void window.ezApi.setWidgetZoom(next)
+  }
+
+  const rootStyle = {
+    '--widget-zoom': String(zoom),
+    ...(sceneColor ? { '--widget-scene-tint': sceneColor } : {}),
+  } as CSSProperties
+
   return (
     <div
       className={[
@@ -122,7 +155,7 @@ export function SceneWidget() {
       ]
         .filter(Boolean)
         .join(' ')}
-      style={sceneColor ? ({ '--widget-scene-tint': sceneColor } as CSSProperties) : undefined}
+      style={rootStyle}
     >
       {info.extended ? (
         <div className="scene-widget__drawer" onTransitionEnd={onDrawerTransitionEnd}>
@@ -166,6 +199,31 @@ export function SceneWidget() {
 
         {info.sceneCycleCombo ? (
           <span className="scene-widget__bind-pill">{formatCombo(info.sceneCycleCombo)}</span>
+        ) : null}
+
+        {info.extended ? (
+          <div className="scene-widget__zoom" role="group" aria-label="Pad size">
+            <button
+              type="button"
+              className="scene-widget__zoom-btn"
+              aria-label="Zoom out"
+              title="Zoom out"
+              disabled={!canZoomOut}
+              onClick={() => nudgeZoom(-1)}
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="scene-widget__zoom-btn"
+              aria-label="Zoom in"
+              title="Zoom in"
+              disabled={!canZoomIn}
+              onClick={() => nudgeZoom(1)}
+            >
+              +
+            </button>
+          </div>
         ) : null}
 
         {info.extended ? (
