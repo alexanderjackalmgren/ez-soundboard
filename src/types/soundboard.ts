@@ -167,6 +167,9 @@ export interface EzApi {
   downloadFromUrl: (url: string) => Promise<ImportedClipPayload>
   scanPageForAudio: (pageUrl: string) => Promise<GrabberAudioItem[]>
   downloadGrabberItems: (items: GrabberAudioItem[]) => Promise<ImportedClipPayload[]>
+  ytdlpStatus: () => Promise<{ installed: boolean; path: string | null; toolsDir: string; ffmpeg: boolean }>
+  ytdlpEnsure: () => Promise<{ installed: boolean; path: string | null; toolsDir: string; ffmpeg: boolean }>
+  ytdlpDownload: (request: { url: string; name?: string | null }) => Promise<ImportedClipPayload>
   deleteClipFile: (filePath: string) => Promise<boolean>
   loadBoard: () => Promise<SoundboardState | null>
   saveBoard: (board: SoundboardState) => Promise<boolean>

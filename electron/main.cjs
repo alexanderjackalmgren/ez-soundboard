@@ -15,6 +15,7 @@ const https = require('https')
 const http = require('http')
 const { pathToFileURL } = require('url')
 const { randomUUID } = require('crypto')
+const ytdlp = require('./ytdlp.cjs')
 
 const isDev = !app.isPackaged
 
@@ -1382,6 +1383,24 @@ ipcMain.handle('grabber:download', async (_event, items) => {
     saved.push(await downloadGrabberItem(item))
   }
   return saved
+})
+
+ipcMain.handle('ytdlp:status', async () => ytdlp.getStatus())
+
+ipcMain.handle('ytdlp:ensure', async () => {
+  await ytdlp.ensureYtDlp()
+  return ytdlp.getStatus()
+})
+
+ipcMain.handle('ytdlp:download', async (_event, request) => {
+  if (!request || typeof request.url !== 'string') {
+    throw new Error('URL is required')
+  }
+  ensureDir(mediaDir())
+  return ytdlp.downloadAudio(request.url, request.name, {
+    mediaDir: mediaDir(),
+    mediaUrl,
+  })
 })
 
 ipcMain.handle('clips:deleteFile', async (_event, filePath) => {

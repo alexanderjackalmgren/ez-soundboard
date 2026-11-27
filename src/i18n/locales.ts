@@ -135,6 +135,18 @@ export type MessageKey =
   | 'grabberYoutubeTitle'
   | 'grabberYoutubeHint'
   | 'grabberYoutubeBtn'
+  | 'grabberYtUrl'
+  | 'grabberYtName'
+  | 'grabberYtNamePlaceholder'
+  | 'grabberYtDownload'
+  | 'grabberYtDownloadingBtn'
+  | 'grabberYtEnsuring'
+  | 'grabberYtDownloading'
+  | 'grabberYtSaved'
+  | 'grabberYtFailed'
+  | 'grabberYtBadUrl'
+  | 'grabberYtInstallFailed'
+  | 'grabberYtdownFallback'
   | 'grabberStepFind'
   | 'grabberStepSave'
   | 'grabberResultsHint'
@@ -303,9 +315,22 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberDownloadFailed: 'Download failed.',
     grabberOpenFolderFailed: 'Could not open the media folder.',
     grabberYtdownLink: 'Open YTDown (external)…',
-    grabberYoutubeTitle: 'YouTube audio',
-    grabberYoutubeHint: 'EZ can’t rip YouTube directly. Use YTDown in your browser, then drop the file into the media folder.',
+    grabberYoutubeTitle: 'YouTube / URL audio',
+    grabberYoutubeHint:
+      'Paste a YouTube (or other yt-dlp) link. EZ installs yt-dlp into the app folder on first use, then saves audio into your media folder.',
     grabberYoutubeBtn: 'Download from YouTube…',
+    grabberYtUrl: 'Video / page URL',
+    grabberYtName: 'Clip name (optional)',
+    grabberYtNamePlaceholder: 'Leave blank to use the video title',
+    grabberYtDownload: 'Download audio',
+    grabberYtDownloadingBtn: 'Downloading…',
+    grabberYtEnsuring: 'Checking / installing yt-dlp…',
+    grabberYtDownloading: 'Downloading audio with yt-dlp…',
+    grabberYtSaved: 'Saved “{name}” to the media folder.',
+    grabberYtFailed: 'yt-dlp download failed.',
+    grabberYtBadUrl: 'Enter a full http:// or https:// URL.',
+    grabberYtInstallFailed: 'Could not install yt-dlp.',
+    grabberYtdownFallback: 'Open YTDown…',
   },
   sv: {
     appName: 'EZ Soundboard',
@@ -454,8 +479,21 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberDownloadFailed: 'Nedladdningen misslyckades.',
     grabberOpenFolderFailed: 'Kunde inte öppna mediamappen.',
     grabberYtdownLink: 'Öppna YTDown (extern)…',
-    grabberYoutubeTitle: 'YouTube-ljud',
-    grabberYoutubeHint: 'EZ kan inte rippa YouTube direkt. Använd YTDown i webbläsaren och lägg sedan filen i mediamappen.',
+    grabberYoutubeTitle: 'YouTube- / URL-ljud',
+    grabberYoutubeHint:
+      'Klistra in en YouTube-länk (eller annan yt-dlp-sida). EZ installerar yt-dlp i appmappen vid första användning och sparar ljudet i mediamappen.',
     grabberYoutubeBtn: 'Ladda ner från YouTube…',
+    grabberYtUrl: 'Video- / sid-URL',
+    grabberYtName: 'Klippnamn (valfritt)',
+    grabberYtNamePlaceholder: 'Lämna tomt för att använda videotiteln',
+    grabberYtDownload: 'Ladda ner ljud',
+    grabberYtDownloadingBtn: 'Laddar ner…',
+    grabberYtEnsuring: 'Kontrollerar / installerar yt-dlp…',
+    grabberYtDownloading: 'Laddar ner ljud med yt-dlp…',
+    grabberYtSaved: 'Sparade “{name}” till mediamappen.',
+    grabberYtFailed: 'yt-dlp-nedladdningen misslyckades.',
+    grabberYtBadUrl: 'Ange en fullständig http://- eller https://-URL.',
+    grabberYtInstallFailed: 'Kunde inte installera yt-dlp.',
+    grabberYtdownFallback: 'Öppna YTDown…',
   },
 }

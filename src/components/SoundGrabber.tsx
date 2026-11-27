@@ -271,6 +271,10 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
   const [error, setError] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [previewVolume, setPreviewVolume] = useState(0.4)
+  const [ytUrl, setYtUrl] = useState('')
+  const [ytName, setYtName] = useState('')
+  const [ytBusy, setYtBusy] = useState(false)
+  const [ytStatus, setYtStatus] = useState<string | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const previewVolumeRef = useRef(previewVolume)
   previewVolumeRef.current = previewVolume
@@ -358,6 +362,41 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
     void window.ezApi?.openExternal(YTDOWN_URL)
   }
 
+  async function downloadWithYtDlp() {
+    if (!window.ezApi?.ytdlpDownload || !window.ezApi.ytdlpEnsure) {
+      setError(t('needsDesktop'))
+      return
+    }
+    const url = ytUrl.trim()
+    if (!/^https?:\/\//i.test(url)) {
+      setError(t('grabberYtBadUrl'))
+      return
+    }
+
+    stopPreview()
+    setYtBusy(true)
+    setError(null)
+    setYtStatus(t('grabberYtEnsuring'))
+
+    try {
+      const status = await window.ezApi.ytdlpEnsure()
+      if (!status.installed) throw new Error(t('grabberYtInstallFailed'))
+      setYtStatus(t('grabberYtDownloading'))
+      const saved = await window.ezApi.ytdlpDownload({
+        url,
+        name: ytName.trim() || null,
+      })
+      setYtStatus(t('grabberYtSaved').replace('{name}', saved.name))
+      setYtName(saved.name)
+      onDownloaded?.(1)
+    } catch (err) {
+      setYtStatus(null)
+      setError(err instanceof Error ? err.message : t('grabberYtFailed'))
+    } finally {
+      setYtBusy(false)
+    }
+  }
+
   async function runScan(targetUrl: string) {
     if (!window.ezApi?.scanPageForAudio) {
       setError(t('needsDesktop'))
@@ -430,7 +469,7 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
     }
   }
 
-  const busy = scanning || downloading
+  const busy = scanning || downloading || ytBusy
   const scanSources = GRABBER_SOURCES.filter((source) => source.mode === 'scan')
   const browseSources = GRABBER_SOURCES.filter((source) => source.mode === 'browse')
 
@@ -455,14 +494,43 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
             <strong>{t('grabberYoutubeTitle')}</strong>
             <p className="modal__meta">{t('grabberYoutubeHint')}</p>
           </div>
-          <button
-            type="button"
-            className="grabber__youtube-btn"
-            disabled={busy}
-            onClick={openYtdown}
-          >
-            {t('grabberYoutubeBtn')}
-          </button>
+
+          <div className="grabber__yt-form">
+            <label className="modal__field">
+              <span>{t('grabberYtUrl')}</span>
+              <input
+                type="url"
+                value={ytUrl}
+                disabled={busy}
+                placeholder="https://www.youtube.com/watch?v=…"
+                onChange={(e) => setYtUrl(e.target.value)}
+              />
+            </label>
+            <label className="modal__field">
+              <span>{t('grabberYtName')}</span>
+              <input
+                type="text"
+                value={ytName}
+                disabled={busy}
+                placeholder={t('grabberYtNamePlaceholder')}
+                onChange={(e) => setYtName(e.target.value)}
+              />
+            </label>
+            <div className="grabber__yt-actions">
+              <button
+                type="button"
+                className="grabber__youtube-btn"
+                disabled={busy || !ytUrl.trim()}
+                onClick={() => void downloadWithYtDlp()}
+              >
+                {ytBusy ? t('grabberYtDownloadingBtn') : t('grabberYtDownload')}
+              </button>
+              <button type="button" disabled={busy} onClick={openYtdown}>
+                {t('grabberYtdownFallback')}
+              </button>
+            </div>
+            {ytStatus ? <p className="grabber__status">{ytStatus}</p> : null}
+          </div>
         </section>
 
         <div className="grabber__body">
