@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.5.1] — 2026-11-27
+
+### Changed
+- Rename scene Bind cycle label to Bind key
+
 ## [0.5.0] — 2026-11-27
 
 ### Added
