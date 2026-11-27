@@ -423,12 +423,21 @@ body {
 }
 
 .pad--tinted {
-  background: color-mix(in srgb, var(--pad-tint) 42%, var(--bg-pad));
-  border-color: color-mix(in srgb, var(--pad-tint) 55%, var(--border));
+  background: color-mix(in srgb, var(--pad-tint) 48%, var(--bg-pad));
+  border-color: color-mix(in srgb, var(--pad-tint) 60%, var(--border));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pad-tint) 70%, transparent);
 }
 
 .pad--tinted.pad--flash {
-  background: color-mix(in srgb, var(--pad-tint) 55%, var(--bg-flash));
+  background: color-mix(in srgb, var(--pad-tint) 58%, var(--bg-flash));
+}
+
+.pad--tinted .pad__trigger {
+  background: color-mix(in srgb, var(--pad-tint) 22%, transparent);
+}
+
+.pad--tinted .pad__volume {
+  background: color-mix(in srgb, var(--pad-tint) 18%, rgba(0, 0, 0, 0.28));
 }
 
 .pad__trigger {
@@ -1120,6 +1129,11 @@ body {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   display: grid;
   gap: 0.4rem;
+}
+
+.swatch__menu--portal {
+  position: fixed;
+  z-index: 80;
 }
 
 .swatch__grid {

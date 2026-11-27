@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.10.2] — 2026-11-27
+
+### Changed
+- Fix pad color picker clipping and strengthen pad tint
+
 ## [0.10.1] — 2026-11-27
 
 ### Changed
