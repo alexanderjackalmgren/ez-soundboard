@@ -111,6 +111,7 @@ export type MessageKey =
   | 'grabberBadUrl'
   | 'grabberScanFailed'
   | 'grabberPreviewFailed'
+  | 'grabberPreviewVolume'
   | 'grabberQueueAll'
   | 'grabberClearQueue'
   | 'grabberQueueCount'
@@ -270,6 +271,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberBadUrl: 'Enter a full http:// or https:// URL.',
     grabberScanFailed: 'Could not scan that page.',
     grabberPreviewFailed: 'Preview failed — the host may block streaming.',
+    grabberPreviewVolume: 'Preview volume',
     grabberQueueAll: 'Queue all',
     grabberClearQueue: 'Clear queue',
     grabberQueueCount: '{count} queued',
@@ -410,6 +412,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     grabberBadUrl: 'Ange en fullständig http://- eller https://-URL.',
     grabberScanFailed: 'Kunde inte skanna sidan.',
     grabberPreviewFailed: 'Förhandsvisning misslyckades — värden kan blockera streaming.',
+    grabberPreviewVolume: 'Förhandsvolym',
     grabberQueueAll: 'Köa alla',
     grabberClearQueue: 'Töm kö',
     grabberQueueCount: '{count} i kö',

@@ -270,7 +270,10 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewVolume, setPreviewVolume] = useState(0.4)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const previewVolumeRef = useRef(previewVolume)
+  previewVolumeRef.current = previewVolume
 
   useEffect(() => {
     if (open) return
@@ -281,6 +284,10 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
     setError(null)
     setStatus(null)
   }, [open])
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = previewVolume
+  }, [previewVolume])
 
   useEffect(() => {
     return () => {
@@ -304,6 +311,7 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
     }
     stopPreview()
     const audio = new Audio(url)
+    audio.volume = previewVolumeRef.current
     audioRef.current = audio
     setPreviewUrl(url)
     audio.onended = () => setPreviewUrl(null)
@@ -524,6 +532,23 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
                   <p className="modal__meta">{t('grabberResultsHint')}</p>
                 </div>
               </div>
+
+              <label className="grabber__preview-vol">
+                <span>{t('grabberPreviewVolume')}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={Math.round(previewVolume * 100)}
+                  disabled={busy}
+                  aria-valuetext={`${Math.round(previewVolume * 100)}%`}
+                  onChange={(e) => setPreviewVolume(Number(e.target.value) / 100)}
+                />
+                <span className="grabber__preview-vol-value">
+                  {Math.round(previewVolume * 100)}%
+                </span>
+              </label>
 
               <div className="grabber__toolbar">
                 <span className="grabber__count">
