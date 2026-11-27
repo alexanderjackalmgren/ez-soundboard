@@ -902,19 +902,19 @@ body {
 }
 
 .scene-widget__bind-pill {
-  justify-self: start;
-  max-width: 5.5rem;
+  flex-shrink: 0;
+  max-width: 6.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.65rem;
-  font-weight: 600;
+  font-size: 0.68rem;
+  font-weight: 650;
   letter-spacing: 0.02em;
-  color: #d7d0b8;
-  background: #2c2a22;
-  border: 1px solid #5a5230;
+  color: #efe6c4;
+  background: #322e20;
+  border: 1px solid #6a5e2e;
   border-radius: 999px;
-  padding: 0.12rem 0.45rem;
+  padding: 0.15rem 0.5rem;
   font-variant-numeric: tabular-nums;
 }
 

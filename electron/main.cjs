@@ -311,26 +311,31 @@ function createWindow() {
 
 const WIDGET_COMPACT_HEIGHT = 56
 const WIDGET_COMPACT_WIDTH = 260
+const WIDGET_BIND_EXTRA = 72
+
+function widgetBaseWidth(info) {
+  const padX = 16
+  const cols = Math.max(1, Number(info?.cols) || 3)
+  const cell = 38
+  const gap = 4
+  const bindExtra = info?.sceneCycleCombo ? WIDGET_BIND_EXTRA : 0
+  if (info?.extended) {
+    return Math.max(WIDGET_COMPACT_WIDTH + bindExtra, cols * cell + (cols - 1) * gap + padX * 2)
+  }
+  return WIDGET_COMPACT_WIDTH + bindExtra
+}
 
 function widgetSize(info, expanded = widgetExpanded) {
-  const padX = 16
+  const width = widgetBaseWidth(info)
   if (!info?.extended || !expanded) {
-    // Slim bar until the user presses the expand arrow.
-    const cols = Math.max(1, Number(info?.cols) || 3)
-    const cell = 38
-    const gap = 4
-    const width = info?.extended
-      ? Math.max(WIDGET_COMPACT_WIDTH, cols * cell + (cols - 1) * gap + padX * 2)
-      : WIDGET_COMPACT_WIDTH
     return { width, height: WIDGET_COMPACT_HEIGHT }
   }
-  const cols = Math.max(1, Number(info.cols) || 3)
   const rows = Math.max(1, Number(info.rows) || 1)
   const cell = 38
   const gap = 4
   const padY = 8
   return {
-    width: Math.max(WIDGET_COMPACT_WIDTH, cols * cell + (cols - 1) * gap + padX * 2),
+    width,
     height: WIDGET_COMPACT_HEIGHT + rows * cell + (rows - 1) * gap + padY,
   }
 }

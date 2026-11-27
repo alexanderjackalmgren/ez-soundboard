@@ -33,6 +33,8 @@ export function SceneWidget() {
           Array.isArray(next.sceneNames) && next.sceneNames.length
             ? next.sceneNames
             : [next.sceneName || 'Scene'],
+        sceneCycleCombo:
+          typeof next.sceneCycleCombo === 'string' ? next.sceneCycleCombo : null,
         pads: Array.isArray(next.pads) ? next.pads : [],
       })
       if (!next.extended) setOpen(false)
