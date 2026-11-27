@@ -543,6 +543,21 @@ body {
   grid-template-rows: auto auto auto auto auto auto 1fr;
 }
 
+.grabber__sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.grabber__source {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  border-color: #3a4558;
+  background: #1a2030;
+  color: #c5d0e4;
+}
+
 .grabber__ext {
   margin: -0.35rem 0 0;
 }

@@ -121,6 +121,7 @@ export type MessageKey =
   | 'grabberDownloaded'
   | 'grabberDownloadFailed'
   | 'grabberYtdownLink'
+  | 'grabberSources'
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en: {
@@ -220,7 +221,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     soundGrabber: 'Sound Grabber',
     grabberTitle: 'Sound Grabber',
     grabberHint:
-      'Paste a page URL. EZ scans for playable audio links (Pixabay, Myinstants, Zedge, and similar hosts). Preview clips, queue what you want, and save them into your media folder.',
+      'Paste a page URL or pick a known source. EZ scans for playable audio (Pixabay, Myinstants, Sonilo, Mixkit, Freesound, BBC, Zedge, 101soundboards, and similar). Preview, queue, then save to your media folder.',
+    grabberSources: 'Suggested sources',
     grabberUrl: 'Page URL',
     grabberScan: 'Scan page',
     grabberScanningBtn: 'Scanning…',
@@ -339,7 +341,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     soundGrabber: 'Ljudhämtare',
     grabberTitle: 'Ljudhämtare',
     grabberHint:
-      'Klistra in en sid-URL. EZ söker efter spelbara ljudlänkar (Pixabay, Myinstants, Zedge och liknande sidor). Förhandslyssna, köa det du vill ha och spara till mediamappen.',
+      'Klistra in en sid-URL eller välj en källa. EZ söker efter spelbara ljud (Pixabay, Myinstants, Sonilo, Mixkit, Freesound, BBC, Zedge, 101soundboards m.fl.). Förhandslyssna, köa och spara till mediamappen.',
+    grabberSources: 'Föreslagna källor',
     grabberUrl: 'Sid-URL',
     grabberScan: 'Skanna sida',
     grabberScanningBtn: 'Skannar…',

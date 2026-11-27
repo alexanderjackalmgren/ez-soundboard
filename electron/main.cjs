@@ -837,10 +837,95 @@ function guessAudioNameFromUrl(url) {
 function isLikelyAudioUrl(url) {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false
   if (/\.(mp3|m4a|ogg|wav|aac|flac)(\?|#|&|$)/i.test(url)) return true
-  if (/\/(?:audio|sound|sounds|board_sounds|transcoding|download)\//i.test(url)) return true
+  if (/\/(?:audio|sound|sounds|board_sounds|board_sounds_rendered|transcoding|download|previews|active_storage\/sfx)\//i.test(url)) {
+    return true
+  }
   if (/dw\.zobj\.net\/download\//i.test(url)) return true
+  if (/sound-effects-media\.bbcrewind\.co\.uk\//i.test(url)) return true
+  if (/tank\.101soundboards\.com\//i.test(url)) return true
   if (/[?&]f=[^&]+\.(?:mp3|m4a|ogg|wav|aac|flac)(?:&|$)/i.test(url)) return true
   return false
+}
+
+function fetchJson(url) {
+  return new Promise((resolve, reject) => {
+    const client = url.startsWith('https') ? https : http
+    const request = client.get(
+      url,
+      {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36 EZ-Soundboard/1.0',
+        },
+      },
+      (response) => {
+        if (
+          response.statusCode &&
+          response.statusCode >= 300 &&
+          response.statusCode < 400 &&
+          response.headers.location
+        ) {
+          fetchJson(response.headers.location).then(resolve).catch(reject)
+          return
+        }
+        if (response.statusCode !== 200) {
+          reject(new Error(`JSON fetch failed with status ${response.statusCode}`))
+          return
+        }
+        const chunks = []
+        response.on('data', (chunk) => chunks.push(chunk))
+        response.on('end', () => {
+          try {
+            resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+          } catch (err) {
+            reject(err)
+          }
+        })
+      },
+    )
+    request.on('error', reject)
+  })
+}
+
+/**
+ * Host-specific APIs that don't put direct MP3 links in HTML.
+ * @param {string} pageUrl
+ * @param {Map<string, { url: string, title: string, duration: number | null }>} found
+ */
+async function enrichKnownHosts(pageUrl, found) {
+  let parsed
+  try {
+    parsed = new URL(pageUrl)
+  } catch {
+    return
+  }
+
+  try {
+    if (parsed.hostname.includes('bbcrewind.co.uk')) {
+      const q = parsed.searchParams.get('q') || ''
+      const api = `https://sound-effects-api.bbcrewind.co.uk/api/sfx/cached/search?q=${encodeURIComponent(q)}&pageSize=48`
+      const data = await fetchJson(api)
+      const results = (data && data.results) || []
+      for (const item of results) {
+        if (!item || !item.id) continue
+        const url = `https://sound-effects-media.bbcrewind.co.uk/mp3/${item.id}.mp3`
+        const title = String(
+          (item.additionalMetadata && item.additionalMetadata.bandDescription) ||
+            item.description ||
+            item.id,
+        )
+          .replace(/[<>:"/\\|?*]/g, '_')
+          .trim()
+          .slice(0, 120) || item.id
+        const duration =
+          typeof item.duration === 'number' ? Math.max(0, item.duration / 1000) : null
+        found.set(url, { url, title, duration })
+      }
+    }
+  } catch {
+    // ignore host enrich failures
+  }
 }
 
 function grabberExtractInPage() {
@@ -869,8 +954,12 @@ function grabberExtractInPage() {
   function looksLikeAudio(clean) {
     return (
       /\.(mp3|m4a|ogg|wav|aac|flac)(\?|#|&|$)/i.test(clean) ||
-      /\/(?:audio|sound|sounds|board_sounds|transcoding|download)\//i.test(clean) ||
+      /\/(?:audio|sound|sounds|board_sounds|board_sounds_rendered|transcoding|download|previews|active_storage\/sfx)\//i.test(
+        clean,
+      ) ||
       /dw\.zobj\.net\/download\//i.test(clean) ||
+      /sound-effects-media\.bbcrewind\.co\.uk\//i.test(clean) ||
+      /tank\.101soundboards\.com\//i.test(clean) ||
       /[?&]f=[^&]+\.(?:mp3|m4a|ogg|wav|aac|flac)(?:&|$)/i.test(clean)
     )
   }
@@ -878,6 +967,7 @@ function grabberExtractInPage() {
   function add(url, title, duration) {
     if (!url || typeof url !== 'string') return
     let absolute = normalizeCaptured(url)
+    if (absolute.startsWith('//')) absolute = `${location.protocol}${absolute}`
     try {
       absolute = new URL(absolute, location.href).href
     } catch {
@@ -930,21 +1020,62 @@ function grabberExtractInPage() {
     add(playMatch[1], label)
   })
 
+  // Common data-* / source hooks (101soundboards, Mixkit, etc.)
+  const dataAttrs = [
+    'data-sound-filename-url',
+    'data-audio',
+    'data-audio-url',
+    'data-mp3',
+    'data-src',
+    'data-url',
+    'data-file',
+  ]
+  document.querySelectorAll(dataAttrs.map((a) => `[${a}]`).join(',')).forEach((el) => {
+    for (const attr of dataAttrs) {
+      const val = el.getAttribute(attr)
+      if (!val) continue
+      const label =
+        el.getAttribute('title') ||
+        el.getAttribute('aria-label') ||
+        el.getAttribute('data-sound-name') ||
+        el.getAttribute('data-title') ||
+        el.textContent
+      add(val, label)
+    }
+  })
+
   document.querySelectorAll('audio, video').forEach((el) => {
     add(el.currentSrc || el.src, el.getAttribute('title') || el.getAttribute('aria-label'))
-    el.querySelectorAll('source').forEach((source) => add(source.src))
+    el.querySelectorAll('source').forEach((source) => {
+      add(
+        source.getAttribute('data-sound-filename-url') || source.src,
+        source.getAttribute('title') || el.getAttribute('title'),
+      )
+    })
   })
 
   const html = normalizeCaptured(document.documentElement.innerHTML)
 
-  // Zedge signed downloads: https://dw.zobj.net/download/v1/...?f=clip.mp3&special=...
+  // schema.org contentUrl
+  for (const match of html.matchAll(/"contentUrl"\s*:\s*"([^"]+)"/gi)) {
+    add(match[1])
+  }
+
+  // Zedge signed downloads
   const zedgeRe = /https:\/\/dw\.zobj\.net\/download\/v1\/[^"'\\\s<>]+/gi
   for (const match of html.matchAll(zedgeRe)) {
     add(match[0])
   }
 
+  // 101soundboards signed tank CDN
+  const tankRe = /https:\/\/tank\.101soundboards\.com\/[^"'\\\s<>]+/gi
+  for (const match of html.matchAll(tankRe)) {
+    add(match[0])
+  }
+
+  // Absolute + protocol-relative audio URLs (Sonilo/Mixkit/Freesound often use //cdn...)
   const absoluteRe =
-    /https?:\/\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:[?#&][^"'\\\s<>]*)?/gi
+    /(?:https?:)?\/\/[^"'\\\s<>]+?\.(?:mp3|m4a|ogg|wav|aac|flac)(?:[?#&][^"'\\\s<>]*)?/gi
   for (const match of html.matchAll(absoluteRe)) {
     add(match[0])
   }
@@ -962,7 +1093,18 @@ function grabberExtractInPage() {
     // ignore
   }
 
-  return Array.from(found.values())
+  // Prefer mp3 when the same Freesound/Mixkit stem also has ogg/wav
+  const items = Array.from(found.values())
+  const mp3Stems = new Set(
+    items
+      .filter((item) => /\.mp3(\?|#|&|$)/i.test(item.url))
+      .map((item) => item.url.replace(/\.(mp3|m4a|ogg|wav|aac|flac)(?=[?#&]|$)/i, '')),
+  )
+  return items.filter((item) => {
+    if (!/\.(ogg|wav)(\?|#|&|$)/i.test(item.url)) return true
+    const stem = item.url.replace(/\.(mp3|m4a|ogg|wav|aac|flac)(?=[?#&]|$)/i, '')
+    return !mp3Stems.has(stem)
+  })
 }
 
 async function grabberEnrichInPage() {
@@ -1070,6 +1212,8 @@ async function scanPageForAudio(pageUrl) {
         })
       }
     }
+
+    await enrichKnownHosts(pageUrl, found)
   } finally {
     try {
       session.webRequest.onCompleted({ urls: ['*://*/*'] }, null)

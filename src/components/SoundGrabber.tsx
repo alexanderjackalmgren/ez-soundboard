@@ -8,6 +8,20 @@ interface SoundGrabberProps {
   onDownloaded?: (count: number) => void
 }
 
+const GRABBER_SOURCES: { label: string; url: string }[] = [
+  { label: 'Pixabay', url: 'https://pixabay.com/sound-effects/' },
+  { label: 'Myinstants', url: 'https://www.myinstants.com/en/search/?name=dnd' },
+  { label: 'Sonilo', url: 'https://sonilo.com/royalty-free-sound-effects/soundboard/meme' },
+  { label: 'Mixkit', url: 'https://mixkit.co/free-sound-effects/' },
+  { label: 'Freesound', url: 'https://freesound.org/search/?q=door' },
+  { label: 'BBC SFX', url: 'https://sound-effects.bbcrewind.co.uk/search?q=door' },
+  { label: 'Zedge', url: 'https://www.zedge.net/category/notification-sounds/dnd' },
+  {
+    label: '101 Soundboards',
+    url: 'https://www.101soundboards.com/boards/1012800-tiktok-goofy-ahh-sounds-2-soundboard',
+  },
+]
+
 function formatDuration(seconds: number | null): string {
   if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return '—'
   const s = Math.round(seconds)
@@ -167,6 +181,19 @@ export function SoundGrabber({ open, onClose, onDownloaded }: SoundGrabberProps)
         </header>
 
         <p className="modal__meta">{t('grabberHint')}</p>
+        <div className="grabber__sources" aria-label={t('grabberSources')}>
+          {GRABBER_SOURCES.map((source) => (
+            <button
+              key={source.url}
+              type="button"
+              className="grabber__source"
+              disabled={busy}
+              onClick={() => setPageUrl(source.url)}
+            >
+              {source.label}
+            </button>
+          ))}
+        </div>
         <p className="grabber__ext">
           <button
             type="button"
