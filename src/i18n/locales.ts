@@ -30,6 +30,8 @@ export type MessageKey =
   | 'needsDesktop'
   | 'addRow'
   | 'addCol'
+  | 'removeRow'
+  | 'removeCol'
   | 'bindKey'
   | 'clearBind'
   | 'pressKey'
@@ -76,6 +78,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     needsDesktop: 'File import requires the desktop app',
     addRow: 'Add row',
     addCol: 'Add column',
+    removeRow: 'Remove row',
+    removeCol: 'Remove column',
     bindKey: 'Bind key',
     clearBind: 'Unbind',
     pressKey: 'Press a key…',
@@ -121,6 +125,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     needsDesktop: 'Filimport kräver skrivbordsappen',
     addRow: 'Lägg till rad',
     addCol: 'Lägg till kolumn',
+    removeRow: 'Ta bort rad',
+    removeCol: 'Ta bort kolumn',
     bindKey: 'Bind tangent',
     clearBind: 'Ta bort bindning',
     pressKey: 'Tryck en tangent…',

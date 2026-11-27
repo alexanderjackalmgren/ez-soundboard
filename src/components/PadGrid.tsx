@@ -18,6 +18,8 @@ interface PadGridProps {
   onToggleEdit: () => void
   onAddRow: () => void
   onAddCol: () => void
+  onRemoveRow: () => void
+  onRemoveCol: () => void
 }
 
 export function PadGrid({
@@ -36,10 +38,14 @@ export function PadGrid({
   onToggleEdit,
   onAddRow,
   onAddCol,
+  onRemoveRow,
+  onRemoveCol,
 }: PadGridProps) {
   const { t } = useI18n()
   const canAddRow = rows < MAX_ROWS
   const canAddCol = cols < MAX_COLS
+  const canRemoveRow = rows > 1
+  const canRemoveCol = cols > 1
 
   return (
     <div className="board">
@@ -84,28 +90,52 @@ export function PadGrid({
             ))}
           </section>
 
+          <div className="grid-add-group grid-add-group--col">
+            <button
+              type="button"
+              className="grid-add"
+              onClick={onAddCol}
+              disabled={!canAddCol}
+              title={t('addCol')}
+              aria-label={t('addCol')}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="grid-add"
+              onClick={onRemoveCol}
+              disabled={!canRemoveCol}
+              title={t('removeCol')}
+              aria-label={t('removeCol')}
+            >
+              −
+            </button>
+          </div>
+        </div>
+
+        <div className="grid-add-group grid-add-group--row">
           <button
             type="button"
-            className="grid-add grid-add--col"
-            onClick={onAddCol}
-            disabled={!canAddCol}
-            title={t('addCol')}
-            aria-label={t('addCol')}
+            className="grid-add"
+            onClick={onAddRow}
+            disabled={!canAddRow}
+            title={t('addRow')}
+            aria-label={t('addRow')}
           >
             +
           </button>
+          <button
+            type="button"
+            className="grid-add"
+            onClick={onRemoveRow}
+            disabled={!canRemoveRow}
+            title={t('removeRow')}
+            aria-label={t('removeRow')}
+          >
+            −
+          </button>
         </div>
-
-        <button
-          type="button"
-          className="grid-add grid-add--row"
-          onClick={onAddRow}
-          disabled={!canAddRow}
-          title={t('addRow')}
-          aria-label={t('addRow')}
-        >
-          +
-        </button>
       </div>
     </div>
   )

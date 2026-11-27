@@ -83,6 +83,40 @@ export function addCol(pads: PadSlot[], rows: number, cols: number): { pads: Pad
   return { pads: next, cols: nextCols }
 }
 
+/** Remove the last row. Returns removed pads so callers can clean up files. */
+export function removeRow(
+  pads: PadSlot[],
+  rows: number,
+  cols: number,
+): { pads: PadSlot[]; rows: number; removed: PadSlot[] } {
+  if (rows <= 1) return { pads, rows, removed: [] }
+  const keep = rows * cols - cols
+  return {
+    pads: pads.slice(0, keep),
+    rows: rows - 1,
+    removed: pads.slice(keep),
+  }
+}
+
+/** Remove the last column. Returns removed pads so callers can clean up files. */
+export function removeCol(
+  pads: PadSlot[],
+  rows: number,
+  cols: number,
+): { pads: PadSlot[]; cols: number; removed: PadSlot[] } {
+  if (cols <= 1) return { pads, cols, removed: [] }
+  const next: PadSlot[] = []
+  const removed: PadSlot[] = []
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const pad = pads[r * cols + c] ?? emptyPad()
+      if (c === cols - 1) removed.push(pad)
+      else next.push(pad)
+    }
+  }
+  return { pads: next, cols: cols - 1, removed }
+}
+
 function migratePads(rawPads: unknown, rows: number, cols: number): PadSlot[] {
   const source = Array.isArray(rawPads) ? (rawPads as PadSlot[]) : []
   const pads: PadSlot[] = []

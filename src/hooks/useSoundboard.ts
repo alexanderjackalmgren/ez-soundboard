@@ -20,9 +20,16 @@ import {
   getActiveScene,
   mapActiveScene,
   normalizeBoard,
+  removeCol,
+  removeRow,
 } from '../lib/board'
 import { createId } from '../lib/id'
-import { MAX_SCENES, type ImportedClipPayload, type SoundboardState } from '../types/soundboard'
+import {
+  MAX_SCENES,
+  type ImportedClipPayload,
+  type PadSlot,
+  type SoundboardState,
+} from '../types/soundboard'
 
 function toClip(payload: ImportedClipPayload, volume = 1) {
   return {
@@ -295,6 +302,18 @@ export function useSoundboard() {
     [updateBoard],
   )
 
+  const cleanupRemovedPads = useCallback((removed: PadSlot[]) => {
+    for (const pad of removed) {
+      if (!pad.clip) continue
+      unloadClip(pad.clip.fileUrl)
+      if (window.ezApi) {
+        void window.ezApi.deleteClipFile(pad.clip.filePath).catch(() => {
+          // ignore cleanup failures
+        })
+      }
+    }
+  }, [])
+
   const addGridRow = useCallback(() => {
     updateBoard((prev) =>
       mapActiveScene(prev, (scene) => {
@@ -312,6 +331,32 @@ export function useSoundboard() {
       }),
     )
   }, [updateBoard])
+
+  const removeGridRow = useCallback(() => {
+    const scene = getActiveScene(boardRef.current)
+    const preview = removeRow(scene.pads, scene.rows, scene.cols)
+    if (preview.rows === scene.rows) return
+    updateBoard((prev) =>
+      mapActiveScene(prev, (s) => {
+        const result = removeRow(s.pads, s.rows, s.cols)
+        return { ...s, pads: result.pads, rows: result.rows }
+      }),
+    )
+    cleanupRemovedPads(preview.removed)
+  }, [updateBoard, cleanupRemovedPads])
+
+  const removeGridCol = useCallback(() => {
+    const scene = getActiveScene(boardRef.current)
+    const preview = removeCol(scene.pads, scene.rows, scene.cols)
+    if (preview.cols === scene.cols) return
+    updateBoard((prev) =>
+      mapActiveScene(prev, (s) => {
+        const result = removeCol(s.pads, s.rows, s.cols)
+        return { ...s, pads: result.pads, cols: result.cols }
+      }),
+    )
+    cleanupRemovedPads(preview.removed)
+  }, [updateBoard, cleanupRemovedPads])
 
   const addScene = useCallback(() => {
     updateBoard((prev) => {
@@ -506,6 +551,8 @@ export function useSoundboard() {
     setSceneSwitchCombo,
     addGridRow,
     addGridCol,
+    removeGridRow,
+    removeGridCol,
     setActiveScene,
     addScene,
     renameScene,

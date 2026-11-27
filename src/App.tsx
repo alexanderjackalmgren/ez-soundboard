@@ -108,6 +108,8 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         }}
         onAddRow={sb.addGridRow}
         onAddCol={sb.addGridCol}
+        onRemoveRow={sb.removeGridRow}
+        onRemoveCol={sb.removeGridCol}
       />
 
       <AmbiencePanel

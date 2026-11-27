@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [0.3.1] — 2026-11-27
+
+### Added
+- `−` controls to remove the last row or column (minimum 1×1); assigned clips on removed pads are cleaned up
+
 ## [0.3.0] — 2026-11-27
 
 ### Added

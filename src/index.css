@@ -293,10 +293,26 @@ body {
   min-width: 0;
 }
 
+.grid-add-group {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.grid-add-group--col {
+  align-self: stretch;
+  grid-template-rows: 1fr 1fr;
+}
+
+.grid-add-group--row {
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+}
+
 .grid-add {
   display: grid;
   place-items: center;
   min-width: 2.25rem;
+  min-height: 2.25rem;
   font-size: 1.25rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -308,15 +324,6 @@ body {
   color: var(--text);
   border-color: #666;
   background: rgba(255, 255, 255, 0.03);
-}
-
-.grid-add--col {
-  align-self: stretch;
-}
-
-.grid-add--row {
-  width: 100%;
-  min-height: 2.25rem;
 }
 
 .pad__bind-row {
