@@ -96,7 +96,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     sceneWidget: 'Always-on-top scene indicator',
     sceneWidgetHint: 'Shows the active scene in a small floating window.',
     ambience: 'Ambience',
-    ambienceDesc: 'Long looping beds for roleplay atmosphere (forest, tavern, rain…).',
+    ambienceDesc: 'Long looping ambience clips for roleplay atmosphere (forest, tavern, rain…).',
     ambienceMaster: 'Ambience',
     addAmbience: 'Add loop',
     stopAmbience: 'Stop ambience',
