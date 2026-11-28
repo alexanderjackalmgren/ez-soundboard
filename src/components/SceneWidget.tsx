@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type TransitionEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type TransitionEvent,
+} from 'react'
+import { PAD_HOLD_REPEAT_MS } from '../lib/audioEngine'
 import { formatCombo } from '../lib/hotkeys'
 import {
   DEFAULT_WIDGET_ZOOM,
@@ -39,6 +47,16 @@ export function SceneWidget() {
   const [animClass, setAnimClass] = useState('is-idle')
   const prevIndex = useRef(0)
   const flashToken = useRef(0)
+  const holdTimer = useRef<number | null>(null)
+
+  function clearHold() {
+    if (holdTimer.current != null) {
+      window.clearInterval(holdTimer.current)
+      holdTimer.current = null
+    }
+  }
+
+  useEffect(() => () => clearHold(), [])
 
   useEffect(() => {
     if (!window.ezApi?.onSceneWidgetInfo) return
@@ -121,6 +139,28 @@ export function SceneWidget() {
     void window.ezApi.triggerWidgetPad(padId)
   }
 
+  function handlePadPointerDown(
+    event: PointerEvent<HTMLButtonElement>,
+    padId: string,
+    empty: boolean,
+  ) {
+    if (empty || event.button !== 0) return
+    event.preventDefault()
+    triggerPad(padId, empty)
+    clearHold()
+    holdTimer.current = window.setInterval(() => triggerPad(padId, empty), PAD_HOLD_REPEAT_MS)
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function handlePadPointerEnd(event: PointerEvent<HTMLButtonElement>) {
+    clearHold()
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    } catch {
+      // ignore
+    }
+  }
+
   async function toggleOpen() {
     const next = !open
     if (next) {
@@ -188,7 +228,10 @@ export function SceneWidget() {
                   }
                   disabled={pad.empty}
                   title={pad.name}
-                  onClick={() => triggerPad(pad.id, pad.empty)}
+                  onPointerDown={(event) => handlePadPointerDown(event, pad.id, pad.empty)}
+                  onPointerUp={handlePadPointerEnd}
+                  onPointerCancel={handlePadPointerEnd}
+                  onPointerLeave={handlePadPointerEnd}
                 >
                   {flashing ? (
                     <span

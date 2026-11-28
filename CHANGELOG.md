@@ -7,6 +7,11 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [1.0.2] — 2026-11-28
+
+### Changed
+- Hold-to-retrigger on scene widget mini-pads
+
 ## [1.0.1] — 2026-11-27
 
 ### Changed

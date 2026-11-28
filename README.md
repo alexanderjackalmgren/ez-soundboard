@@ -2,12 +2,12 @@
 
 Desktop soundboard for tabletop and party sessions. Load local or web audio, set volumes, and fire clips with the mouse or hotkeys.
 
-**Latest release:** [v1.0.1](https://github.com/alexanderjackalmgren/ez-soundboard/releases/tag/v1.0.1)
+**Latest release:** [v1.0.2](https://github.com/alexanderjackalmgren/ez-soundboard/releases/tag/v1.0.2)
 
 | Download | File |
 |---|---|
-| Portable (no install) | [`EZ Soundboard-1.0.1-portable-win-x64.exe`](https://github.com/alexanderjackalmgren/ez-soundboard/releases/download/v1.0.1/EZ.Soundboard-1.0.1-portable-win-x64.exe) |
-| Installer | [`EZ Soundboard-Setup-1.0.1-win-x64.exe`](https://github.com/alexanderjackalmgren/ez-soundboard/releases/download/v1.0.1/EZ.Soundboard-Setup-1.0.1-win-x64.exe) |
+| Portable (no install) | [`EZ Soundboard-1.0.2-portable-win-x64.exe`](https://github.com/alexanderjackalmgren/ez-soundboard/releases/download/v1.0.2/EZ.Soundboard-1.0.2-portable-win-x64.exe) |
+| Installer | [`EZ Soundboard-Setup-1.0.2-win-x64.exe`](https://github.com/alexanderjackalmgren/ez-soundboard/releases/download/v1.0.2/EZ.Soundboard-Setup-1.0.2-win-x64.exe) |
 
 Windows may show SmartScreen on first run (unsigned build) → **More info** → **Run anyway**.
 

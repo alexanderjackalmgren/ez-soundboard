@@ -2,7 +2,7 @@
   "name": "ez-soundboard",
   "productName": "EZ Soundboard",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Desktop soundboard — local/URL clips, per-clip volume, mouse & hotkey triggers.",
   "author": {
     "name": "Alexander Jack Almgren",
