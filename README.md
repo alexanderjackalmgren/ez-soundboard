@@ -9,6 +9,7 @@ Desktop soundboard for tabletop and party sessions. Load local or web audio, set
 ![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?style=for-the-badge&logo=discord&logoColor=white)
 ![NodeJS](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)
+![Cursor](https://img.shields.io/badge/Cursor-000000?style=for-the-badge&logo=cursor&logoColor=white)
 
 **Latest release:** [v1.2.0](https://github.com/alexanderjackalmgren/ez-soundboard/releases/tag/v1.2.0)
 
