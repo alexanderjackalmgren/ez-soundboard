@@ -104,6 +104,35 @@ Language, output device, media folder, profiles, and About.
 - Audio output device selection (e.g. Voicemeeter)
 - About section with author and GitHub links
 
+### Discord (online D&D)
+- Toolbar → **Connect Discord** (dedicated panel; not under Options)
+- **Local bot relay** runs on your PC only (`127.0.0.1`) — no public server to maintain
+- Guided setup + link to the full [Discord setup guide](docs/discord-setup.md)
+- Credentials stored encrypted with OS safe storage; relay auto-starts when configured
+- Invite the bot once to the campaign server
+- Connect, join a voice channel, then **Join my voice channel**
+- You keep talking on your normal Discord user; the bot plays pads and ambience
+- **Audio funnel**: point any local app at a virtual cable and route that input into the bot mix
+- One controller per server (Take over if someone else is connected)
+
+## Online D&D on Discord
+
+Step-by-step: **[docs/discord-setup.md](docs/discord-setup.md)**  
+(also linked from the in-app **Connect Discord** panel → **Full setup guide**).
+
+1. Toolbar → **Connect Discord** → follow **Local bot relay** (create a Discord Application, copy the OAuth redirect, paste Client ID / Secret / Bot token → **Save & start relay**).
+2. **Invite bot to server** (Connect + Speak), sit in the session voice channel, then **Connect Discord** → **Join my voice channel**.
+3. Play the board as usual; players hear the bot in Discord while you talk on your own account.
+
+**OPSEC:** the relay binds to loopback only. Nothing is opened to your LAN or the internet. Players never connect to your computer — they only use Discord. Do not change the bind address to `0.0.0.0`.
+
+### Funnel any local app into Discord
+
+1. Install a virtual cable (e.g. [VB-Audio Virtual Cable](https://vb-audio.com/Cable/)).
+2. In the other app (or Windows sound settings), set its **playback** device to the cable’s output (e.g. “CABLE Input”).
+3. In **Connect Discord** → **Audio funnel**: enable it and pick the cable’s **recording** device (e.g. “CABLE Output”).
+4. Join Discord voice with the bot as usual — funnel audio mixes with pads/ambience.
+
 ## Stack
 
 | Layer | Choice |
@@ -119,6 +148,15 @@ Language, output device, media folder, profiles, and About.
 ```bash
 npm install
 npm run dev:electron
+```
+
+Discord relay is started by the app after **Connect Discord** setup. For manual/dev:
+
+```bash
+cd discord-relay
+cp .env.example .env   # fill Discord credentials; keep HOST=127.0.0.1
+npm install
+npm start
 ```
 
 Renderer-only (no file/URL IPC):

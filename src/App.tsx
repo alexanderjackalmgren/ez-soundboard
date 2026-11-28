@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AmbiencePanel } from './components/AmbiencePanel'
 import { ImportClipDialog } from './components/ImportClipDialog'
 import { MediaLibraryPane } from './components/MediaLibraryPane'
+import { DiscordPanel } from './components/DiscordPanel'
 import { OptionsPanel } from './components/OptionsPanel'
 import { PadGrid } from './components/PadGrid'
 import { ProfileNameDialog } from './components/ProfileNameDialog'
@@ -9,6 +10,7 @@ import { SceneTabs } from './components/SceneTabs'
 import { SceneWidget } from './components/SceneWidget'
 import { SoundGrabber } from './components/SoundGrabber'
 import { Toolbar } from './components/Toolbar'
+import { useDiscord } from './hooks/useDiscord'
 import { useComboCapture, useGlobalHotkeyBridge, usePadHotkeys } from './hooks/usePadHotkeys'
 import { useSoundboard } from './hooks/useSoundboard'
 import { I18nProvider, useI18n } from './i18n/I18nContext'
@@ -20,11 +22,14 @@ function isWidgetRoute(): boolean {
 
 function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
   const { t } = useI18n()
+  const discord = useDiscord()
   const [grabberOpen, setGrabberOpen] = useState(false)
+  const [discordOpen, setDiscordOpen] = useState(false)
 
   const hotkeysEnabled =
     sb.ready &&
     !sb.optionsOpen &&
+    !discordOpen &&
     !grabberOpen &&
     !sb.bindingPadId &&
     !sb.bindingSceneCycle &&
@@ -101,6 +106,7 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onMasterVolume={sb.setMasterVolume}
         onStopAll={sb.stopAllSfx}
         onOpenOptions={() => sb.setOptionsOpen(true)}
+        onOpenDiscord={() => setDiscordOpen(true)}
         onOpenGrabber={() => setGrabberOpen(true)}
         onSaveProfile={(name) => void sb.saveProfile(name, false)}
         onNewProfile={(name) => void sb.saveProfile(name, true)}
@@ -204,6 +210,30 @@ function AppContent({ sb }: { sb: ReturnType<typeof useSoundboard> }) {
         onRenameProfile={(id, name) => void sb.renameProfile(id, name)}
         onDeleteProfile={(id) => void sb.deleteProfile(id)}
         onClose={() => sb.setOptionsOpen(false)}
+      />
+
+      <DiscordPanel
+        open={discordOpen}
+        discordFunnelEnabled={sb.board.discordFunnelEnabled}
+        discordFunnelDeviceId={sb.board.discordFunnelDeviceId}
+        discordFunnelVolume={sb.board.discordFunnelVolume}
+        onDiscordFunnelEnabled={sb.setDiscordFunnelEnabled}
+        onDiscordFunnelDevice={sb.setDiscordFunnelDeviceId}
+        onDiscordFunnelVolume={sb.setDiscordFunnelVolume}
+        discord={discord.status}
+        discordBusy={discord.busy}
+        onDiscordLogin={() => void discord.login()}
+        onDiscordLogout={() => void discord.logout()}
+        onDiscordJoin={(force) => void discord.join(force)}
+        onDiscordLeave={() => void discord.leave()}
+        onDiscordMute={(muted) => void discord.setMuted(muted)}
+        discordRelay={discord.relay}
+        discordRelayBusy={discord.relayBusy}
+        onDiscordRelaySaveAndStart={(creds) => void discord.saveRelayAndStart(creds)}
+        onDiscordRelayStart={() => void discord.startRelay()}
+        onDiscordRelayStop={() => void discord.stopRelay()}
+        onDiscordRelayClear={() => void discord.clearRelay()}
+        onClose={() => setDiscordOpen(false)}
       />
 
       <SoundGrabber

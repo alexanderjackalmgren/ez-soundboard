@@ -8,6 +8,7 @@ const {
   net,
   globalShortcut,
   screen,
+  session,
 } = require('electron')
 const path = require('path')
 const fs = require('fs')
@@ -16,8 +17,15 @@ const http = require('http')
 const { pathToFileURL } = require('url')
 const { randomUUID } = require('crypto')
 const ytdlp = require('./ytdlp.cjs')
+const { createDiscordBridge, setRelayUrl } = require('./discord.cjs')
+const { createDiscordRelayHost, RELAY_URL } = require('./discordRelayHost.cjs')
 
 const isDev = !app.isPackaged
+
+/** @type {ReturnType<typeof createDiscordBridge> | null} */
+let discordBridge = null
+/** @type {ReturnType<typeof createDiscordRelayHost> | null} */
+let discordRelayHost = null
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null
@@ -558,13 +566,17 @@ function createWindow() {
     title: 'EZ Soundboard',
     icon: path.join(__dirname, 'icon.ico'),
     backgroundColor: '#1a1a1a',
+    // Keep Discord PCM pump alive while alt-tabbed / unfocused.
+    backgroundThrottling: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      backgroundThrottling: false,
     },
   })
+  mainWindow.webContents.setBackgroundThrottling(false)
 
   loadAppUrl(mainWindow, '')
   if (isDev) {
@@ -1316,6 +1328,40 @@ app.whenReady().then(() => {
   ensureDir(legacyClipsDir())
   ensureDir(profilesDir())
 
+  // Allow capturing a local audio input (virtual cable) for the Discord funnel
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
+    if (permission === 'media' || permission === 'microphone') {
+      callback(true)
+      return
+    }
+    callback(false)
+  })
+  session.defaultSession.setPermissionCheckHandler((_wc, permission) => {
+    return permission === 'media' || permission === 'microphone'
+  })
+
+  setRelayUrl(RELAY_URL)
+  discordRelayHost = createDiscordRelayHost({
+    userDataPath: app.getPath('userData'),
+    onStatus: (payload) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('discord:relayStatus', payload)
+      }
+    },
+  })
+  discordBridge = createDiscordBridge({
+    userDataPath: app.getPath('userData'),
+    onStatus: (payload) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('discord:status', payload)
+      }
+    },
+  })
+  void discordRelayHost.restore().then(() => {
+    void discordBridge?.restore()
+    void discordBridge?.getConfig()
+  })
+
   protocol.handle('ezsound', (request) => {
     try {
       const parsed = new URL(request.url)
@@ -1338,6 +1384,7 @@ app.whenReady().then(() => {
 
 app.on('will-quit', () => {
   clearGlobalHotkeys()
+  void discordRelayHost?.dispose()
 })
 
 app.on('window-all-closed', () => {
@@ -1346,6 +1393,62 @@ app.on('window-all-closed', () => {
 })
 
 ipcMain.handle('app:getVersion', () => app.getVersion())
+
+ipcMain.handle('discord:getStatus', () => discordBridge?.getStatus() || null)
+ipcMain.handle('discord:getConfig', async () => discordBridge?.getConfig() || null)
+ipcMain.handle('discord:login', async () => discordBridge?.login())
+ipcMain.handle('discord:logout', async () => discordBridge?.logout())
+ipcMain.handle('discord:join', async (_e, force) => discordBridge?.join(Boolean(force)))
+ipcMain.handle('discord:leave', async () => discordBridge?.leave())
+ipcMain.handle('discord:setMuted', async (_e, muted) => discordBridge?.setMuted(Boolean(muted)))
+ipcMain.on('discord:pcm', (_e, payload) => {
+  if (!discordBridge || !payload) return
+  let buf
+  if (Buffer.isBuffer(payload)) {
+    buf = payload
+  } else if (payload instanceof ArrayBuffer) {
+    buf = Buffer.from(payload)
+  } else if (ArrayBuffer.isView(payload)) {
+    buf = Buffer.from(payload.buffer, payload.byteOffset, payload.byteLength)
+  } else {
+    buf = Buffer.from(new Uint8Array(payload))
+  }
+  if (!buf.length) return
+  discordBridge.sendPcm(buf)
+})
+
+ipcMain.handle('media:readBytes', async (_e, fileUrl) => {
+  try {
+    if (typeof fileUrl !== 'string' || !fileUrl.startsWith('ezsound:')) return null
+    const parsed = new URL(fileUrl)
+    const filePath = parsed.searchParams.get('path')
+    if (!filePath) return null
+    const resolved = assertAllowedMediaPath(filePath)
+    if (!fs.existsSync(resolved)) return null
+    const buf = fs.readFileSync(resolved)
+    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
+  } catch {
+    return null
+  }
+})
+
+ipcMain.handle('discord:relayGetStatus', () => discordRelayHost?.getStatus() || null)
+ipcMain.handle('discord:relaySaveAndStart', async (_e, creds) => {
+  const status = await discordRelayHost?.saveAndStart(creds || {})
+  if (status?.state === 'running') {
+    void discordBridge?.getConfig()
+  }
+  return status || null
+})
+ipcMain.handle('discord:relayStart', async () => {
+  const status = await discordRelayHost?.start()
+  if (status?.state === 'running') {
+    void discordBridge?.getConfig()
+  }
+  return status || null
+})
+ipcMain.handle('discord:relayStop', async () => discordRelayHost?.stop() || null)
+ipcMain.handle('discord:relayClear', async () => discordRelayHost?.clearAndStop() || null)
 
 ipcMain.handle('clips:pickSources', async () => {
   const parent = BrowserWindow.getFocusedWindow() || mainWindow

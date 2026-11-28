@@ -1334,6 +1334,27 @@ body {
   font-size: 0.95rem;
 }
 
+.modal__subheading {
+  margin: 0.75rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.modal__steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+  color: var(--muted, #9a9a9a);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.modal__stack {
+  display: grid;
+  gap: 0.65rem;
+}
+
 .modal__btn {
   justify-self: start;
 }

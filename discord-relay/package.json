@@ -1,0 +1,26 @@
+{
+  "name": "ez-soundboard-discord-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Discord bot relay for EZ Soundboard (OAuth, voice, PCM ingest).",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@discordjs/opus": "^0.11.0",
+    "@discordjs/voice": "^0.19.2",
+    "@snazzah/davey": "^0.2.0",
+    "@stablelib/xchacha20poly1305": "^2.0.1",
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "opusscript": "^0.0.8",
+    "ws": "^8.18.0"
+  }
+}

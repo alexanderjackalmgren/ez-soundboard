@@ -54,6 +54,9 @@ export function emptyBoard(): SoundboardState {
     sceneWidgetZoom: DEFAULT_WIDGET_ZOOM,
     windowSize: null,
     outputDeviceId: null,
+    discordFunnelEnabled: false,
+    discordFunnelDeviceId: null,
+    discordFunnelVolume: 1,
   }
 }
 
@@ -250,6 +253,9 @@ function sceneFromLegacyFlat(data: Record<string, unknown>, locale: Locale, mast
     sceneWidgetZoom: DEFAULT_WIDGET_ZOOM,
     windowSize: null,
     outputDeviceId: null,
+    discordFunnelEnabled: false,
+    discordFunnelDeviceId: null,
+    discordFunnelVolume: 1,
   }
 }
 
@@ -328,6 +334,15 @@ export function normalizeBoard(raw: unknown): SoundboardState {
         typeof data.outputDeviceId === 'string' && data.outputDeviceId
           ? data.outputDeviceId
           : null,
+      discordFunnelEnabled: Boolean(data.discordFunnelEnabled),
+      discordFunnelDeviceId:
+        typeof data.discordFunnelDeviceId === 'string' && data.discordFunnelDeviceId
+          ? data.discordFunnelDeviceId
+          : null,
+      discordFunnelVolume:
+        typeof data.discordFunnelVolume === 'number'
+          ? Math.min(1, Math.max(0, data.discordFunnelVolume))
+          : 1,
       activeProfileId:
         typeof data.activeProfileId === 'string' ? data.activeProfileId : null,
       activeProfileName:
@@ -362,5 +377,9 @@ export function profileFingerprint(board: SoundboardState): string {
     sceneWidgetExtended: board.sceneWidgetExtended,
     sceneWidgetZoom: board.sceneWidgetZoom,
     outputDeviceId: board.outputDeviceId ?? null,
+    discordFunnelEnabled: Boolean(board.discordFunnelEnabled),
+    discordFunnelDeviceId: board.discordFunnelDeviceId ?? null,
+    discordFunnelVolume:
+      typeof board.discordFunnelVolume === 'number' ? board.discordFunnelVolume : 1,
   })
 }

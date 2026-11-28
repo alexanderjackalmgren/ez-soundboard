@@ -100,6 +100,11 @@ export interface SoundboardState {
   windowSize: { width: number; height: number } | null
   /** HTMLAudio / WebAudio output device id; empty/null = system default */
   outputDeviceId?: string | null
+  /** Route a local audio input (e.g. VB-Cable) into the Discord bot mix */
+  discordFunnelEnabled?: boolean
+  discordFunnelDeviceId?: string | null
+  /** 0–1 funnel level into Discord (default 1) */
+  discordFunnelVolume?: number
   activeProfileId?: string | null
   activeProfileName?: string | null
 }
@@ -261,6 +266,32 @@ export interface EzApi {
     handler: (payload: { name?: string; asNew?: boolean }) => void | Promise<void>,
   ) => () => void
   onGlobalHotkey: (cb: (payload: GlobalHotkeyPayload) => void) => () => void
+  discordGetStatus: () => Promise<import('../lib/discordConfig').DiscordStatus | null>
+  discordGetConfig: () => Promise<{
+    relayUrl?: string
+    inviteUrl?: string | null
+    error?: string
+  } | null>
+  discordLogin: () => Promise<import('../lib/discordConfig').DiscordStatus>
+  discordLogout: () => Promise<import('../lib/discordConfig').DiscordStatus>
+  discordJoin: (force?: boolean) => Promise<import('../lib/discordConfig').DiscordStatus>
+  discordLeave: () => Promise<import('../lib/discordConfig').DiscordStatus>
+  discordSetMuted: (muted: boolean) => Promise<import('../lib/discordConfig').DiscordStatus>
+  discordSendPcm: (pcm: ArrayBuffer | SharedArrayBuffer | Uint8Array) => void
+  readMediaBytes: (fileUrl: string) => Promise<ArrayBuffer | null>
+  onDiscordStatus: (cb: (payload: import('../lib/discordConfig').DiscordStatus) => void) => () => void
+  discordRelayGetStatus: () => Promise<import('../lib/discordConfig').DiscordRelayStatus | null>
+  discordRelaySaveAndStart: (creds: {
+    clientId: string
+    clientSecret: string
+    botToken: string
+  }) => Promise<import('../lib/discordConfig').DiscordRelayStatus | null>
+  discordRelayStart: () => Promise<import('../lib/discordConfig').DiscordRelayStatus | null>
+  discordRelayStop: () => Promise<import('../lib/discordConfig').DiscordRelayStatus | null>
+  discordRelayClear: () => Promise<import('../lib/discordConfig').DiscordRelayStatus | null>
+  onDiscordRelayStatus: (
+    cb: (payload: import('../lib/discordConfig').DiscordRelayStatus) => void,
+  ) => () => void
 }
 
 export interface QuitPromptLabels {

@@ -2,7 +2,7 @@
   "name": "ez-soundboard",
   "productName": "EZ Soundboard",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Desktop soundboard — local/URL clips, per-clip volume, mouse & hotkey triggers.",
   "author": {
     "name": "Alexander Jack Almgren",
@@ -15,7 +15,8 @@
     "dev": "vite",
     "dev:electron": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
     "build": "tsc -b && vite build",
-    "build:app": "npm run build && electron-builder --win",
+    "build:relay": "npm --prefix discord-relay ci --omit=dev",
+    "build:app": "npm run build:relay && npm run build && electron-builder --win",
     "preview": "vite preview",
     "lint": "oxlint",
     "version:show": "node scripts/bump-version.mjs --show",
@@ -23,16 +24,19 @@
     "version:minor": "node scripts/bump-version.mjs minor",
     "version:major": "node scripts/bump-version.mjs major",
     "changelog:add": "node scripts/changelog.mjs",
-    "release:check": "node scripts/release-check.mjs"
+    "release:check": "node scripts/release-check.mjs",
+    "discord:relay": "npm --prefix discord-relay start"
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.0.7",
     "cross-env": "^10.1.0",
@@ -53,6 +57,19 @@
       "dist/**/*",
       "electron/**/*",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "discord-relay",
+        "to": "discord-relay",
+        "filter": [
+          "**/*",
+          "!.env",
+          "!.env.*",
+          "!**/*.md",
+          "!**/node_modules/.cache/**"
+        ]
+      }
     ],
     "win": {
       "icon": "build/icon.ico",

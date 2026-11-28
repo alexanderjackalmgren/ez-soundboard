@@ -7,6 +7,17 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [1.1.0] — 2026-11-28
+
+### Added
+- Local Discord voice funnel (experimental — source only; no installer/exe yet)
+- Connect Discord toolbar panel (relay setup, OAuth, join/mute, audio funnel)
+- Loopback-only discord-relay with encrypted credential storage
+- Setup guide: `docs/discord-setup.md`
+
+### Fixed
+- Discord transmit stutter/bitcrush via relay jitter prebuffer and system Node Opus
+
 ## [1.0.2] — 2026-11-28
 
 ### Changed

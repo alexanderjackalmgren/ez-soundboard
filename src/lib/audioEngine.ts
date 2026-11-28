@@ -1,4 +1,12 @@
 /** Per-clip player: HTMLAudio for reliable ezsound:// playback; Web Audio for boost > 100%. */
+import {
+  discordPlayOneShot,
+  discordSetLoopGain,
+  discordStartLoop,
+  discordStopAllLoops,
+  discordStopLoop,
+  isDiscordTapEnabled,
+} from './discordTap'
 
 const audioCache = new Map<string, HTMLAudioElement>()
 const bufferCache = new Map<string, AudioBuffer>()
@@ -23,6 +31,8 @@ let audioCtx: AudioContext | null = null
 let unlockBound = false
 /** Empty string = system default output */
 let outputDeviceId = ''
+/** When Discord is streaming, pads/ambience go to the bot only (no local speakers). */
+let suppressLocalPlayback = false
 
 const AMBIENCE_FADE_MS = 900
 const AMBIENCE_LOOP_EDGE_MS = 750
@@ -197,16 +207,45 @@ async function playBoostedClip(fileUrl: string, gainValue: number): Promise<void
  * Pad volume is 0–2 (100% = 1, boost up to 200%); master remains 0–1.
  * Returns a meter level 0–1.
  */
+export function setSuppressLocalPlayback(suppress: boolean): void {
+  suppressLocalPlayback = suppress
+  if (suppress) {
+    // Kill any in-flight local SFX; mute ambience locally and mirror to Discord.
+    stopAllSfx()
+    for (const [id, player] of loopPlayers) {
+      player.audio.volume = 0
+      if (!player.audio.paused && isDiscordTapEnabled()) {
+        const src = player.audio.currentSrc || player.audio.src
+        if (src) void discordStartLoop(id, src, player.targetGain)
+      }
+    }
+  } else {
+    for (const player of loopPlayers.values()) {
+      if (player.fadeTimer == null) applyLoopEnvelope(player)
+    }
+  }
+}
+
+export function isLocalPlaybackSuppressed(): boolean {
+  return suppressLocalPlayback
+}
+
 export function playClip(fileUrl: string, volume: number, masterVolume: number): number {
   const padGain = Math.min(2, Math.max(0, volume))
   const master = Math.min(1, Math.max(0, masterVolume))
   const gainValue = padGain * master
   const meterLevel = Math.min(1, gainValue)
 
-  if (gainValue <= 1) {
-    playHtmlClip(fileUrl, gainValue)
-  } else {
-    void playBoostedClip(fileUrl, gainValue)
+  if (!suppressLocalPlayback) {
+    if (gainValue <= 1) {
+      playHtmlClip(fileUrl, gainValue)
+    } else {
+      void playBoostedClip(fileUrl, gainValue)
+    }
+  }
+
+  if (isDiscordTapEnabled()) {
+    void discordPlayOneShot(fileUrl, gainValue)
   }
 
   return meterLevel
@@ -235,6 +274,10 @@ function clearFade(player: LoopPlayer): void {
 
 function applyLoopEnvelope(player: LoopPlayer): void {
   const { audio, targetGain } = player
+  if (suppressLocalPlayback) {
+    audio.volume = 0
+    return
+  }
   const duration = audio.duration
   if (!Number.isFinite(duration) || duration <= 0) {
     audio.volume = targetGain
@@ -308,7 +351,14 @@ export async function playAmbienceLoop(
   bindLoopEnvelope(player)
   try {
     await audio.play()
-    fadeAmbienceTo(player, targetGain, AMBIENCE_FADE_MS)
+    if (suppressLocalPlayback) {
+      audio.volume = 0
+    } else {
+      fadeAmbienceTo(player, targetGain, AMBIENCE_FADE_MS)
+    }
+    if (isDiscordTapEnabled()) {
+      void discordStartLoop(id, fileUrl, targetGain)
+    }
     return true
   } catch (err) {
     console.error('Ambience play failed', fileUrl, err)
@@ -326,6 +376,7 @@ export function setAmbienceLoopVolume(
   if (!player) return
   player.targetGain = Math.min(1, Math.max(0, volume * ambienceVolume))
   if (player.fadeTimer == null) applyLoopEnvelope(player)
+  if (isDiscordTapEnabled()) discordSetLoopGain(id, player.targetGain)
 }
 
 export function pauseAmbienceLoop(id: string): void {
@@ -334,6 +385,7 @@ export function pauseAmbienceLoop(id: string): void {
   clearFade(player)
   applyLoopEnvelope(player)
   player.audio.pause()
+  discordStopLoop(id)
 }
 
 export async function resumeAmbienceLoop(id: string): Promise<boolean> {
@@ -343,6 +395,10 @@ export async function resumeAmbienceLoop(id: string): Promise<boolean> {
   try {
     await player.audio.play()
     fadeAmbienceTo(player, player.targetGain, Math.min(320, AMBIENCE_FADE_MS))
+    if (isDiscordTapEnabled()) {
+      const src = player.audio.src
+      void discordStartLoop(id, src, player.targetGain)
+    }
     return true
   } catch (err) {
     console.error('Ambience resume failed', err)
@@ -360,6 +416,7 @@ export function stopAmbienceLoop(id: string, fadeMs = AMBIENCE_FADE_MS): Promise
       player.audio.currentTime = 0
       clearFade(player)
       if (loopPlayers.get(id) === player) loopPlayers.delete(id)
+      discordStopLoop(id)
       resolve()
     }
 
@@ -374,6 +431,7 @@ export function stopAmbienceLoop(id: string, fadeMs = AMBIENCE_FADE_MS): Promise
 
 export async function stopAllAmbience(fadeMs = AMBIENCE_FADE_MS): Promise<void> {
   await Promise.all([...loopPlayers.keys()].map((id) => stopAmbienceLoop(id, fadeMs)))
+  discordStopAllLoops()
 }
 
 export function hasAmbiencePlayer(id: string): boolean {

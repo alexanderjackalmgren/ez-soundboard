@@ -119,4 +119,28 @@ contextBridge.exposeInMainWorld('ezApi', {
     ipcRenderer.on('hotkeys:fire', listener)
     return () => ipcRenderer.removeListener('hotkeys:fire', listener)
   },
+  discordGetStatus: () => ipcRenderer.invoke('discord:getStatus'),
+  discordGetConfig: () => ipcRenderer.invoke('discord:getConfig'),
+  discordLogin: () => ipcRenderer.invoke('discord:login'),
+  discordLogout: () => ipcRenderer.invoke('discord:logout'),
+  discordJoin: (force) => ipcRenderer.invoke('discord:join', force),
+  discordLeave: () => ipcRenderer.invoke('discord:leave'),
+  discordSetMuted: (muted) => ipcRenderer.invoke('discord:setMuted', muted),
+  discordSendPcm: (pcm) => ipcRenderer.send('discord:pcm', pcm),
+  readMediaBytes: (fileUrl) => ipcRenderer.invoke('media:readBytes', fileUrl),
+  onDiscordStatus: (cb) => {
+    const listener = (_event, payload) => cb(payload)
+    ipcRenderer.on('discord:status', listener)
+    return () => ipcRenderer.removeListener('discord:status', listener)
+  },
+  discordRelayGetStatus: () => ipcRenderer.invoke('discord:relayGetStatus'),
+  discordRelaySaveAndStart: (creds) => ipcRenderer.invoke('discord:relaySaveAndStart', creds),
+  discordRelayStart: () => ipcRenderer.invoke('discord:relayStart'),
+  discordRelayStop: () => ipcRenderer.invoke('discord:relayStop'),
+  discordRelayClear: () => ipcRenderer.invoke('discord:relayClear'),
+  onDiscordRelayStatus: (cb) => {
+    const listener = (_event, payload) => cb(payload)
+    ipcRenderer.on('discord:relayStatus', listener)
+    return () => ipcRenderer.removeListener('discord:relayStatus', listener)
+  },
 })

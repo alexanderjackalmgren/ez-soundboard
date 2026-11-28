@@ -18,6 +18,7 @@ import {
   stopAmbienceLoop,
   unloadClip,
 } from '../lib/audioEngine'
+import { configureDiscordFunnel } from '../lib/discordFunnel'
 import {
   addCol,
   addRow,
@@ -321,6 +322,11 @@ export function useSoundboard() {
             })
             next.ambience.forEach((t) => preloadClip(t.fileUrl))
             void setOutputDevice(next.outputDeviceId)
+            void configureDiscordFunnel({
+              enabled: Boolean(next.discordFunnelEnabled),
+              deviceId: next.discordFunnelDeviceId,
+              gain: next.discordFunnelVolume ?? 1,
+            })
             syncWidget(next)
             syncWindowSize(next)
             if (next.sceneWidgetVisible) {
@@ -330,6 +336,7 @@ export function useSoundboard() {
             const next = emptyBoard()
             lastProfileFingerprintRef.current = null
             void setOutputDevice(null)
+            void configureDiscordFunnel({ enabled: false, deviceId: null, gain: 1 })
             syncWidget(next)
             syncWindowSize(next)
             if (next.sceneWidgetVisible) {
@@ -599,6 +606,41 @@ export function useSoundboard() {
       updateBoard((prev) => ({ ...prev, outputDeviceId: deviceId }))
     },
     [updateBoard],
+  )
+
+  const applyDiscordFunnel = useCallback(
+    (patch: {
+      discordFunnelEnabled?: boolean
+      discordFunnelDeviceId?: string | null
+      discordFunnelVolume?: number
+    }) => {
+      updateBoard((prev) => {
+        const next = { ...prev, ...patch }
+        void configureDiscordFunnel({
+          enabled: Boolean(next.discordFunnelEnabled),
+          deviceId: next.discordFunnelDeviceId,
+          gain: next.discordFunnelVolume ?? 1,
+        })
+        return next
+      })
+    },
+    [updateBoard],
+  )
+
+  const setDiscordFunnelEnabled = useCallback(
+    (enabled: boolean) => applyDiscordFunnel({ discordFunnelEnabled: enabled }),
+    [applyDiscordFunnel],
+  )
+
+  const setDiscordFunnelDeviceId = useCallback(
+    (deviceId: string | null) => applyDiscordFunnel({ discordFunnelDeviceId: deviceId }),
+    [applyDiscordFunnel],
+  )
+
+  const setDiscordFunnelVolume = useCallback(
+    (volume: number) =>
+      applyDiscordFunnel({ discordFunnelVolume: Math.min(1, Math.max(0, volume)) }),
+    [applyDiscordFunnel],
   )
 
   const clearPad = useCallback(
@@ -939,6 +981,11 @@ export function useSoundboard() {
         lastProfileFingerprintRef.current = profileFingerprint(next)
         persist(next)
         void setOutputDevice(next.outputDeviceId)
+        void configureDiscordFunnel({
+          enabled: Boolean(next.discordFunnelEnabled),
+          deviceId: next.discordFunnelDeviceId,
+          gain: next.discordFunnelVolume ?? 1,
+        })
         next.scenes.forEach((scene) => {
           scene.pads.forEach((p) => {
             if (p.clip) preloadClip(p.clip.fileUrl)
@@ -1261,6 +1308,9 @@ export function useSoundboard() {
     assignToPad,
     assignMediaToPad,
     setOutputDeviceId,
+    setDiscordFunnelEnabled,
+    setDiscordFunnelDeviceId,
+    setDiscordFunnelVolume,
     clearPad,
     setPadVolume,
     renamePad,

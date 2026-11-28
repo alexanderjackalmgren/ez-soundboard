@@ -14,6 +14,7 @@ interface ToolbarProps {
   onMasterVolume: (value: number) => void
   onStopAll: () => void
   onOpenOptions: () => void
+  onOpenDiscord: () => void
   onOpenGrabber: () => void
   onSaveProfile: (name: string) => void
   onNewProfile: (name: string) => void
@@ -30,6 +31,7 @@ export function Toolbar({
   onMasterVolume,
   onStopAll,
   onOpenOptions,
+  onOpenDiscord,
   onOpenGrabber,
   onSaveProfile,
   onNewProfile,
@@ -88,6 +90,9 @@ export function Toolbar({
         <div className="toolbar__actions">
           <button type="button" onClick={onOpenGrabber}>
             {t('soundGrabber')}
+          </button>
+          <button type="button" onClick={onOpenDiscord}>
+            {t('discordConnect')}
           </button>
           <button type="button" onClick={onOpenOptions}>
             {t('options')}
