@@ -13,6 +13,47 @@ Windows may show SmartScreen on first run (unsigned build) → **More info** →
 
 The portable build keeps its `media/` folder (and a `data/` folder for settings) next to the `.exe`.
 
+## Screenshots
+
+### Main board
+Pads, scenes, ambience, and the media library in one view.
+
+![Main board](docs/screenshots/main-board.png)
+
+### Edit mode
+Assign clips, rename pads, pick colors, and bind hotkeys.
+
+![Edit mode](docs/screenshots/edit-mode.png)
+
+### Sound Grabber (YouTube)
+Paste a YouTube URL and download audio with live progress via built-in yt-dlp.
+
+![Sound Grabber YouTube download](docs/screenshots/sound-grabber-youtube.png)
+
+### Scene widget
+Always-on-top mini board — compact or extended with pad triggers.
+
+| Compact | Extended |
+|---|---|
+| ![Compact scene widget](docs/screenshots/widget-compact.png) | ![Extended scene widget](docs/screenshots/widget-extended.png) |
+
+### Options
+Language, output device, media folder, profiles, and About.
+
+![Options](docs/screenshots/options.png)
+
+## Languages
+
+| | Language |
+|---|---|
+| 🇬🇧 | English |
+| 🇸🇪 | Svenska |
+| 🇩🇪 | Deutsch |
+| 🇳🇱 | Nederlands |
+| 🇫🇷 | Français |
+| 🇪🇸 | Español |
+| 🇮🇹 | Italiano |
+
 ## Features
 
 ### Pads & grid
@@ -60,7 +101,6 @@ The portable build keeps its `media/` folder (and a `data/` folder for settings)
 - Save / load named profiles for different setups
 - Quit prompt to update, save as, or discard changes
 - Remembers window size and widget position per profile
-- Languages: English, Svenska, Deutsch, Nederlands, Français, Español, Italiano
 - Audio output device selection (e.g. Voicemeeter)
 - About section with author and GitHub links
 
