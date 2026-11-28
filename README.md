@@ -2,12 +2,20 @@
 
 Desktop soundboard for tabletop and party sessions. Load local or web audio, set volumes, and fire clips with the mouse or hotkeys.
 
-**Latest release:** [v1.0.2](https://github.com/alexanderjackalmgren/ez-soundboard/releases/tag/v1.0.2)
+![Electron.js](https://img.shields.io/badge/Electron-191970?style=for-the-badge&logo=Electron&logoColor=white)
+![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
+![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/vite-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white)
+![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?style=for-the-badge&logo=discord&logoColor=white)
+![NodeJS](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)
+
+**Latest release:** [v1.2.0](https://github.com/alexanderjackalmgren/ez-soundboard/releases/tag/v1.2.0)
 
 | Download | File |
 |---|---|
-| Portable (no install) | [`EZ Soundboard-1.0.2-portable-win-x64.exe`](https://github.com/alexanderjackalmgren/ez-soundboard/releases/download/v1.0.2/EZ.Soundboard-1.0.2-portable-win-x64.exe) |
-| Installer | [`EZ Soundboard-Setup-1.0.2-win-x64.exe`](https://github.com/alexanderjackalmgren/ez-soundboard/releases/download/v1.0.2/EZ.Soundboard-Setup-1.0.2-win-x64.exe) |
+| Portable (no install) | [`EZ Soundboard-1.2.0-portable-win-x64.exe`](https://github.com/alexanderjackalmgren/ez-soundboard/releases/download/v1.2.0/EZ.Soundboard-1.2.0-portable-win-x64.exe) |
+| Installer | [`EZ Soundboard-Setup-1.2.0-win-x64.exe`](https://github.com/alexanderjackalmgren/ez-soundboard/releases/download/v1.2.0/EZ.Soundboard-Setup-1.2.0-win-x64.exe) |
 
 Windows may show SmartScreen on first run (unsigned build) → **More info** → **Run anyway**.
 
@@ -117,8 +125,9 @@ Language, output device, media folder, profiles, and About.
 
 ## Online D&D on Discord
 
-Step-by-step: **[docs/discord-setup.md](docs/discord-setup.md)**  
-(also linked from the in-app **Connect Discord** panel → **Full setup guide**).
+Step-by-step with screenshots: **[docs/discord-setup.md](docs/discord-setup.md)**  
+(also linked from the in-app **Connect Discord** panel → **Full setup guide**).  
+You create and paste credentials for **your own** Discord bot — there is no shared/cloud EZ bot.
 
 1. Toolbar → **Connect Discord** → follow **Local bot relay** (create a Discord Application, copy the OAuth redirect, paste Client ID / Secret / Bot token → **Save & start relay**).
 2. **Invite bot to server** (Connect + Speak), sit in the session voice channel, then **Connect Discord** → **Join my voice channel**.

@@ -17,6 +17,7 @@ media
 *.blockmap
 discord-relay/.env
 .env
+vendor/node-win-x64/
 
 # Editor directories and files
 .vscode/*

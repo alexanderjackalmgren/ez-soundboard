@@ -33,6 +33,22 @@ if (!pkg.main) {
   errors.push('package.json missing "main" entry')
 }
 
+if (!existsSync(resolve(root, 'discord-relay', 'package.json'))) {
+  errors.push('discord-relay/package.json missing')
+}
+
+if (!existsSync(resolve(root, 'discord-relay', 'src', 'index.js'))) {
+  errors.push('discord-relay/src/index.js missing')
+}
+
+if (!existsSync(resolve(root, 'docs', 'discord-setup.md'))) {
+  errors.push('docs/discord-setup.md missing')
+}
+
+if (!existsSync(resolve(root, 'scripts', 'fetch-bundled-node.mjs'))) {
+  errors.push('scripts/fetch-bundled-node.mjs missing')
+}
+
 if (errors.length) {
   console.error('release-check failed:')
   for (const e of errors) console.error(`  - ${e}`)

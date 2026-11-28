@@ -64,6 +64,13 @@ function relayEntry() {
   return path.join(relayRoot(), 'src', 'index.js')
 }
 
+/** Packaged Node shipped next to the relay (resources/nodejs/node.exe). */
+function resolveBundledNode() {
+  if (!app.isPackaged) return null
+  const bundled = path.join(process.resourcesPath, 'nodejs', 'node.exe')
+  return fs.existsSync(bundled) ? bundled : null
+}
+
 /** Absolute path to system Node, or null if unavailable. */
 function resolveSystemNode() {
   const fromNpm = process.env.npm_node_execpath
@@ -90,6 +97,31 @@ function resolveSystemNode() {
     if (fs.existsSync(candidate)) return candidate
   }
   return null
+}
+
+/**
+ * Node binary used to run the relay.
+ * Packaged builds must use the bundled runtime (clean Opus). Never fall back to
+ * ELECTRON_RUN_AS_NODE when packaged — that reintroduces bitcrush.
+ */
+function resolveRelayNode() {
+  const bundled = resolveBundledNode()
+  if (bundled) return { bin: bundled, kind: 'bundled' }
+  if (app.isPackaged) {
+    return {
+      bin: null,
+      kind: 'missing',
+      error:
+        'Bundled Node runtime is missing from the install (resources/nodejs/node.exe). Reinstall or rebuild the app.',
+    }
+  }
+  const system = resolveSystemNode()
+  if (system) return { bin: system, kind: 'system' }
+  return {
+    bin: null,
+    kind: 'missing',
+    error: 'Node.js was not found on PATH. Install Node 20+ for Discord relay in development.',
+  }
 }
 
 /**
@@ -263,11 +295,16 @@ async function startRelay() {
   lastLogLine = null
   publish()
 
-  // Prefer system Node for the relay. Native @discordjs/opus is built for Node;
-  // ELECTRON_RUN_AS_NODE uses Electron's ABI and often falls back to opusscript
-  // (or a mismatched native binary) → garbled / bitcrushed voice.
-  const nodeBin = resolveSystemNode()
-  const useElectronNode = !nodeBin
+  // Prefer bundled Node (packaged) or system Node (dev). Never ELECTRON_RUN_AS_NODE
+  // when packaged — Electron ABI / opusscript fallback bitcrushes Discord audio.
+  const nodeChoice = resolveRelayNode()
+  if (!nodeChoice.bin) {
+    runState = 'error'
+    errorMessage = nodeChoice.error || 'Node.js runtime unavailable for Discord relay'
+    appendLog(`[relay-host] ${errorMessage}`)
+    publish()
+    return getStatus()
+  }
   const env = {
     ...process.env,
     EZ_RELAY_CREDS_STDIN: '1',
@@ -275,20 +312,15 @@ async function startRelay() {
     PORT: String(RELAY_PORT),
     PUBLIC_URL: RELAY_URL,
   }
-  if (useElectronNode) {
-    env.ELECTRON_RUN_AS_NODE = '1'
-    appendLog('[relay-host] system node not found; using Electron (Opus quality may suffer)')
-  } else {
-    delete env.ELECTRON_RUN_AS_NODE
-    appendLog(`[relay-host] spawning system node: ${nodeBin}`)
-  }
+  delete env.ELECTRON_RUN_AS_NODE
   delete env.DISCORD_BOT_TOKEN
   delete env.DISCORD_CLIENT_ID
   delete env.DISCORD_CLIENT_SECRET
   delete env.SESSION_SECRET
+  appendLog(`[relay-host] spawning ${nodeChoice.kind} node: ${nodeChoice.bin}`)
 
   try {
-    child = spawn(useElectronNode ? process.execPath : nodeBin, [entry], {
+    child = spawn(nodeChoice.bin, [entry], {
       cwd: relayRoot(),
       env,
       stdio: ['pipe', 'pipe', 'pipe'],

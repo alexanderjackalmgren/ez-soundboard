@@ -2,7 +2,7 @@
 
 Local Discord bot + OAuth/WebSocket relay so the desktop app can stream pad/ambience/funnel audio into a voice channel.
 
-**Normal users should not run this manually.** EZ Soundboard starts it for you on `127.0.0.1` only (**Connect Discord** in the toolbar).
+**Normal users should not run this manually.** EZ Soundboard starts it for you on `127.0.0.1` only (**Connect Discord** in the toolbar). Packaged Windows builds ship a bundled Node runtime next to this folder so Discord Opus encoding works without a system Node install.
 
 End-user walkthrough: [docs/discord-setup.md](../docs/discord-setup.md).
 

@@ -7,6 +7,16 @@ Versioning:
 - **minor** (`0.x.0`) — medium changes (push required)
 - **major** (`x.0.0`) — major changes (push required)
 
+## [1.2.0] — 2026-11-28
+
+### Added
+- Ship Discord voice funnel in Windows Setup/portable installers
+- Bundled Node runtime for local Discord relay (clean Opus without system Node)
+- Connect Discord panel, setup guide with screenshots, tech-stack README badges
+
+### Fixed
+- Discord transmit stutter/bitcrush via relay jitter prebuffer and real Node Opus
+
 ## [1.1.0] — 2026-11-28
 
 ### Added
